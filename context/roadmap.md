@@ -24,4 +24,20 @@
 - [x] **3. Gemini 1-line paste-to-card importer (PR 2.3)** — mobile quick-paste drawer parsing `Traditional | Jyutping | Meaning | Literal | Note` (plus Markdown formatting/table rows) with live Chao contour previews, LSHK linting, duplicate checks, and Public/Private toggle.
 - [x] **4. Client-side raw dictionary loader (PR 2.4)** — CC-Canto & Words.hk parsers into IndexedDB with live lookup, Chao pitch pills, and `CardV2` enrichment flow.
 
-*Last updated: 22 Dec 2026*
+## Backlog — Bugs & Polish
+
+- [ ] **Bug — Dictionary `🔊` warning false positive (`src/ui/dictView.js`):** `audio.speak()` in `src/audio/ttsHk.js` returns a boolean (`true`/`false`), not `{ ok }`, so tapping `🔊` on a Dictionary result plays `zh-HK` audio but mistakenly shows the "No HK Voice" warning banner.
+- [ ] **UX — Strokes discoverability (`src/templates/renderer.js`):** Update the collapsed card hint (`"Tap for strokes, notes & links ▾"`) and consider adding a compact `Strokes` button directly on collapsed `Phrases` cards.
+- [ ] **PWA — Build version indicator & smoother SW updates (`src/app.js`, `sw.js`):** Display the active app-shell version in `Prompt & Sync` and trigger `registration.update()` on resume so installed phones pick up new GitHub Pages releases promptly.
+
+## Backlog — Phase 3 Features (To Plan)
+
+- [ ] **Dictionary & Card Taxonomy Tags (Unit & Part of Speech):**
+  - **Unit / granularity tag:** Tag entries as `word` or `sentence` (multi-word phrase / collection of words) so `Words.hk` / `CantoDict` lookups and dictionary tagging handle specific sentences cleanly instead of missing them (e.g. optionally breaking `sentence` cards into component words).
+  - **Part of Speech (POS) tags:** Capture word type across dictionary entries and cards — core types `noun`, `verb`, `adjective` (extensible to Cantonese essentials like `particle`, `classifier`, `adverb`).
+- [ ] **Spoken Cantonese Frequency Distribution & High-Frequency-First Learning:**
+  - Evaluate free, open spoken Hong Kong Cantonese frequency sources (e.g. **HKCanCor / PyCantonese** and HK Cantonese subtitle corpora — avoiding Standard Written Chinese/Mandarin lists that under-rank colloquial staples like 係/冇/嘅/嘢).
+  - Group words into frequency distribution tiers/bands (e.g. Top 500 / 1,000 / 3,000 / Rare) loaded cleanly within our client-side IndexedDB or compact-asset boundary.
+  - Group, filter, and prioritise `Dictionary`, `Phrases`, and `Flashcards` new-card queues by frequency tier so the most common everyday words are learned first.
+
+*Last updated: 23 Dec 2026*
