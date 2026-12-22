@@ -1,11 +1,18 @@
 // Client-side CC-Canto and Words.hk dictionary parsers plus format detection.
 
+import {
+  normalisePosList,
+  resolveUnitAlias,
+} from '../schema/taxonomy.js';
+
 const CC_CANTO_RE = /^([^\s[{/]+)(?:\s+([^\s[{/]+))?(?:\s+\[([^\]]*)\])?\s+\{([^}]+)\}(?:\s+\/(.*)\/)?$/;
 const CC_CANTO_DETECT_RE = /\S+\s+\{[a-z0-9\s,'-]+\}/i;
 const CSV_HEADER_DETECT_RE = /(traditional|hanzi|headword|jyutping|english|meaning|詞頭|粵拼)/i;
 const HANZI_RE = /\p{Script=Han}/u;
 const JYUTPING_TOKEN_RE = /[a-z]+[1-6]/i;
 const TAB_HEADERS = new Set(['traditional', 'hanzi', 'headword']);
+const POS_TAG_RE = /\(pos:([^)]+)\)/gi;
+const LABEL_TAG_RE = /\(label:([^)]+)\)/gi;
 
 const CSV_HEADER_ALIASES = {
   hanzi: ['hanzi', 'traditional', 'trad', 'headword', 'word', 'tc', 'cantonese', 'phrase', '詞頭', '詞彙', '詞語'],
@@ -13,7 +20,9 @@ const CSV_HEADER_ALIASES = {
   meaning: ['meaning', 'english', 'eng', 'en', 'definition', 'def', 'gloss', '英文', '英文解釋'],
   literal: ['literal', 'lit', 'direct'],
   notes: ['notes', 'note', 'yue', 'explanation', 'yueexplanation', 'cantoneseexplanation', 'comment', '粵語解釋', '解釋'],
-  register: ['register', 'pos', 'partofspeech', 'label', '詞性'],
+  pos: ['pos', 'partofspeech', '詞性'],
+  unit: ['unit', 'granularity', 'type'],
+  register: ['register', 'label', '語域', '標籤'],
   content: ['content'],
 };
 
@@ -51,12 +60,43 @@ function pickString(item, keys) {
   return '';
 }
 
+function mergeTaxonomy(rawPos, rawRegister, rawUnit, contentInfo = {}) {
+  const pos = normalisePosList([
+    ...(Array.isArray(rawPos) ? rawPos : rawPos ? [rawPos] : []),
+    ...(contentInfo.posTokens || []),
+    ...(rawRegister ? [rawRegister] : []),
+  ]);
+  const unit =
+    resolveUnitAlias(rawUnit) ||
+    contentInfo.unitHint ||
+    resolveUnitAlias(rawPos) ||
+    resolveUnitAlias(rawRegister) ||
+    '';
+  const register = rawRegister || (contentInfo.labelTokens || []).join(', ');
+  return { pos, unit, register };
+}
+
 function extractWordsHkContent(content) {
   const lines = String(content ?? '').split(/\r?\n/);
   const eng = [];
   const yue = [];
+  const posTokens = [];
+  const labelTokens = [];
+  let unitHint = '';
+
   for (const rawLine of lines) {
     const line = rawLine.trim();
+    for (const match of line.matchAll(POS_TAG_RE)) {
+      const raw = match[1].trim();
+      if (!raw) continue;
+      posTokens.push(raw);
+      if (!unitHint) unitHint = resolveUnitAlias(raw) || '';
+    }
+    for (const match of line.matchAll(LABEL_TAG_RE)) {
+      const raw = match[1].trim();
+      if (raw && !labelTokens.includes(raw)) labelTokens.push(raw);
+    }
+
     const engMatch = line.match(/^(?:eng:|<eng>)\s*(.+)$/i);
     if (engMatch) {
       eng.push(engMatch[1].replace(/<\/eng>$/i, '').trim());
@@ -70,6 +110,9 @@ function extractWordsHkContent(content) {
   return {
     meaning: eng.join(' / ') || String(content ?? '').trim().slice(0, 160),
     notes: yue.join(' '),
+    posTokens,
+    labelTokens,
+    unitHint,
   };
 }
 
@@ -208,9 +251,13 @@ export function createWordsHkAdapter() {
             const meaning = pickString(item, ['meaning', 'english', 'eng', 'en', 'definition', 'def', 'gloss', '英文']);
             const literal = pickString(item, ['literal', 'lit']);
             const notes = pickString(item, ['notes', 'note', 'yue', 'explanation', 'yue_explanation', '粵語解釋']);
-            const register = pickString(item, ['register', 'pos', 'label', '詞性']);
+            const registerRaw = pickString(item, ['register', 'label', '語域', '標籤']);
+            const posRaw = item.pos ?? pickString(item, ['partofspeech', 'part_of_speech', '詞性']);
+            const unitRaw = pickString(item, ['unit', 'granularity', 'type']);
+            const contentInfo = item.content ? extractWordsHkContent(item.content) : {};
+            const { pos, unit, register } = mergeTaxonomy(posRaw, registerRaw, unitRaw, contentInfo);
             if (!hanzi || (!jyutping && !meaning)) return null;
-            return { hanzi, jyutping, meaning, literal, notes, register };
+            return { hanzi, jyutping, meaning, literal, notes, register, pos, unit };
           })
           .filter(Boolean);
       }
@@ -224,7 +271,7 @@ export function createWordsHkAdapter() {
       if (!matched) {
         const first = rows[0];
         if (first.length >= 3 && HANZI_RE.test(first[0]) && JYUTPING_TOKEN_RE.test(first[1])) {
-          indices = { hanzi: 0, jyutping: 1, meaning: 2, literal: 3, notes: 4, register: -1, content: -1 };
+          indices = { hanzi: 0, jyutping: 1, meaning: 2, literal: 3, notes: 4, pos: -1, unit: -1, register: -1, content: -1 };
           startRow = 0;
         } else {
           return [];
@@ -240,16 +287,23 @@ export function createWordsHkAdapter() {
         let meaning = read(row, indices.meaning);
         const literal = read(row, indices.literal);
         let notes = read(row, indices.notes);
-        const register = read(row, indices.register);
+        const rawPos = read(row, indices.pos);
+        const rawUnit = read(row, indices.unit);
+        const rawRegister = read(row, indices.register);
 
-        if ((!meaning || !notes) && indices.content >= 0) {
-          const parsedContent = extractWordsHkContent(read(row, indices.content));
-          if (!meaning) meaning = parsedContent.meaning;
-          if (!notes) notes = parsedContent.notes;
+        let contentInfo = {};
+        if (indices.content >= 0) {
+          const contentRaw = read(row, indices.content);
+          if (contentRaw) {
+            contentInfo = extractWordsHkContent(contentRaw);
+            if (!meaning) meaning = contentInfo.meaning;
+            if (!notes) notes = contentInfo.notes;
+          }
         }
 
+        const { pos, unit, register } = mergeTaxonomy(rawPos, rawRegister, rawUnit, contentInfo);
         if (!hanzi || (!jyutping && !meaning)) continue;
-        entries.push({ hanzi, jyutping, meaning, literal, notes, register });
+        entries.push({ hanzi, jyutping, meaning, literal, notes, register, pos, unit });
       }
 
       return entries;

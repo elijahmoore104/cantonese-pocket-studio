@@ -9,19 +9,34 @@ export function isIndexedDbAvailable(idbFactory = globalThis.indexedDB) {
   return Boolean(idbFactory && typeof idbFactory.open === 'function');
 }
 
+function ensureIndex(store, name, keyPath, options) {
+  if (store.indexNames && typeof store.indexNames.contains === 'function' && store.indexNames.contains(name)) {
+    return;
+  }
+  store.createIndex(name, keyPath, options);
+}
+
 /**
  * Pure schema initialiser extracted for deterministic unit testing in Node.
  */
-export function initIdbSchema(db) {
+export function initIdbSchema(db, tx = null) {
+  let dictStore;
   if (!db.objectStoreNames.contains(IDB_STORES.DICT_ENTRIES)) {
-    const dictStore = db.createObjectStore(IDB_STORES.DICT_ENTRIES, { keyPath: 'id' });
-    dictStore.createIndex('by_hanzi', 'hanzi', { unique: false });
-    dictStore.createIndex('by_jyutping', 'jyutpingNorm', { unique: false });
-    dictStore.createIndex('by_meaning_token', 'meaningTokens', {
+    dictStore = db.createObjectStore(IDB_STORES.DICT_ENTRIES, { keyPath: 'id' });
+  } else if (tx && typeof tx.objectStore === 'function') {
+    dictStore = tx.objectStore(IDB_STORES.DICT_ENTRIES);
+  }
+
+  if (dictStore) {
+    ensureIndex(dictStore, 'by_hanzi', 'hanzi', { unique: false });
+    ensureIndex(dictStore, 'by_jyutping', 'jyutpingNorm', { unique: false });
+    ensureIndex(dictStore, 'by_meaning_token', 'meaningTokens', {
       unique: false,
       multiEntry: true,
     });
-    dictStore.createIndex('by_source', 'source', { unique: false });
+    ensureIndex(dictStore, 'by_source', 'source', { unique: false });
+    ensureIndex(dictStore, 'by_unit', 'unit', { unique: false });
+    ensureIndex(dictStore, 'by_pos', 'pos', { unique: false, multiEntry: true });
   }
 
   if (!db.objectStoreNames.contains(IDB_STORES.DICT_META)) {
@@ -49,7 +64,7 @@ export function openDb({
   return new Promise((resolve, reject) => {
     const req = idbFactory.open(name, version);
     req.onupgradeneeded = () => {
-      initIdbSchema(req.result);
+      initIdbSchema(req.result, req.transaction || null);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error || new Error('Failed to open IndexedDB.'));

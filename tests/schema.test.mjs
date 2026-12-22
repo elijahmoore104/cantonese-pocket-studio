@@ -3,11 +3,19 @@ import fs from 'node:fs';
 import test from 'node:test';
 import {
   AUDIO_MODES,
+  CARD_POS_TAGS,
+  CARD_UNITS,
   SCHEMA_VERSION,
   createCard,
   normaliseAudioRef,
   normaliseTags,
 } from '../src/schema/card.js';
+import {
+  extractNonPosLabels,
+  inferCardUnit,
+  normalisePosList,
+  normaliseUnit,
+} from '../src/schema/taxonomy.js';
 import {
   TONE_MAP,
   extractContours,
@@ -70,12 +78,45 @@ test('extractHanziChars returns unique Traditional Hanzi in order', () => {
   assert.deepEqual(extractHanziChars('kick 住'), ['住']);
 });
 
-test('createCard normalises defaults, tags, audioRef, and strokes', () => {
+test('taxonomy helpers normalise English/Chinese POS aliases and infer unit granularity', () => {
+  assert.deepEqual(CARD_UNITS, ['word', 'phrase', 'sentence']);
+  assert.deepEqual(CARD_POS_TAGS, [
+    'noun',
+    'verb',
+    'adjective',
+    'adverb',
+    'particle',
+    'classifier',
+    'pronoun',
+    'interjection',
+  ]);
+  assert.deepEqual(
+    normalisePosList('動詞, adj. / 量詞; measure word, 語氣詞, colloquial, verb'),
+    ['verb', 'adjective', 'classifier', 'particle'],
+  );
+  assert.deepEqual(
+    extractNonPosLabels('colloquial, adj, texting, 短語'),
+    ['colloquial', 'texting'],
+  );
+  assert.equal(inferCardUnit('靚女'), 'word');
+  assert.equal(inferCardUnit('滷肉飯'), 'word');
+  assert.equal(inferCardUnit('冇問題'), 'word');
+  assert.equal(inferCardUnit('唔洗客氣'), 'phrase');
+  assert.equal(inferCardUnit('一碗 / 一杯'), 'phrase');
+  assert.equal(inferCardUnit('你好幸福呀！'), 'sentence');
+  assert.equal(inferCardUnit('我覺得實好玩'), 'sentence');
+  assert.equal(inferCardUnit('好', { explicitHint: '短語' }), 'phrase');
+  assert.equal(normaliseUnit('invalid', '靚女'), 'word');
+  assert.equal(normaliseUnit('sentence', '靚女'), 'sentence');
+});
+
+test('createCard normalises defaults, taxonomy, tags, audioRef, and strokes', () => {
   const card = createCard(
     {
       hanzi: '食飯未呀？',
       jyutping: 'sik6 faan6 mei6 aa3?',
       meaning: 'Have you eaten yet?',
+      pos: ['動詞', 'part', 'unknown'],
       tags: 'Everyday, Colloquial, everyday',
       audioRef: { mode: 'invalid-mode', rate: 9.0 },
     },
@@ -85,10 +126,16 @@ test('createCard normalises defaults, tags, audioRef, and strokes', () => {
   assert.equal(card.visibility, 'public');
   assert.equal(card.category, 'Custom');
   assert.equal(card.source, 'user');
+  assert.equal(card.unit, 'sentence');
+  assert.deepEqual(card.pos, ['verb', 'particle']);
   assert.deepEqual(card.tags, ['everyday', 'colloquial']);
   assert.deepEqual(card.audioRef, { mode: 'tts-zh-hk', rate: 1.5 });
   assert.deepEqual(card.strokes, { chars: ['食', '飯', '未', '呀'] });
   assert.equal(validateCard(card).ok, true);
+
+  assert.equal(validateCard({ ...card, unit: 'chapter' }).ok, false);
+  assert.equal(validateCard({ ...card, pos: ['verb', 'gerund'] }).ok, false);
+  assert.equal(validateCard({ ...card, pos: 'verb' }).ok, false);
 
   assert.deepEqual(normaliseTags(['A', 'a', '  b  ']), ['a', 'b']);
   assert.deepEqual(normaliseAudioRef({ mode: AUDIO_MODES[1], rate: 0.2, url: ' https://x.test/a.mp3 ' }), {
@@ -106,7 +153,7 @@ test('isPublicCard fails closed on private, missing, or unknown visibility', () 
   assert.equal(isPublicCard(null), false);
 });
 
-test('data/vocab-starter.json conforms strictly to schemaVersion 2', () => {
+test('data/vocab-starter.json conforms strictly to schemaVersion 2 with explicit taxonomy', () => {
   const starterUrl = new URL('../data/vocab-starter.json', import.meta.url);
   const snapshot = JSON.parse(fs.readFileSync(starterUrl, 'utf8'));
 
@@ -124,6 +171,8 @@ test('data/vocab-starter.json conforms strictly to schemaVersion 2', () => {
   for (const card of snapshot.cards) {
     assert.equal(card.visibility, 'public', `${card.id} must be public`);
     assert.equal(card.source, 'starter', `${card.id} must be starter`);
+    assert.ok(CARD_UNITS.includes(card.unit), `${card.id} missing valid unit`);
+    assert.ok(Array.isArray(card.pos) && card.pos.length > 0, `${card.id} missing pos`);
     assert.deepEqual(card.strokes.chars, extractHanziChars(card.hanzi), `${card.id} strokes mismatch`);
   }
 });

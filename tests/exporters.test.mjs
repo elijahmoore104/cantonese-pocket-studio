@@ -20,6 +20,7 @@ const CARDS = [
       literal: 'pretty\nwoman',
       phonetic: 'leng nui',
       notes: 'Tone shift note',
+      pos: ['noun'],
       tags: ['colloquial', 'tone shift'],
       visibility: 'public',
     },
@@ -64,7 +65,7 @@ test('buildAnkiTsv excludes private cards by default and sanitises HTML/tabs/tag
   assert.match(cols[1], /25/);
   assert.match(cols[1], /Pretty &lt;babe&gt;/);
   assert.match(cols[1], /Literal: pretty woman/);
-  assert.equal(cols[2], 'Affectionate colloquial tone_shift');
+  assert.equal(cols[2], 'Affectionate word noun colloquial tone_shift');
 });
 
 test('formatGeminiLine and buildGeminiVocabList match contract and exclude private cards', () => {

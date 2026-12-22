@@ -81,7 +81,7 @@ export const CARD_TEMPLATES = Object.freeze({
       { field: 'literal', as: 'ankiSmallLabeled', label: 'Literal' },
       { field: 'notes', as: 'ankiSmallNote' },
     ],
-    tagFields: ['category', 'tags'],
+    tagFields: ['category', 'unit', 'pos', 'tags'],
   },
 
   // Shared by Gemini tutor prompt instructions and Phase 2 paste-to-card importer.

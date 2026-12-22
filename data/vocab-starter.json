@@ -8,6 +8,11 @@
       "jyutping": "nei5 hou2 hang6 fuk1 aa3!",
       "meaning": "You are so blessed / loved!",
       "category": "Affectionate",
+      "unit": "sentence",
+      "pos": [
+        "adjective",
+        "particle"
+      ],
       "visibility": "public",
       "phonetic": "lay ho hahng fook ah",
       "literal": "you very fortunate/happy (particle)",
@@ -41,6 +46,10 @@
       "jyutping": "leng3 neoi2",
       "meaning": "Pretty girl / babe",
       "category": "Affectionate",
+      "unit": "word",
+      "pos": [
+        "noun"
+      ],
       "visibility": "public",
       "phonetic": "leng nui",
       "literal": "pretty woman",
@@ -70,6 +79,10 @@
       "jyutping": "m4 sai2 haak3 hei3",
       "meaning": "You're welcome / no need to be polite",
       "category": "Affectionate",
+      "unit": "phrase",
+      "pos": [
+        "verb"
+      ],
       "visibility": "public",
       "phonetic": "mm sai hahk hay",
       "literal": "not need guest-air",
@@ -101,6 +114,10 @@
       "jyutping": "ngo5 ge3 wing4 hang6",
       "meaning": "My pleasure / my honour",
       "category": "Affectionate",
+      "unit": "phrase",
+      "pos": [
+        "noun"
+      ],
       "visibility": "public",
       "phonetic": "oh geh wing hahng",
       "literal": "my honour",
@@ -132,6 +149,10 @@
       "jyutping": "mou5 man6 tai4",
       "meaning": "No problem / no worries",
       "category": "Affectionate",
+      "unit": "phrase",
+      "pos": [
+        "noun"
+      ],
       "visibility": "public",
       "phonetic": "moh mahn tai",
       "literal": "not-have problem",
@@ -162,6 +183,11 @@
       "jyutping": "si6 daan6 laa1",
       "meaning": "Whatever / anything goes",
       "category": "Affectionate",
+      "unit": "phrase",
+      "pos": [
+        "adverb",
+        "particle"
+      ],
       "visibility": "public",
       "phonetic": "see dahn lah",
       "literal": "be casual (particle)",
@@ -192,6 +218,10 @@
       "jyutping": "faan1 gung1 seon6 lei6",
       "meaning": "Have a smooth day at work",
       "category": "Actions",
+      "unit": "phrase",
+      "pos": [
+        "adjective"
+      ],
       "visibility": "public",
       "phonetic": "fahn gung sun lay",
       "literal": "return-work smooth",
@@ -223,6 +253,11 @@
       "jyutping": "faan1 gung1 gaa1 jau2 aa3!",
       "meaning": "Hang in there at work! / You got this!",
       "category": "Actions",
+      "unit": "sentence",
+      "pos": [
+        "verb",
+        "particle"
+      ],
       "visibility": "public",
       "phonetic": "fahn gung gah yau ah",
       "literal": "return-work add-oil!",
@@ -257,6 +292,11 @@
       "jyutping": "ngo5 dang2 gan2 aa3…",
       "meaning": "I'm waitinggg…",
       "category": "Actions",
+      "unit": "sentence",
+      "pos": [
+        "verb",
+        "particle"
+      ],
       "visibility": "public",
       "phonetic": "oh dahng gun ah",
       "literal": "I wait -ing (particle)",
@@ -289,6 +329,10 @@
       "jyutping": "ngo5 gon2 si4 gaan1!",
       "meaning": "I'm in a rush!",
       "category": "Actions",
+      "unit": "sentence",
+      "pos": [
+        "verb"
+      ],
       "visibility": "public",
       "phonetic": "oh gohn see gahn",
       "literal": "I rush time",
@@ -320,6 +364,11 @@
       "jyutping": "ngo5 gok3 dak1 sat6 hou2 waan2!",
       "meaning": "I think it'll definitely be fun!",
       "category": "Actions",
+      "unit": "sentence",
+      "pos": [
+        "verb",
+        "adjective"
+      ],
       "visibility": "public",
       "phonetic": "oh gok dak saht ho wahn",
       "literal": "I feel definitely very play-able",
@@ -353,6 +402,10 @@
       "jyutping": "cyun2 hei3 / zang1 zaat3 / kick zyu6",
       "meaning": "Panting / physically struggling / mentally stuck",
       "category": "Actions",
+      "unit": "phrase",
+      "pos": [
+        "verb"
+      ],
       "visibility": "public",
       "phonetic": "chun hay / zahng zaht / kick jyu",
       "literal": "gasp air / struggle / kick -stuck",
@@ -385,6 +438,11 @@
       "jyutping": "sei2 laa3! seng4 sap6 dim2?!",
       "meaning": "Oh crap! It's already 10 o'clock?!",
       "category": "Actions",
+      "unit": "sentence",
+      "pos": [
+        "interjection",
+        "particle"
+      ],
       "visibility": "public",
       "phonetic": "say lah! seng sahp deem?!",
       "literal": "die! whole ten o'clock?!",
@@ -418,6 +476,11 @@
       "jyutping": "ngo5 fan3 gwo3 lung4 aa3!",
       "meaning": "I overslept!",
       "category": "Actions",
+      "unit": "sentence",
+      "pos": [
+        "verb",
+        "particle"
+      ],
       "visibility": "public",
       "phonetic": "oh fahn gwoh lung ah",
       "literal": "I sleep past-dragon",
@@ -451,6 +514,11 @@
       "jyutping": "nei5 me1 dou1 teng1 m4 dou2 aa3…",
       "meaning": "You didn't hear anything…",
       "category": "Gaming",
+      "unit": "sentence",
+      "pos": [
+        "verb",
+        "particle"
+      ],
       "visibility": "public",
       "phonetic": "lay meh doh teng mm doh ah",
       "literal": "you what all hear-not-reach",
@@ -486,6 +554,10 @@
       "jyutping": "zo2 zyu6 go3 dei6 kau4 zyun3!",
       "meaning": "Stop holding up the Earth! (You're too slow)",
       "category": "Gaming",
+      "unit": "sentence",
+      "pos": [
+        "verb"
+      ],
       "visibility": "public",
       "phonetic": "zoh jyu goh day kau jyun",
       "literal": "block-ing the Earth spin",
@@ -520,6 +592,11 @@
       "jyutping": "zuk1 dou2 nei5 laa1!",
       "meaning": "Gotcha! / Caught you!",
       "category": "Gaming",
+      "unit": "sentence",
+      "pos": [
+        "verb",
+        "particle"
+      ],
       "visibility": "public",
       "phonetic": "zook doh lay lah",
       "literal": "catch-reach you!",
@@ -552,6 +629,10 @@
       "jyutping": "m4 hou2 zau2!",
       "meaning": "Don't run away!",
       "category": "Gaming",
+      "unit": "sentence",
+      "pos": [
+        "verb"
+      ],
       "visibility": "public",
       "phonetic": "mm ho zau",
       "literal": "not good run",
@@ -582,6 +663,10 @@
       "jyutping": "geoi2 sau2! / m4 hou2 juk1!",
       "meaning": "Hands up! / Don't move! (Ca$h 'n Guns)",
       "category": "Gaming",
+      "unit": "sentence",
+      "pos": [
+        "verb"
+      ],
       "visibility": "public",
       "phonetic": "guy sau! / mm ho yook!",
       "literal": "raise hand / don't move",
@@ -614,6 +699,10 @@
       "jyutping": "nei5 ceoi1 seoi2!",
       "meaning": "You're bluffing / bullshitting!",
       "category": "Gaming",
+      "unit": "sentence",
+      "pos": [
+        "verb"
+      ],
       "visibility": "public",
       "phonetic": "lay chui sui",
       "literal": "you blow water",
@@ -645,6 +734,11 @@
       "jyutping": "mou5 zi2 daan6! / fan1 cin2!",
       "meaning": "No ammo! / Split the money! (Ca$h 'n Guns)",
       "category": "Gaming",
+      "unit": "sentence",
+      "pos": [
+        "verb",
+        "noun"
+      ],
       "visibility": "public",
       "phonetic": "moh zee dahn! / fahn cheen!",
       "literal": "no bullet / split money",
@@ -678,6 +772,10 @@
       "jyutping": "ngo5 jiu3 / ngo5 soeng2 jiu3",
       "meaning": "I want / I would like",
       "category": "Food",
+      "unit": "phrase",
+      "pos": [
+        "verb"
+      ],
       "visibility": "public",
       "phonetic": "oh yiu / oh seung yiu",
       "literal": "I want / I think-want",
@@ -708,6 +806,10 @@
       "jyutping": "jat1 wun2 / jat1 bui1 / jat1 fan6 / jat1 dip6 / jat1 lung4",
       "meaning": "Bowl / Cup / Portion / Plate / Dim sum basket",
       "category": "Food",
+      "unit": "phrase",
+      "pos": [
+        "classifier"
+      ],
       "visibility": "public",
       "phonetic": "yaht woon / bui / fahn / deep / lung",
       "literal": "measure words with 一 (one)",
@@ -741,6 +843,10 @@
       "jyutping": "lou5 juk6 faan6",
       "meaning": "Taiwanese braised pork rice",
       "category": "Food",
+      "unit": "word",
+      "pos": [
+        "noun"
+      ],
       "visibility": "public",
       "phonetic": "lo yook fahn",
       "literal": "braised-meat rice",

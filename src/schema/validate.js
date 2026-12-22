@@ -4,7 +4,9 @@
 
 import {
   AUDIO_MODES,
+  CARD_POS_TAGS,
   CARD_SOURCES,
+  CARD_UNITS,
   CARD_VISIBILITIES,
   SCHEMA_VERSION,
 } from './card.js';
@@ -72,6 +74,25 @@ export function validateCard(card) {
 
   if (!isPlainObject(card.strokes) || !Array.isArray(card.strokes.chars)) {
     errors.push('Field "strokes.chars" must be an array.');
+  }
+
+  if (card.unit !== undefined && !CARD_UNITS.includes(card.unit)) {
+    errors.push(
+      `Invalid unit "${String(card.unit)}" (expected one of: ${CARD_UNITS.join(', ')}).`,
+    );
+  }
+
+  if (card.pos !== undefined) {
+    if (!Array.isArray(card.pos)) {
+      errors.push('Field "pos" must be an array.');
+    } else {
+      const invalidPos = card.pos.filter((p) => !CARD_POS_TAGS.includes(p));
+      if (invalidPos.length) {
+        errors.push(
+          `Invalid pos tag(s): ${invalidPos.join(', ')} (expected one of: ${CARD_POS_TAGS.join(', ')}).`,
+        );
+      }
+    }
   }
 
   if (isNonEmptyString(card.jyutping)) {
