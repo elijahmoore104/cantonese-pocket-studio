@@ -1,5 +1,5 @@
 // Split app-shell cache and persistent stroke cache (survives shell version bumps).
-const APP_CACHE = 'canto-studio-shell-v2.0.0';
+const APP_CACHE = 'canto-studio-shell-v2.0.1';
 const STROKE_CACHE = 'canto-studio-strokes-v1';
 const KEEP_CACHES = new Set([APP_CACHE, STROKE_CACHE]);
 
@@ -28,6 +28,10 @@ const ASSETS = [
   './src/exporters/ankiTsv.js',
   './src/exporters/geminiSync.js',
   './src/exporters/jsonBackup.js',
+  './src/plugins/contracts.js',
+  './src/plugins/srsLegacy.js',
+  './src/plugins/geminiImporter.js',
+  './src/plugins/dictStore.js',
   './src/ui/state.js',
   './src/ui/visibilityToggle.js',
   './src/ui/cardForm.js',

@@ -1,0 +1,228 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createPluginRegistry } from '../src/plugins/contracts.js';
+import {
+  createDictionaryManager,
+  enrichRawEntryToCardDraft,
+  normaliseRawDictEntry,
+  tokeniseMeaning,
+} from '../src/plugins/dictStore.js';
+import { parseGeminiBatch, parseGeminiLine } from '../src/plugins/geminiImporter.js';
+import { createLegacyMasteryScheduler } from '../src/plugins/srsLegacy.js';
+import { createCard } from '../src/schema/card.js';
+import { REVIEW_RATINGS } from '../src/schema/review.js';
+
+const NOW = '2026-12-22T14:00:00Z';
+
+function makeMockDb() {
+  const stores = new Map([
+    ['dict_entries', new Map()],
+    ['dict_meta', new Map()],
+  ]);
+
+  function getStore(name) {
+    if (!stores.has(name)) stores.set(name, new Map());
+    return stores.get(name);
+  }
+
+  function makeReq(result) {
+    const req = { result, error: null, onsuccess: null, onerror: null };
+    queueMicrotask(() => req.onsuccess?.());
+    return req;
+  }
+
+  return {
+    close() {},
+    transaction(storeName) {
+      const store = getStore(storeName);
+      const tx = {
+        error: null,
+        oncomplete: null,
+        onerror: null,
+        onabort: null,
+        objectStore() {
+          return {
+            get: (key) => makeReq(store.get(key)),
+            put: (value) => {
+              store.set(value.id, value);
+              const req = makeReq(value.id);
+              queueMicrotask(() => tx.oncomplete?.());
+              return req;
+            },
+            clear: () => {
+              store.clear();
+              return makeReq(undefined);
+            },
+            index(indexName) {
+              return {
+                openCursor(query) {
+                  const matches = Array.from(store.values()).filter((row) => {
+                    if (indexName === 'by_hanzi') return row.hanzi === query;
+                    if (indexName === 'by_jyutping') return row.jyutpingNorm === query;
+                    if (indexName === 'by_meaning_token') {
+                      return Array.isArray(row.meaningTokens) && row.meaningTokens.includes(query);
+                    }
+                    return false;
+                  });
+                  let idx = 0;
+                  const req = { result: null, onsuccess: null, onerror: null };
+                  const advance = () => {
+                    if (idx < matches.length) {
+                      req.result = { value: matches[idx++], continue: () => queueMicrotask(advance) };
+                    } else {
+                      req.result = null;
+                    }
+                    req.onsuccess?.();
+                  };
+                  queueMicrotask(advance);
+                  return req;
+                },
+              };
+            },
+          };
+        },
+      };
+      return tx;
+    },
+  };
+}
+
+test('createPluginRegistry wires default Phase 1 plugins with disabled stroke stub', async () => {
+  const plugins = createPluginRegistry();
+  assert.equal(plugins.strokes.enabled, false);
+  assert.equal(await plugins.strokes.getCharStrokes('粵'), null);
+  assert.equal(await plugins.strokes.isCached('粵'), false);
+  assert.deepEqual(await plugins.strokes.prefetchPhrase('粵語'), { cached: 0, skipped: 0 });
+  assert.equal(plugins.srs.engine, 'legacy-mastery');
+  assert.equal(plugins.geminiImporter.id, 'gemini-line');
+  assert.deepEqual(plugins.dictionary.listAdapters(), []);
+});
+
+test('createLegacyMasteryScheduler handles all 4 ratings and preserves FSRS fields', () => {
+  const sched = createLegacyMasteryScheduler();
+  const initial = {
+    ...sched.createRecord('p1'),
+    stability: 4.5,
+    difficulty: 5.2,
+    ease: 2.3,
+    intervalDays: 6,
+  };
+
+  const afterGood = sched.review(initial, REVIEW_RATINGS.GOOD, NOW);
+  assert.equal(afterGood.state, 'mastered');
+  assert.equal(afterGood.legacyMastered, true);
+  assert.equal(afterGood.reps, 1);
+  assert.equal(afterGood.stability, 4.5);
+  assert.equal(afterGood.difficulty, 5.2);
+  assert.equal(afterGood.ease, 2.3);
+  assert.equal(afterGood.intervalDays, 6);
+
+  const afterHard = sched.review(afterGood, REVIEW_RATINGS.HARD, NOW);
+  assert.equal(afterHard.state, 'learning');
+  assert.equal(afterHard.legacyMastered, false);
+  assert.equal(afterHard.lapses, 1);
+
+  const afterEasy = sched.review(afterHard, REVIEW_RATINGS.EASY, NOW);
+  assert.equal(afterEasy.state, 'mastered');
+  assert.equal(afterEasy.reps, 2);
+
+  const afterAgain = sched.review(afterEasy, REVIEW_RATINGS.AGAIN, NOW);
+  assert.equal(afterAgain.state, 'learning');
+  assert.equal(afterAgain.lapses, 2);
+
+  assert.deepEqual(sched.previewIntervals(), {
+    again: 'Review',
+    hard: 'Review',
+    good: 'Mastered',
+    easy: 'Mastered',
+  });
+
+  const due = sched.getDueQueue(
+    [
+      createCard({ id: 'p1', hanzi: '甲', jyutping: 'gaap3', meaning: 'A' }, { now: NOW }),
+      createCard({ id: 'p2', hanzi: '乙', jyutping: 'jyut3', meaning: 'B' }, { now: NOW }),
+    ],
+    { p1: afterEasy, p2: afterAgain },
+  );
+  assert.deepEqual(due.map((c) => c.id), ['p2']);
+});
+
+test('parseGeminiLine and parseGeminiBatch parse, lint, detect duplicates, and honour visibility', () => {
+  const full = parseGeminiLine(
+    '- `靚女 | leng3 neoi2 | Pretty girl | pretty woman | Tone shift note`',
+    { visibility: 'private', category: 'Affectionate', now: NOW },
+  );
+  assert.equal(full.ok, true);
+  assert.equal(full.draft.source, 'gemini');
+  assert.equal(full.draft.visibility, 'private');
+  assert.equal(full.draft.category, 'Affectionate');
+  assert.equal(full.draft.notes, 'Tone shift note');
+  assert.deepEqual(full.warnings, []);
+
+  const shortLine = parseGeminiLine('冇問題 | mou5 man6 tai4 | No problem', { now: NOW });
+  assert.equal(shortLine.ok, true);
+  assert.equal(shortLine.draft.literal, '');
+  assert.equal(shortLine.draft.visibility, 'public');
+
+  const euWarn = parseGeminiLine('吹水 | ceui1 seui2 | Bluffing', { now: NOW });
+  assert.equal(euWarn.ok, true);
+  assert.equal(euWarn.warnings.length, 2);
+
+  const missing = parseGeminiLine('食飯未', { now: NOW });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.draft, null);
+  assert.equal(missing.errors.length, 2);
+
+  const batch = parseGeminiBatch(
+    '# heading\n\n冇問題 | mou5 man6 tai4 | No problem\n早晨 | zou2 san4 | Good morning\ninvalid-line',
+    { existingHanzi: new Set(['冇問題']), now: NOW },
+  );
+  assert.equal(batch.validDrafts.length, 2);
+  assert.equal(batch.errorCount, 1);
+  assert.equal(batch.duplicateCount, 1);
+  assert.equal(batch.results[0].duplicate, true);
+});
+
+test('dictStore normalises, enriches, validates adapters, and round-trips through IndexedDB mock', async () => {
+  assert.deepEqual(tokeniseMeaning('A nice, NICE iced lemon tea!'), ['nice', 'iced', 'lemon', 'tea']);
+  const entry = normaliseRawDictEntry(
+    { hanzi: '凍檸茶', jyutping: 'dung3  ning4  caa4', meaning: 'Iced lemon tea', notes: 'Cha chaan teng classic' },
+    'cc-canto',
+  );
+  assert.equal(entry.jyutpingNorm, 'dung3 ning4 caa4');
+  assert.equal(entry.id, 'cc-canto:凍檸茶:dung3 ning4 caa4');
+
+  const draft = enrichRawEntryToCardDraft(entry, { category: 'Food', visibility: 'private', now: NOW });
+  assert.equal(draft.source, 'dictionary');
+  assert.equal(draft.category, 'Food');
+  assert.equal(draft.visibility, 'private');
+
+  const db = makeMockDb();
+  const manager = createDictionaryManager({ openDatabase: async () => db });
+  assert.throws(() => manager.registerAdapter({ id: 'bad' }), /Dictionary adapter requires/);
+
+  manager.registerAdapter({
+    id: 'mock-tsv',
+    label: 'Mock Dictionary',
+    extensions: ['.txt'],
+    parseText: (text) => text.split('\n').filter(Boolean).map((line) => {
+      const [hanzi, jyutping, meaning] = line.split('|');
+      return { hanzi, jyutping, meaning };
+    }),
+  });
+
+  const imported = await manager.importFromText(
+    'mock-tsv',
+    '凍檸茶|dung3 ning4 caa4|Iced lemon tea\n奶茶|naai5 caa4|Milk tea',
+    { filename: 'sample.txt', now: NOW },
+  );
+  assert.equal(imported.entryCount, 2);
+  assert.equal((await manager.getMeta()).entryCount, 2);
+  assert.equal((await manager.lookup('凍檸茶')).length, 1);
+  assert.equal((await manager.lookup('naai5 caa4')).length, 1);
+  assert.equal((await manager.lookup('tea')).length, 2);
+
+  await manager.clearDictionary();
+  assert.equal(await manager.getMeta(), undefined);
+  assert.deepEqual(await manager.lookup('tea'), []);
+});

@@ -1,12 +1,14 @@
 // Central in-memory app state with pub/sub; showPrivate stays ephemeral (Decision 2A).
 
+import { createLegacyMasteryScheduler } from '../plugins/srsLegacy.js';
 import { createCard } from '../schema/card.js';
-import { createReviewRecord } from '../schema/review.js';
+import { REVIEW_RATINGS, createReviewRecord } from '../schema/review.js';
 import { isPublicCard } from '../schema/validate.js';
 
 export function createAppState({ store, starterCards = [], plugins = {} }) {
   const listeners = new Set();
   const boot = store.bootstrapStore(starterCards);
+  const scheduler = plugins.srs || createLegacyMasteryScheduler();
 
   const state = {
     cards: boot.cardsSnapshot.cards,
@@ -37,7 +39,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     state.cards = store.saveCards(nextCards).cards;
   }
 
-  function persistSrs(nextRecords, engine = state.srs.engine) {
+  function persistSrs(nextRecords, engine = scheduler.engine || state.srs.engine) {
     state.srs = store.saveSrs(nextRecords, { engine });
   }
 
@@ -59,19 +61,10 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
   }
 
   function setMastered(cardId, mastered) {
-    const current = state.srs.records[cardId] || createReviewRecord(cardId);
-    const next = {
-      ...state.srs.records,
-      [cardId]: createReviewRecord(cardId, {
-        ...current,
-        state: mastered ? 'mastered' : 'new',
-        legacyMastered: mastered,
-        reps: mastered ? Math.max(1, current.reps + 1) : current.reps,
-        lapses: mastered ? current.lapses : current.lapses + 1,
-        lastReviewedAt: new Date().toISOString(),
-      }),
-    };
-    persistSrs(next);
+    const current = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
+    const rating = mastered ? REVIEW_RATINGS.GOOD : REVIEW_RATINGS.AGAIN;
+    const nextRecord = scheduler.review(current, rating, new Date().toISOString());
+    persistSrs({ ...state.srs.records, [cardId]: nextRecord });
   }
 
   return {

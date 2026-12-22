@@ -28,7 +28,7 @@ cantonese-pocket-studio/
 ├── sw.js                     # Split-cache service worker
 ├── icon.svg                  # App icon (粵)
 ├── styles/                   # tokens.css, base.css, components.css
-├── src/                      # schema/, templates/, storage/, audio/, exporters/, ui/, app.js
+├── src/                      # schema/, templates/, storage/, audio/, exporters/, plugins/, ui/, app.js
 ├── data/vocab-starter.json   # Single source of truth (v2, public cards only)
 ├── context/                  # Modular AI-readable context docs
 ├── scripts/                  # privacy-check.py, install-hooks.sh, verify-sw-assets.mjs

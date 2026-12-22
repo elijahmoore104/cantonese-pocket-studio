@@ -15,7 +15,7 @@
 - [x] **PR 1.1:** Deterministic privacy scanner, `.githooks/pre-commit`, and GitHub Actions CI (`gitleaks` + `privacy-check.py`)
 - [x] **PR 1.2:** `CardV2` schema, decoupled SRS state, safe `v1 → v2` migration, hybrid storage layer, and upgraded `data/vocab-starter.json`
 - [x] **PR 1.3:** Declarative template registry, modular CSS/UI split, visibility toggle, non-destructive starter sync, split-cache `sw.js`, and `verify-sw-assets.mjs`
-- [ ] **PR 1.4:** Phase 2 plugin interfaces (`StrokeProvider`, `SrsScheduler`, `parseGeminiLine`, `DictionaryStore` boundary)
+- [x] **PR 1.4:** Phase 2 plugin interfaces (`StrokeProvider`, `SrsScheduler`, `parseGeminiLine`, `DictionaryStore` boundary)
 
 ## Phase 2 — Daily-Driver Features (Priority Order)
 
