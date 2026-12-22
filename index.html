@@ -38,6 +38,7 @@
     <nav class="scroll-x" role="tablist">
       <button type="button" data-tab="browse" class="tab-btn active">Phrases</button>
       <button type="button" data-tab="quiz" class="tab-btn">Flashcards</button>
+      <button type="button" data-tab="dict" class="tab-btn">Dictionary</button>
       <button type="button" data-tab="tones" class="tab-btn">Tone Guide</button>
       <button type="button" data-tab="prompt" class="tab-btn">Prompt &amp; Sync</button>
     </nav>
@@ -199,6 +200,42 @@
       </div>
 
       <button id="fcStudyAllBtn" type="button" class="btn hidden" style="align-self:center;">Study all cards</button>
+    </section>
+
+    <section id="tab-dict" class="col hidden" style="gap:10px;">
+      <div class="card col">
+        <div class="row between" style="align-items:flex-start;">
+          <div>
+            <h2>Offline Raw Dictionary</h2>
+            <p class="text-xs muted" style="margin-top:2px;">Stored locally in IndexedDB on this device — never uploaded or committed to git.</p>
+          </div>
+          <span id="dictStatusBadge" class="badge">No file loaded</span>
+        </div>
+        <div id="dictMetaBox" class="note-box text-xs hidden"></div>
+        <div class="grid-2">
+          <select id="dictAdapterSelect" aria-label="Dictionary format">
+            <option value="auto" selected>Auto-detect format</option>
+          </select>
+          <label id="dictFileLabel" class="btn btn-primary" style="display:inline-flex; align-items:center; justify-content:center;">
+            Load dictionary file
+            <input id="dictFileInput" type="file" accept=".txt,.u8,.cedict,.csv,.json" class="hidden" />
+          </label>
+        </div>
+        <div class="row between wrap" style="gap:6px;">
+          <p id="dictImportStatus" class="text-xs muted" role="status">Supported: CC-Canto (.txt, .u8, .cedict) &amp; Words.hk (.csv, .json).</p>
+          <button id="dictClearBtn" type="button" class="btn-sm btn-danger muted hidden">Clear local cache</button>
+        </div>
+      </div>
+
+      <div class="card col">
+        <div>
+          <h2>Lookup &amp; Enrich</h2>
+          <p class="text-xs muted" style="margin-top:2px;">Search Traditional 漢字, Jyutping, or English keywords.</p>
+        </div>
+        <input id="dictSearchInput" class="input" type="search" placeholder="Search 漢字, Jyutping, or English…" />
+        <p id="dictResultSummary" class="text-xs muted"></p>
+        <div id="dictResults" class="col" style="gap:8px;"></div>
+      </div>
     </section>
 
     <section id="tab-tones" class="col hidden" style="gap:10px;">
