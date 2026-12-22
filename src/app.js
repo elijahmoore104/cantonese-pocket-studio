@@ -1,6 +1,7 @@
 // Browser entrypoint bootstrapping starter vocab, localStore migration, audio lock, UI views, and SW.
 
 import { createHkAudioController } from './audio/ttsHk.js';
+import { createPluginRegistry } from './plugins/contracts.js';
 import { createLocalStore } from './storage/localStore.js';
 import { mountBrowseView } from './ui/browseView.js';
 import { mountCardForm } from './ui/cardForm.js';
@@ -61,7 +62,7 @@ function registerServiceWorker() {
 async function main() {
   const starterCards = await loadStarterCards();
   const store = createLocalStore();
-  const plugins = { strokes: { enabled: false } };
+  const plugins = createPluginRegistry();
   const app = createAppState({ store, starterCards, plugins });
 
   const voiceBadge = document.getElementById('voiceBadge');
