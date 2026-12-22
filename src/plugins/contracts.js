@@ -2,7 +2,7 @@
 
 import { createDictionaryManager } from './dictStore.js';
 import { createGeminiLineImporter } from './geminiImporter.js';
-import { createLegacyMasteryScheduler } from './srsLegacy.js';
+import { createFsrsLiteScheduler } from './srsFsrs.js';
 import { createHanziStrokeProvider } from './strokeProvider.js';
 
 export function createNoopStrokeProvider() {
@@ -18,7 +18,7 @@ export function createNoopStrokeProvider() {
 export function createPluginRegistry(overrides = {}) {
   return {
     strokes: overrides.strokes || createHanziStrokeProvider(),
-    srs: overrides.srs || createLegacyMasteryScheduler(),
+    srs: overrides.srs || createFsrsLiteScheduler(),
     geminiImporter: overrides.geminiImporter || createGeminiLineImporter(),
     dictionary: overrides.dictionary || createDictionaryManager(),
   };

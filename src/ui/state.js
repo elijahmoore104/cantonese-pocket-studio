@@ -23,7 +23,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     editingId: null,
     // Ephemeral: always resets to hidden on cold launch and is never persisted.
     showPrivate: false,
-    quizCategory: 'All',
+    quizCategory: 'Due',
     quizIndex: 0,
     quizFlipped: false,
     hkAudioReady: false,
@@ -53,6 +53,9 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
 
   function isMastered(cardId) {
     const rec = state.srs.records[cardId];
+    if (typeof scheduler.isCardMastered === 'function') {
+      return scheduler.isCardMastered(rec);
+    }
     return Boolean(rec && (rec.state === 'mastered' || rec.legacyMastered));
   }
 
@@ -60,11 +63,18 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     return getVisibleCards().filter((c) => isMastered(c.id)).length;
   }
 
-  function setMastered(cardId, mastered) {
-    const current = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
-    const rating = mastered ? REVIEW_RATINGS.GOOD : REVIEW_RATINGS.AGAIN;
+  function applyRating(cardId, rating) {
+    const current =
+      state.srs.records[cardId] ||
+      scheduler.createRecord?.(cardId) ||
+      createReviewRecord(cardId);
     const nextRecord = scheduler.review(current, rating, new Date().toISOString());
     persistSrs({ ...state.srs.records, [cardId]: nextRecord });
+    return nextRecord;
+  }
+
+  function setMastered(cardId, mastered) {
+    return applyRating(cardId, mastered ? REVIEW_RATINGS.GOOD : REVIEW_RATINGS.AGAIN);
   }
 
   return {
@@ -73,6 +83,22 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       return () => listeners.delete(listener);
     },
     getState: () => state,
+    getScheduler: () => scheduler,
+    getReviewRecord: (cardId) => state.srs.records[cardId] || null,
+    previewCardIntervals: (cardId) => {
+      const record = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
+      return scheduler.previewIntervals(record, new Date().toISOString());
+    },
+    getDueQueue: (cards, options = {}) =>
+      scheduler.getDueQueue(cards, state.srs.records, new Date().toISOString(), options),
+    getDueStats: (cards) => {
+      const list = Array.isArray(cards) ? cards : [];
+      if (typeof scheduler.getDueStats === 'function') {
+        return scheduler.getDueStats(list, state.srs.records, new Date().toISOString());
+      }
+      const dueCount = scheduler.getDueQueue(list, state.srs.records, new Date().toISOString()).length;
+      return { dueCount, newCount: 0, learningCount: 0, reviewDueCount: dueCount, scheduledCount: list.length - dueCount, nextDueInDays: null };
+    },
     getVisibleCards,
     getPrivateCount,
     isMastered,
@@ -245,10 +271,15 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       emit();
     },
 
-    rateQuiz(cardId, mastered, deckLength) {
+    rateQuiz(cardId, rating, deckLength) {
       if (!cardId) return;
-      setMastered(cardId, mastered);
-      state.quizIndex = deckLength ? (state.quizIndex + 1) % deckLength : 0;
+      const numericRating = typeof rating === 'boolean'
+        ? (rating ? REVIEW_RATINGS.GOOD : REVIEW_RATINGS.AGAIN)
+        : rating;
+      applyRating(cardId, numericRating);
+      state.quizIndex = state.quizCategory === 'Due'
+        ? 0
+        : (deckLength ? (state.quizIndex + 1) % deckLength : 0);
       state.quizFlipped = false;
       emit();
     },

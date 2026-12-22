@@ -91,7 +91,7 @@ test('createPluginRegistry wires live stroke provider while noop stub remains di
   const plugins = createPluginRegistry();
   assert.equal(plugins.strokes.enabled, true);
   assert.equal(plugins.strokes.id, 'hanzi-writer-data');
-  assert.equal(plugins.srs.engine, 'legacy-mastery');
+  assert.equal(plugins.srs.engine, 'fsrs-lite');
   assert.equal(plugins.geminiImporter.id, 'gemini-line');
   assert.deepEqual(plugins.dictionary.listAdapters(), []);
 

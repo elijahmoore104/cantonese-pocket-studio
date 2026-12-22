@@ -43,7 +43,7 @@ function registerServiceWorker() {
 
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register('./sw.js')
+      .register('./sw.js', { updateViaCache: 'none' })
       .then((reg) => {
         if (reg.waiting) showUpdateBanner(reg.waiting);
         reg.addEventListener('updatefound', () => {
