@@ -19,9 +19,9 @@
 
 ## Phase 2 — Daily-Driver Features (Priority Order)
 
-1. **Animated stroke order + trace pad** — on-demand `hanzi-writer-data-traditional` cached offline in IndexedDB (pluggable for HK-EDB later).
-2. **Real SRS scheduling** — FSRS-lite (`Again / Hard / Good / Easy`) behind `SrsScheduler`, carrying over legacy mastery.
-3. **Gemini 1-line paste-to-card importer** — parses `Traditional | Jyutping | Meaning | Literal | Note` with live Chao contour preview and LSHK linting.
-4. **Client-side raw dictionary loader** — CC-Canto / Words.hk file parsers into IndexedDB with template enrichment into `CardV2` drafts.
+- [x] **1. Animated stroke order + trace pad (PR 2.1)** — on-demand `hanzi-writer-data@2.0.1` cached offline in IndexedDB + `STROKE_CACHE`, with graceful fallback glyph tracing for missing HK characters (e.g. `冇`) and pluggable `baseUrl` for HK-EDB later.
+- [ ] **2. Real SRS scheduling** — FSRS-lite (`Again / Hard / Good / Easy`) behind `SrsScheduler`, carrying over legacy mastery.
+- [ ] **3. Gemini 1-line paste-to-card importer** — parses `Traditional | Jyutping | Meaning | Literal | Note` with live Chao contour preview and LSHK linting.
+- [ ] **4. Client-side raw dictionary loader** — CC-Canto / Words.hk file parsers into IndexedDB with template enrichment into `CardV2` drafts.
 
 *Last updated: 22 Dec 2026*

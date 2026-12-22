@@ -4,7 +4,7 @@ import { CARD_TEMPLATES } from '../templates/registry.js';
 import { renderFlashcardFace } from '../templates/renderer.js';
 import { renderVisibilityButton } from './visibilityToggle.js';
 
-export function mountFlashcardView({ app, audio, onBlockedAudio }) {
+export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const categorySelect = document.getElementById('quizCategory');
   const toggleFrontBtn = document.getElementById('toggleFrontMode');
   const privacyBtn = document.getElementById('quizPrivacyToggle');
@@ -12,6 +12,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio }) {
   const cardEl = document.getElementById('flashcard');
   const catBadge = document.getElementById('fcCategory');
   const privateBadge = document.getElementById('fcPrivateBadge');
+  const strokeBtn = document.getElementById('fcStrokeBtn');
   const speakBtn = document.getElementById('fcSpeakBtn');
   const frontEl = document.getElementById('fcFront');
   const frontHint = document.getElementById('fcFrontHint');
@@ -40,8 +41,14 @@ export function mountFlashcardView({ app, audio, onBlockedAudio }) {
   privacyBtn.addEventListener('click', () => app.toggleShowPrivate());
 
   cardEl.addEventListener('click', (e) => {
-    if (e.target.closest('#fcSpeakBtn')) return;
+    if (e.target.closest('#fcSpeakBtn, #fcStrokeBtn')) return;
     app.flipQuiz();
+  });
+
+  strokeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const { card } = currentCard(app.getState());
+    if (card && typeof onOpenStrokes === 'function') onOpenStrokes(card);
   });
 
   speakBtn.addEventListener('click', (e) => {
@@ -85,6 +92,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio }) {
         progressEl.textContent = '0 / 0';
         catBadge.textContent = 'Done!';
         privateBadge.classList.add('hidden');
+        strokeBtn.classList.add('hidden');
         const main = document.createElement('div');
         main.className = 'fc-main';
         main.textContent = 'All caught up 🎉';
@@ -98,6 +106,8 @@ export function mountFlashcardView({ app, audio, onBlockedAudio }) {
       progressEl.textContent = `${idx + 1} / ${deck.length}`;
       catBadge.textContent = card.category;
       privateBadge.classList.toggle('hidden', card.visibility !== 'private');
+      const hasStrokes = Boolean(state.plugins?.strokes?.enabled && card.strokes?.chars?.length);
+      strokeBtn.classList.toggle('hidden', !hasStrokes);
 
       const frontSpecs = CARD_TEMPLATES.flashcardFront[frontMode];
       frontEl.append(renderFlashcardFace(frontSpecs, card, state));

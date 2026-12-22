@@ -13,8 +13,8 @@ Native browser ES modules (`<script type="module" src="./src/app.js">`) and spli
 - **`src/storage/`** — versioned `localStorage` (`canto_pocket_studio_cards_v2`, `_srs_v2`, `_prefs_v2`), lossless `v1 → v2` migrator (`canto_pocket_studio_v1_backup`), non-destructive starter sync, and `canto_studio_db` IndexedDB wrapper (`dict_entries`, `dict_meta`, `strokes`, `audio_blobs`).
 - **`src/audio/ttsHk.js`** — strict `zh-HK` / `yue` voice lock; explicitly rejects Mandarin (`zh-CN`, `cmn`, `zh-TW`, `zh-SG`) voices.
 - **`src/exporters/`** — fail-closed AnkiDroid `.tsv`, Gemini tutor prompt + compact list, and JSON backup exporters.
-- **`src/plugins/`** — Phase 2 extension contracts (`contracts.js` registry & no-op `StrokeProvider`), `srsLegacy.js` (4-rating `SrsScheduler`), `geminiImporter.js` (1-line parser tied to `CARD_TEMPLATES.geminiLine`), and `dictStore.js` (IndexedDB raw dictionary loader boundary & `CardV2` enricher).
-- **`src/ui/`** — lightweight pub/sub state store and focused tab/form views using delegated card actions.
+- **`src/plugins/`** — `contracts.js` registry (wires live `strokeProvider.js` + `strokeMatcher.js`), `srsLegacy.js` (4-rating `SrsScheduler`), `geminiImporter.js` (1-line parser tied to `CARD_TEMPLATES.geminiLine`), and `dictStore.js` (IndexedDB raw dictionary loader boundary & `CardV2` enricher).
+- **`src/ui/`** — lightweight pub/sub state store and focused tab/form/modal views (`strokeModal.js` SVG animator & trace pad) using delegated card actions.
 
 ## Privacy & Visibility Boundary
 
@@ -26,8 +26,8 @@ Native browser ES modules (`<script type="module" src="./src/app.js">`) and spli
 
 ## Offline Caching (`sw.js`)
 
-- `APP_CACHE` (`canto-studio-shell-v2.0.1`) precaches the shell, CSS, starter vocab, and every JS module.
-- `STROKE_CACHE` (`canto-studio-strokes-v1`) survives app-shell version bumps.
+- `APP_CACHE` (`canto-studio-shell-v2.1.0`) precaches the shell, CSS, starter vocab, and every JS module.
+- `STROKE_CACHE` (`canto-studio-strokes-v1`) caches on-demand `hanzi-writer-data@2.0.1` JSON offline (mirrored in IndexedDB `strokes`) and survives app-shell version bumps.
 - `node scripts/verify-sw-assets.mjs` runs in `.githooks/pre-commit` and CI to catch missing, duplicate, or stale precache entries.
 - Updates use a controlled `"Update ready"` banner triggering `SKIP_WAITING` so cached ES modules stay version-consistent.
 

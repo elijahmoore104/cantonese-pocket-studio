@@ -1,6 +1,7 @@
 // Split app-shell cache and persistent stroke cache (survives shell version bumps).
-const APP_CACHE = 'canto-studio-shell-v2.0.1';
+const APP_CACHE = 'canto-studio-shell-v2.1.0';
 const STROKE_CACHE = 'canto-studio-strokes-v1';
+const STROKE_CDN_PREFIX = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@';
 const KEEP_CACHES = new Set([APP_CACHE, STROKE_CACHE]);
 
 const ASSETS = [
@@ -32,11 +33,14 @@ const ASSETS = [
   './src/plugins/srsLegacy.js',
   './src/plugins/geminiImporter.js',
   './src/plugins/dictStore.js',
+  './src/plugins/strokeMatcher.js',
+  './src/plugins/strokeProvider.js',
   './src/ui/state.js',
   './src/ui/visibilityToggle.js',
   './src/ui/cardForm.js',
   './src/ui/browseView.js',
   './src/ui/flashcardView.js',
+  './src/ui/strokeModal.js',
   './src/ui/toneGuideView.js',
   './src/ui/syncView.js',
 ];
@@ -64,6 +68,22 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
+  if (req.url.startsWith(STROKE_CDN_PREFIX)) {
+    event.respondWith(
+      caches.open(STROKE_CACHE).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && res.status === 200) cache.put(req, res.clone());
+            return res;
+          });
+        }),
+      ),
+    );
+    return;
+  }
+
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 

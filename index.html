@@ -118,7 +118,10 @@
             <span id="fcCategory" class="badge"></span>
             <span id="fcPrivateBadge" class="badge private hidden">Private</span>
           </div>
-          <button id="fcSpeakBtn" type="button" class="btn-sm">🔊 HK</button>
+          <div class="row" style="gap:6px;">
+            <button id="fcStrokeBtn" type="button" class="btn-sm hidden">Strokes</button>
+            <button id="fcSpeakBtn" type="button" class="btn-sm">🔊 HK</button>
+          </div>
         </div>
 
         <div style="padding:20px 0;">
@@ -193,6 +196,38 @@
         <p id="statusMsg" class="text-xs hidden" style="color:var(--success);"></p>
       </div>
     </section>
+
+    <div id="strokeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="strokeModalTitle">
+      <div class="card modal-sheet col" style="gap:10px;">
+        <div class="row between" style="align-items:flex-start;">
+          <div style="min-width:0;">
+            <h2 id="strokeModalTitle">Stroke Order</h2>
+            <p id="strokeModalSub" class="text-xs mono muted"></p>
+          </div>
+          <button id="strokeCloseBtn" type="button" class="btn-sm" aria-label="Close stroke pad">✕</button>
+        </div>
+
+        <div id="strokeCharChips" class="scroll-x"></div>
+
+        <div class="stroke-stage">
+          <svg id="strokeSvg" viewBox="0 0 1024 1024" aria-label="Stroke order animation and tracing pad"></svg>
+        </div>
+
+        <div class="row between wrap" style="gap:6px;">
+          <p id="strokeStatus" class="stroke-status text-xs">Loading…</p>
+          <a id="strokeWordsHkLink" href="https://words.hk/" target="_blank" rel="noopener" class="btn-sm btn-link hidden">Words.hk ↗</a>
+        </div>
+
+        <div class="stroke-controls">
+          <button id="strokeAnimateBtn" type="button" class="btn btn-primary">▶ Animate</button>
+          <button id="strokeStepBtn" type="button" class="btn">Step</button>
+          <button id="strokeClearBtn" type="button" class="btn">Clear</button>
+          <button id="strokeOutlineBtn" type="button" class="btn">Outline: On</button>
+          <button id="strokeSpeakBtn" type="button" class="btn">🔊 HK</button>
+          <button id="strokeCachePhraseBtn" type="button" class="btn">Cache phrase</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="./src/app.js"></script>

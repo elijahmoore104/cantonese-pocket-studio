@@ -7,7 +7,7 @@ import { renderVisibilityButton } from './visibilityToggle.js';
 
 const CHIP_CATEGORIES = ['All', ...DEFAULT_CATEGORIES];
 
-export function mountBrowseView({ app, audio, onBlockedAudio }) {
+export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const searchInput = document.getElementById('searchInput');
   const toggleAddBtn = document.getElementById('toggleAddBtn');
   const chipsWrap = document.getElementById('categoryChips');
@@ -43,6 +43,8 @@ export function mountBrowseView({ app, audio, onBlockedAudio }) {
       e.stopPropagation();
       const played = audio.speak(card.hanzi, card.audioRef?.rate);
       if (!played && typeof onBlockedAudio === 'function') onBlockedAudio();
+    } else if (action === 'strokePad') {
+      if (typeof onOpenStrokes === 'function') onOpenStrokes(card);
     } else if (action === 'toggleMastered') {
       app.toggleMastered(cardId);
     } else if (action === 'toggleVisibility') {
