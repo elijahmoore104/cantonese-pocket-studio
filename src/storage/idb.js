@@ -1,0 +1,127 @@
+/**
+ * Zero-dependency Promise wrapper around IndexedDB for heavy offline client-side
+ * stores (dictionary entries, metadata, Traditional stroke data, audio blobs).
+ */
+
+import { IDB_NAME, IDB_STORES, IDB_VERSION } from './keys.js';
+
+export function isIndexedDbAvailable(idbFactory = globalThis.indexedDB) {
+  return Boolean(idbFactory && typeof idbFactory.open === 'function');
+}
+
+/**
+ * Pure schema initialiser extracted for deterministic unit testing in Node.
+ */
+export function initIdbSchema(db) {
+  if (!db.objectStoreNames.contains(IDB_STORES.DICT_ENTRIES)) {
+    const dictStore = db.createObjectStore(IDB_STORES.DICT_ENTRIES, { keyPath: 'id' });
+    dictStore.createIndex('by_hanzi', 'hanzi', { unique: false });
+    dictStore.createIndex('by_jyutping', 'jyutpingNorm', { unique: false });
+    dictStore.createIndex('by_meaning_token', 'meaningTokens', {
+      unique: false,
+      multiEntry: true,
+    });
+    dictStore.createIndex('by_source', 'source', { unique: false });
+  }
+
+  if (!db.objectStoreNames.contains(IDB_STORES.DICT_META)) {
+    db.createObjectStore(IDB_STORES.DICT_META, { keyPath: 'id' });
+  }
+
+  if (!db.objectStoreNames.contains(IDB_STORES.STROKES)) {
+    db.createObjectStore(IDB_STORES.STROKES, { keyPath: 'char' });
+  }
+
+  if (!db.objectStoreNames.contains(IDB_STORES.AUDIO_BLOBS)) {
+    db.createObjectStore(IDB_STORES.AUDIO_BLOBS, { keyPath: 'key' });
+  }
+}
+
+export function openDb({
+  name = IDB_NAME,
+  version = IDB_VERSION,
+  idbFactory = globalThis.indexedDB,
+} = {}) {
+  if (!isIndexedDbAvailable(idbFactory)) {
+    return Promise.reject(new Error('IndexedDB is unavailable in this environment.'));
+  }
+
+  return new Promise((resolve, reject) => {
+    const req = idbFactory.open(name, version);
+    req.onupgradeneeded = () => {
+      initIdbSchema(req.result);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('Failed to open IndexedDB.'));
+    req.onblocked = () => reject(new Error('IndexedDB open request was blocked.'));
+  });
+}
+
+function requestToPromise(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('IndexedDB request failed.'));
+  });
+}
+
+export function getRecord(db, storeName, key) {
+  const tx = db.transaction(storeName, 'readonly');
+  return requestToPromise(tx.objectStore(storeName).get(key));
+}
+
+export function putRecord(db, storeName, value) {
+  const tx = db.transaction(storeName, 'readwrite');
+  return requestToPromise(tx.objectStore(storeName).put(value));
+}
+
+export function putBatch(db, storeName, values) {
+  const items = Array.isArray(values) ? values : [];
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    for (const value of items) {
+      store.put(value);
+    }
+    tx.oncomplete = () => resolve(items.length);
+    tx.onerror = () => reject(tx.error || new Error('IndexedDB batch write failed.'));
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB batch write aborted.'));
+  });
+}
+
+export function deleteRecord(db, storeName, key) {
+  const tx = db.transaction(storeName, 'readwrite');
+  return requestToPromise(tx.objectStore(storeName).delete(key));
+}
+
+export function clearStore(db, storeName) {
+  const tx = db.transaction(storeName, 'readwrite');
+  return requestToPromise(tx.objectStore(storeName).clear());
+}
+
+export function countStore(db, storeName) {
+  const tx = db.transaction(storeName, 'readonly');
+  return requestToPromise(tx.objectStore(storeName).count());
+}
+
+export function queryByIndex(db, storeName, indexName, query, limit = 50) {
+  const max = Math.max(0, Number(limit) || 50);
+  if (max === 0) return Promise.resolve([]);
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const index = tx.objectStore(storeName).index(indexName);
+    const req = index.openCursor(query);
+    const results = [];
+
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor || results.length >= max) {
+        resolve(results);
+        return;
+      }
+      results.push(cursor.value);
+      cursor.continue();
+    };
+    req.onerror = () => reject(req.error || new Error('IndexedDB index query failed.'));
+  });
+}
