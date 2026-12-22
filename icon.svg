@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="40" fill="#1d4ed8"/>
+  <rect x="16" y="16" width="160" height="160" rx="28" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3"/>
+  <text x="96" y="114" text-anchor="middle" fill="#ffffff" font-size="88" font-family="Noto Sans TC, PingFang HK, Microsoft JhengHei, sans-serif" font-weight="600">粵</text>
+  <text x="96" y="152" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-size="18" font-family="ui-monospace, monospace" font-weight="600">55 · 25 · 21</text>
+</svg>

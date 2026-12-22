@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Canto Studio" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>Cantonese Pocket Studio</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --c1: #2563eb;
+      --c2: #7c3aed;
+      --c3: #0d9488;
+      --c4: #ea580c;
+      --c5: #ca8a04;
+      --c6: #e11d48;
+      --radius: 12px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --border: #1f2937;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-fg: #ffffff;
+        --link: #60a5fa;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #f87171;
+        --c1: #60a5fa;
+        --c2: #a78bfa;
+        --c3: #2dd4bf;
+        --c4: #fb923c;
+        --c5: #facc15;
+        --c6: #fb7185;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; }
+    button:active { transform: scale(0.98); }
+    .container { max-width: 680px; margin: 0 auto; padding: 12px 14px 88px; display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .col { display: flex; flex-direction: column; gap: 8px; }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .text-xs { font-size: 12px; line-height: 1.4; }
+    .text-sm { font-size: 14px; line-height: 1.45; }
+    .text-base { font-size: 16px; line-height: 1.45; }
+    .text-lg { font-size: 18px; line-height: 1.3; }
+    .font-semibold { font-weight: 600; }
+    .font-medium { font-weight: 500; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+    h2 { margin: 0; font-size: 15px; font-weight: 600; }
+    h3 { margin: 0; font-size: 14px; font-weight: 600; }
+    p { margin: 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .badge { font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted); white-space: nowrap; }
+    .badge.ok { color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, transparent); }
+    .badge.warn { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 45%, transparent); }
+    .warning-box { border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); background: var(--card); border-radius: var(--radius); padding: 12px; font-size: 12px; line-height: 1.45; }
+    .scroll-x { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .scroll-x::-webkit-scrollbar { display: none; }
+    .tab-btn { padding: 8px 12px; border-radius: 9px; font-size: 12px; font-weight: 500; white-space: nowrap; border: 1px solid var(--border); background: var(--card); color: var(--muted); }
+    .tab-btn.active { border-color: var(--primary); background: var(--primary); color: var(--primary-fg); }
+    .chip { padding: 6px 11px; border-radius: 999px; font-size: 12px; white-space: nowrap; border: 1px solid var(--border); background: var(--card); color: var(--muted); }
+    .chip.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--fg); font-weight: 500; }
+    .input, select { width: 100%; border: 1px solid var(--border); background: var(--card); color: var(--fg); border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none; }
+    .input:focus, select:focus { border-color: var(--primary); }
+    .btn { padding: 9px 13px; border-radius: 10px; font-size: 12px; font-weight: 500; border: 1px solid var(--border); background: var(--card); color: var(--fg); white-space: nowrap; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .btn-sm { padding: 6px 10px; border-radius: 8px; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
+    .btn-link { color: var(--link); }
+    .btn-danger:hover { color: var(--error); border-color: var(--error); }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 560px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); font-size: 12px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
+    .speak-btn { width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+    .phrase-toggle { text-align: left; background: transparent; border: none; padding: 0; color: inherit; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .phrase-details { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .note-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; color: var(--muted); line-height: 1.45; }
+    .flashcard { min-height: 260px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; user-select: none; padding: 20px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); }
+    .fc-main { font-size: 30px; font-weight: 600; line-height: 1.3; text-align: center; }
+    .fc-back { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 12px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; max-height: 280px; overflow-y: auto; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: var(--fg); }
+    .tone-box { width: 42px; height: 42px; border-radius: 9px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-weight: 600; font-size: 13px; flex-shrink: 0; }
+    .link-plain { background: transparent; border: none; padding: 0; font-size: 12px; color: var(--muted); text-align: left; }
+    .link-plain:hover { color: var(--fg); }
+    code { font-family: var(--font-mono); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Cantonese Pocket Studio</h1>
+        <p class="text-xs muted" style="margin-top:2px;">HK colloquial · Jyutping · Pitch contours (55–21)</p>
+      </div>
+      <span id="voiceBadge" class="badge">Checking audio…</span>
+    </header>
+
+    <div id="voiceWarning" class="warning-box hidden">
+      <p class="font-medium">No Cantonese (zh-HK) voice found in this browser.</p>
+      <p class="muted" style="margin-top:4px;">Audio buttons are locked off so you never accidentally hear Mandarin. On your Samsung S26 Ultra: <strong>Settings → General management → Text-to-speech output → Speech Services by Google → Install voice data → Chinese (Hong Kong)</strong>, or tap <strong>Words.hk</strong> on any card.</p>
+    </div>
+
+    <nav class="scroll-x" role="tablist">
+      <button data-tab="browse" class="tab-btn active">Phrases</button>
+      <button data-tab="quiz" class="tab-btn">Flashcards</button>
+      <button data-tab="tones" class="tab-btn">Tone Guide</button>
+      <button data-tab="prompt" class="tab-btn">Prompt &amp; Sync</button>
+    </nav>
+
+    <!-- TAB 1: BROWSE -->
+    <section id="tab-browse" class="col" style="gap:10px;">
+      <div class="row">
+        <input id="searchInput" class="input" type="search" placeholder="Search English, Jyutping, or 漢字…" />
+        <button id="toggleAddBtn" class="btn btn-primary" style="padding:10px 14px;">+ Add</button>
+      </div>
+
+      <div id="categoryChips" class="scroll-x"></div>
+
+      <form id="addForm" class="card col hidden">
+        <div class="row between">
+          <h2>Add a New Phrase</h2>
+          <button type="button" id="cancelAddBtn" class="link-plain">Close</button>
+        </div>
+        <div class="grid-2">
+          <input id="fHanzi" class="input" required placeholder="Traditional (e.g. 食飯未呀？)" />
+          <input id="fJyutping" class="input" required placeholder="Jyutping (e.g. sik6 faan6 mei6 aa3?)" />
+          <input id="fMeaning" class="input" required placeholder="Meaning (e.g. Have you eaten yet?)" />
+          <input id="fLiteral" class="input" placeholder="Direct translation" />
+          <input id="fPhonetic" class="input" placeholder="Phonetic approx (e.g. sik fahn may ah)" />
+          <select id="fCategory">
+            <option value="Affectionate">Affectionate &amp; Social</option>
+            <option value="Actions">Actions &amp; States</option>
+            <option value="Gaming">Playful &amp; Gaming</option>
+            <option value="Food">Food &amp; Ordering</option>
+            <option value="Custom" selected>Custom / New</option>
+          </select>
+        </div>
+        <input id="fNotes" class="input" placeholder="Notes / lazy sounds (optional)" />
+        <div class="row between wrap">
+          <span class="text-xs muted">Pitch contours (55–21) auto-generate from Jyutping tones.</span>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+
+      <div class="row between text-xs muted" style="padding:0 2px;">
+        <span id="phraseCount" class="tabular">0 phrases</span>
+        <span id="masteredCount" class="tabular">0 mastered</span>
+      </div>
+
+      <div id="phraseList" class="col" style="gap:10px;"></div>
+    </section>
+
+    <!-- TAB 2: FLASHCARDS -->
+    <section id="tab-quiz" class="col hidden" style="gap:12px;">
+      <div class="row between wrap">
+        <div class="row">
+          <select id="quizCategory" style="width:auto; padding:7px 10px; font-size:12px;">
+            <option value="All">All categories</option>
+            <option value="Review">Needs review</option>
+            <option value="Affectionate">Affectionate &amp; Social</option>
+            <option value="Actions">Actions &amp; States</option>
+            <option value="Gaming">Playful &amp; Gaming</option>
+            <option value="Food">Food &amp; Ordering</option>
+            <option value="Custom">Custom / New</option>
+          </select>
+          <button id="toggleFrontMode" class="btn">Front: 漢字</button>
+        </div>
+        <span id="quizProgress" class="text-xs muted tabular">1 / 1</span>
+      </div>
+
+      <div id="flashcard" class="flashcard">
+        <div class="row between">
+          <span id="fcCategory" class="badge"></span>
+          <button id="fcSpeakBtn" type="button" class="btn-sm">🔊 HK</button>
+        </div>
+
+        <div style="padding:20px 0;">
+          <div id="fcFrontMain" class="fc-main"></div>
+          <div id="fcFrontHint" class="text-xs muted" style="text-align:center; margin-top:8px;">Tap card to reveal</div>
+          <div id="fcBack" class="fc-back hidden">
+            <div id="fcJyutping" class="text-base mono font-medium"></div>
+            <div id="fcContours" class="row wrap" style="justify-content:center; gap:6px;"></div>
+            <div id="fcMeaning" class="text-base font-semibold"></div>
+            <div id="fcMeta" class="text-xs muted col" style="gap:4px;"></div>
+          </div>
+        </div>
+
+        <div id="fcFlipLabel" class="text-xs muted" style="text-align:center;">Tap anywhere on card to flip</div>
+      </div>
+
+      <div class="grid-3">
+        <button id="fcAgainBtn" class="btn" style="padding:12px 8px;">Practice again</button>
+        <button id="fcNextBtn" class="btn muted" style="padding:12px 8px;">Skip →</button>
+        <button id="fcKnowBtn" class="btn btn-primary" style="padding:12px 8px;">Got it ✓</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: TONE GUIDE -->
+    <section id="tab-tones" class="col hidden" style="gap:10px;">
+      <div class="card col">
+        <div>
+          <h2>Cantonese 6-Tone Pitch Contours (Chao Numbers)</h2>
+          <p class="text-xs muted" style="margin-top:2px;">Scale runs from <strong>5</strong> (highest) to <strong>1</strong> (lowest). First digit = start pitch, second digit = end pitch.</p>
+        </div>
+        <svg id="toneChart" viewBox="0 0 360 175" style="width:100%; height:auto;" aria-label="Cantonese six tone pitch contour chart"></svg>
+      </div>
+
+      <div id="toneCards" class="grid-2"></div>
+
+      <div class="card col text-xs">
+        <h3>Entering Tones (-p, -t, -k) &amp; Lazy Sounds (懶音)</h3>
+        <p class="muted"><strong>Short checked syllables</strong> ending in <code>-p, -t, -k</code> share pitch height with Tones 1, 3, and 6 (just clipped short — e.g. <code>fuk1</code> 福, <code>baat3</code> 八, <code>juk6</code> 肉).</p>
+        <p class="muted"><strong>Common HK lazy sounds:</strong> <code>n- → l-</code> (你 <code>nei5</code> sounds like <em>lei5</em>), dropped initial <code>ng-</code> (我 <code>ngo5</code> → <em>o5</em>), and <code>gw-/kw- → g-/k-</code> before <code>o</code> (國 <code>gwok3</code> → <em>gok3</em>).</p>
+      </div>
+    </section>
+
+    <!-- TAB 4: PROMPT & SYNC -->
+    <section id="tab-prompt" class="col hidden" style="gap:10px;">
+      <div class="card col">
+        <div class="row between" style="align-items:flex-start;">
+          <div>
+            <h2>Refined Gemini Tutor Prompt</h2>
+            <p class="text-xs muted" style="margin-top:2px;">Replaces the cramped 6-column table with mobile stacked cards &amp; <strong>55 / 25 / 33 / 21 / 23 / 22</strong> pitch contours.</p>
+          </div>
+          <button id="copyPromptBtn" class="btn btn-primary">Copy Prompt</button>
+        </div>
+        <pre id="promptPreview"></pre>
+      </div>
+
+      <div class="card col">
+        <div class="row between" style="align-items:flex-start;">
+          <div>
+            <h2>Sync, AnkiDroid Export &amp; Backup</h2>
+            <p class="text-xs muted" style="margin-top:2px;">Export straight to AnkiDroid (tab-separated) or copy a compact list for a fresh Gemini session.</p>
+          </div>
+          <button id="copyVocabBtn" class="btn">Copy List</button>
+        </div>
+        <div class="row wrap">
+          <button id="exportAnkiBtn" class="btn btn-primary">Export AnkiDroid (.tsv)</button>
+          <button id="exportJsonBtn" class="btn">Download JSON</button>
+          <label class="btn" style="display:inline-flex; align-items:center;">
+            Import JSON
+            <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="resetBtn" class="btn btn-danger muted">Reset Defaults</button>
+        </div>
+        <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
+        <p id="statusMsg" class="text-xs hidden" style="color:var(--success);"></p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TONE_MAP = {
+      1: { code: '55', label: 'High flat', desc: 'Steady high note — like holding "sing" on a high pitch.', color: 'var(--c1)', example: '詩 si1 (55) · poem' },
+      2: { code: '25', label: 'High rising', desc: 'Quick upward bounce — like asking "huh?" in surprise.', color: 'var(--c2)', example: '史 si2 (25) · history' },
+      3: { code: '33', label: 'Mid flat', desc: 'Calm, flat middle pitch — neutral speaking voice.', color: 'var(--c3)', example: '試 si3 (33) · try' },
+      4: { code: '21', label: 'Low falling', desc: 'Drops low and relaxed — like a soft sigh "oh…".', color: 'var(--c4)', example: '時 si4 (21) · time' },
+      5: { code: '23', label: 'Low rising', desc: 'Starts low, gently lifts to mid — never as high as Tone 2.', color: 'var(--c5)', example: '市 si5 (23) · market' },
+      6: { code: '22', label: 'Low flat', desc: 'Steady low pitch — noticeably lower than Tone 3 (33).', color: 'var(--c6)', example: '事 si6 (22) · matter' },
+    };
+
+    const STORAGE_KEY = 'canto_pocket_studio_v1';
+
+    const DEFAULT_PHRASES = [
+      { id: 'p1', category: 'Affectionate', hanzi: '你好幸福呀！', jyutping: 'nei5 hou2 hang6 fuk1 aa3!', phonetic: 'lay ho hahng fook ah', meaning: 'You are so blessed / loved!', literal: 'you very fortunate/happy (particle)', notes: 'Lazy sound: 你 nei5 is usually pronounced lei5 ("lay") in HK speech.' },
+      { id: 'p2', category: 'Affectionate', hanzi: '靚女', jyutping: 'leng3 neoi2', phonetic: 'leng nui', meaning: 'Pretty girl / babe', literal: 'pretty woman', notes: 'Tone shift: 女 is canonically neoi5 (23), shifts to neoi2 (25) in compounds like 靚女.' },
+      { id: 'p3', category: 'Affectionate', hanzi: '唔洗客氣', jyutping: 'm4 sai2 haak3 hei3', phonetic: 'mm sai hahk hay', meaning: "You're welcome / no need to be polite", literal: 'not need guest-air', notes: 'Standard spelling is 唔使, though 唔洗 is super common in texting.' },
+      { id: 'p4', category: 'Affectionate', hanzi: '我嘅榮幸', jyutping: 'ngo5 ge3 wing4 hang6', phonetic: 'oh geh wing hahng', meaning: 'My pleasure / my honour', literal: 'my honour', notes: 'Warm & slightly classy; drop initial ng- on 我 (o5) for natural HK flow.' },
+      { id: 'p5', category: 'Affectionate', hanzi: '冇問題', jyutping: 'mou5 man6 tai4', phonetic: 'moh mahn tai', meaning: 'No problem / no worries', literal: 'not-have problem', notes: 'Everyday go-to. 冇 (mou5, 23) is the spoken Cantonese "don\'t have".' },
+      { id: 'p6', category: 'Affectionate', hanzi: '是但啦', jyutping: 'si6 daan6 laa1', phonetic: 'see dahn lah', meaning: 'Whatever / anything goes', literal: 'be casual (particle)', notes: 'Playful or easygoing depending on your voice. Great when picking dinner.' },
+      { id: 'p7', category: 'Actions', hanzi: '返工順利', jyutping: 'faan1 gung1 seon6 lei6', phonetic: 'fahn gung sun lay', meaning: 'Have a smooth day at work', literal: 'return-work smooth', notes: 'Sweet morning text before work.' },
+      { id: 'p8', category: 'Actions', hanzi: '返工加油呀！', jyutping: 'faan1 gung1 gaa1 jau2 aa3!', phonetic: 'fahn gung gah yau ah', meaning: 'Hang in there at work! / You got this!', literal: 'return-work add-oil!', notes: '加油 is literal "add oil" — the ultimate Cantonese cheer.' },
+      { id: 'p9', category: 'Actions', hanzi: '我等緊呀…', jyutping: 'ngo5 dang2 gan2 aa3…', phonetic: 'oh dahng gun ah', meaning: "I'm waitinggg…", literal: 'I wait -ing (particle)', notes: '緊 gan2 marks ongoing action (like English -ing).' },
+      { id: 'p10', category: 'Actions', hanzi: '我趕時間！', jyutping: 'ngo5 gon2 si4 gaan1!', phonetic: 'oh gohn see gahn', meaning: "I'm in a rush!", literal: 'I rush time', notes: 'Also 我趕緊 (ngo5 gon2 gan2) = "I\'m rushing". Note 間 can shift to gaan1 (55) in casual speech.' },
+      { id: 'p11', category: 'Actions', hanzi: '我覺得實好玩！', jyutping: 'ngo5 gok3 dak1 sat6 hou2 waan2!', phonetic: 'oh gok dak saht ho wahn', meaning: "I think it'll definitely be fun!", literal: 'I feel definitely very play-able', notes: '實 sat6 (22) = "for sure / definitely".' },
+      { id: 'p12', category: 'Actions', hanzi: '喘氣 / 掙扎 / kick 住', jyutping: 'cyun2 hei3 / zang1 zaat3 / kick zyu6', phonetic: 'chun hay / zahng zaht / kick jyu', meaning: 'Panting / physically struggling / mentally stuck', literal: 'gasp air / struggle / kick -stuck', notes: 'Classic HK Konglish code-switching with kick 住 (住 zyu6 = "stuck in state").' },
+      { id: 'p13', category: 'Actions', hanzi: '死喇！成十點？！', jyutping: 'sei2 laa3! seng4 sap6 dim2?!', phonetic: 'say lah! seng sahp deem?!', meaning: "Oh crap! It's already 10 o'clock?!", literal: "die! whole ten o'clock?!", notes: '成 seng4 (21) adds "a whole / already" emphasis.' },
+      { id: 'p14', category: 'Actions', hanzi: '我瞓過龍呀！', jyutping: 'ngo5 fan3 gwo3 lung4 aa3!', phonetic: 'oh fahn gwoh lung ah', meaning: 'I overslept!', literal: 'I sleep past-dragon', notes: 'Fun idiom! Literally "slept past the dragon" (past the stop/time).' },
+      { id: 'p15', category: 'Gaming', hanzi: '你咩都聽唔到呀…', jyutping: 'nei5 me1 dou1 teng1 m4 dou2 aa3…', phonetic: 'lay meh doh teng mm doh ah', meaning: "You didn't hear anything…", literal: 'you what all hear-not-reach', notes: 'Teasing/secretive tone. Keep 咩 me1 high (55).' },
+      { id: 'p16', category: 'Gaming', hanzi: '阻住個地球轉！', jyutping: 'zo2 zyu6 go3 dei6 kau4 zyun3!', phonetic: 'zoh jyu goh day kau jyun', meaning: "Stop holding up the Earth! (You're too slow)", literal: 'block-ing the Earth spin', notes: 'Hilarious HK banter when someone is dawdling.' },
+      { id: 'p17', category: 'Gaming', hanzi: '捉到你啦！', jyutping: 'zuk1 dou2 nei5 laa1!', phonetic: 'zook doh lay lah', meaning: 'Gotcha! / Caught you!', literal: 'catch-reach you!', notes: 'Great playful callout.' },
+      { id: 'p18', category: 'Gaming', hanzi: '唔好走！', jyutping: 'm4 hou2 zau2!', phonetic: 'mm ho zau', meaning: "Don't run away!", literal: 'not good run', notes: '唔好 (m4 hou2) = "don\'t".' },
+      { id: 'p19', category: 'Gaming', hanzi: '舉手！ / 唔好郁！', jyutping: 'geoi2 sau2! / m4 hou2 juk1!', phonetic: 'guy sau! / mm ho yook!', meaning: "Hands up! / Don't move! (Ca$h 'n Guns)", literal: "raise hand / don't move", notes: 'Fixed Jyutping: geoi2 (not geuy2). 唔好郁 is more colloquial HK than 唔好動 (m4 hou2 dung6).' },
+      { id: 'p20', category: 'Gaming', hanzi: '你吹水！', jyutping: 'nei5 ceoi1 seoi2!', phonetic: 'lay chui sui', meaning: "You're bluffing / bullshitting!", literal: 'you blow water', notes: 'Fixed Jyutping: ceoi1 seoi2 (not ceui1 seui2). Classic board-game callout.' },
+      { id: 'p21', category: 'Gaming', hanzi: '冇子彈！ / 分錢！', jyutping: 'mou5 zi2 daan6! / fan1 cin2!', phonetic: 'moh zee dahn! / fahn cheen!', meaning: "No ammo! / Split the money! (Ca$h 'n Guns)", literal: 'no bullet / split money', notes: '錢 is canonically cin4 (21), shifts to cin2 (25) in spoken 分錢.' },
+      { id: 'p22', category: 'Food', hanzi: '我要 / 我想要', jyutping: 'ngo5 jiu3 / ngo5 soeng2 jiu3', phonetic: 'oh yiu / oh seung yiu', meaning: 'I want / I would like', literal: 'I want / I think-want', notes: 'Add 唔該 (m4 goi1) at the end to sound polite to staff.' },
+      { id: 'p23', category: 'Food', hanzi: '一碗 / 一杯 / 一份 / 一碟 / 一籠', jyutping: 'jat1 wun2 / jat1 bui1 / jat1 fan6 / jat1 dip6 / jat1 lung4', phonetic: 'yaht woon / bui / fahn / deep / lung', meaning: 'Bowl / Cup / Portion / Plate / Dim sum basket', literal: 'measure words with 一 (one)', notes: 'Essential ordering classifiers. Tap Words.hk on a single character to see stroke order.' },
+      { id: 'p24', category: 'Food', hanzi: '滷肉飯', jyutping: 'lou5 juk6 faan6', phonetic: 'lo yook fahn', meaning: 'Taiwanese braised pork rice', literal: 'braised-meat rice', notes: 'Example: 我想要一碗滷肉飯，唔該。' },
+    ];
+
+    const REFINED_PROMPT = `You are my Hong Kong Cantonese tutor. Keep every reply scannable on a phone screen.
+
+### 1. Output Format: Mobile Stacked Card (NO wide tables)
+Skip fluff and start immediately with the answer:
+
+**[Traditional Cantonese]**
+\`[Jyutping]\`
+**Pitch:** [numbered Chao contours per syllable]
+**Sounds like:** *[Aussie-friendly phonetic approx.]*
+**Meaning:** [Natural English]
+**Literal:** [Word-for-word gloss]
+
+If the phrase has 3+ words, add a compact 2-column breakdown ONLY for new/tricky parts:
+| Word | Jyutping · Pitch · Meaning |
+| :--- | :--- |
+
+### 2. Pitch Contour Numbers (Chao Digits — never ambiguous)
+Always use these exact 2-digit contours (5 = highest, 1 = lowest):
+- Tone 1: \`55\` (High flat)
+- Tone 2: \`25\` (High rising)
+- Tone 3: \`33\` (Mid flat)
+- Tone 4: \`21\` (Low falling)
+- Tone 5: \`23\` (Low rising)
+- Tone 6: \`22\` (Low flat)
+
+### 3. Teaching Rules
+- **Colloquial HK Cantonese first:** Use natural spoken words & sentence-final particles (呀 aa3, 啦 laa1, 喇 laa3, 緊 gan2, 冇 mou5, 唔該 m4 goi1) over formal written Chinese.
+- **Standard Jyutping only:** Use \`oe\` / \`eo\` (e.g., \`neoi2\`, \`ceoi1 seoi2\`, \`geoi2\`) so lookups match Words.hk and Pleco.
+- **Call out real speech habits:** Explicitly flag lazy sounds (懶音: \`n-→l-\`, dropped \`ng-\`, \`gw-/kw-→g-/k-\`), compound tone shifts (e.g., 女 \`neoi5→neoi2\`), and Konglish/texting shortcuts.
+- **Quick vibe check:** 1 line max on register/tone (playful vs sarcastic vs polite vs flirting).
+- **Save my vocab outside this prompt:** End with a 1-line copyable entry I can paste into my study tool (\`Traditional | Jyutping | Meaning | Literal | Note\`).`;
+
+    let state = loadState();
+    let activeCategory = 'All';
+    let expandedId = null;
+    let quizIndex = 0;
+    let quizFlipped = false;
+    let quizFrontMode = 'hanzi';
+    let hkVoice = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.phrases) && parsed.phrases.length) {
+            return { phrases: parsed.phrases, mastered: parsed.mastered || {} };
+          }
+        }
+      } catch (e) {}
+      return { phrases: structuredClone(DEFAULT_PHRASES), mastered: {} };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function extractContours(jyutping) {
+      return jyutping.split(/[\s/]+/).filter(Boolean).map(tok => {
+        const m = tok.match(/([a-z]+)([1-6])/i);
+        if (!m) return null;
+        const t = parseInt(m[2], 10);
+        return { syl: m[1].toLowerCase() + t, tone: t, code: TONE_MAP[t].code, color: TONE_MAP[t].color };
+      }).filter(Boolean);
+    }
+
+    function renderContourBadges(jyutping, limit = 14) {
+      return extractContours(jyutping).slice(0, limit).map(it =>
+        `<span class="pill" title="Tone ${it.tone}: ${TONE_MAP[it.tone].label}">
+          <span class="dot" style="background:${it.color}"></span>
+          <span>${escapeHtml(it.syl)}</span>
+          <span class="muted">${it.code}</span>
+        </span>`
+      ).join('');
+    }
+
+    function detectHkVoice() {
+      if (!('speechSynthesis' in window)) return updateVoiceUI(null);
+      const voices = window.speechSynthesis.getVoices() || [];
+      hkVoice = voices.find(v => /^zh[-_]HK$/i.test(v.lang))
+        || voices.find(v => /^yue/i.test(v.lang))
+        || voices.find(v => /cantonese|hong kong|粵語|廣東/i.test(v.name))
+        || null;
+      updateVoiceUI(hkVoice);
+    }
+
+    function updateVoiceUI(voice) {
+      const badge = document.getElementById('voiceBadge');
+      const warn = document.getElementById('voiceWarning');
+      if (voice) {
+        badge.textContent = 'HK Audio Ready';
+        badge.className = 'badge ok';
+        warn.classList.add('hidden');
+      } else {
+        badge.textContent = 'No HK Voice';
+        badge.className = 'badge warn';
+        warn.classList.remove('hidden');
+      }
+    }
+
+    function speakCantonese(text) {
+      const clean = text.replace(/\s*\(.*?\)\s*/g, '').replace(/[…\/]/g, '，').trim();
+      if (!hkVoice) {
+        document.getElementById('voiceWarning').classList.remove('hidden');
+        document.getElementById('voiceWarning').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(clean);
+        u.voice = hkVoice;
+        u.lang = hkVoice.lang;
+        u.rate = 0.88;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function setTab(tab) {
+      document.querySelectorAll('section[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      if (tab === 'quiz') renderQuiz();
+      if (tab === 'tones') renderToneGuide();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+
+    const CATEGORIES = ['All', 'Affectionate', 'Actions', 'Gaming', 'Food', 'Custom'];
+    function renderCategoryChips() {
+      const wrap = document.getElementById('categoryChips');
+      wrap.innerHTML = CATEGORIES.map(cat => {
+        const count = cat === 'All' ? state.phrases.length : state.phrases.filter(p => p.category === cat).length;
+        if (cat === 'Custom' && count === 0) return '';
+        return `<button data-cat="${cat}" class="chip ${activeCategory === cat ? 'active' : ''}">${cat} <span class="muted tabular">${count}</span></button>`;
+      }).join('');
+      wrap.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        activeCategory = b.dataset.cat;
+        renderCategoryChips();
+        renderPhrases();
+      }));
+    }
+
+    function getFilteredPhrases() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      return state.phrases.filter(p => {
+        if (activeCategory !== 'All' && p.category !== activeCategory) return false;
+        if (!q) return true;
+        return [p.hanzi, p.jyutping, p.meaning, p.literal, p.phonetic, p.notes].some(v => (v || '').toLowerCase().includes(q));
+      });
+    }
+
+    function renderPhrases() {
+      const list = getFilteredPhrases();
+      const masteredTotal = Object.values(state.mastered).filter(Boolean).length;
+      document.getElementById('phraseCount').textContent = `${list.length} of ${state.phrases.length} phrases`;
+      document.getElementById('masteredCount').textContent = `${masteredTotal} mastered`;
+      const container = document.getElementById('phraseList');
+      if (!list.length) {
+        container.innerHTML = `<div class="card text-xs muted" style="text-align:center; padding:24px;">No matching phrases. Try clearing your search or tapping <strong>+ Add</strong>.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(p => {
+        const isMastered = !!state.mastered[p.id];
+        const isOpen = expandedId === p.id;
+        const primaryTerm = encodeURIComponent(p.hanzi.split(/[\/！!？?…\s]/)[0] || p.hanzi);
+        return `
+          <article class="card">
+            <div class="col" style="gap:8px;">
+              <div class="row between" style="align-items:flex-start;">
+                <button data-expand="${p.id}" class="phrase-toggle">
+                  <div class="row wrap" style="gap:6px;">
+                    <span class="text-lg font-semibold">${escapeHtml(p.hanzi)}</span>
+                    ${isMastered ? '<span class="badge ok" style="padding:1px 6px;">✓</span>' : ''}
+                  </div>
+                  <div class="text-xs mono muted">${escapeHtml(p.jyutping)}</div>
+                  <div class="text-sm">${escapeHtml(p.meaning)}</div>
+                </button>
+                <button data-speak="${escapeHtml(p.hanzi)}" class="speak-btn" title="Speak Cantonese (zh-HK only)">${hkVoice ? '🔊' : '🔇'}</button>
+              </div>
+              <div class="row wrap" style="gap:5px;">${renderContourBadges(p.jyutping, 14)}</div>
+              ${isOpen ? `
+                <div class="phrase-details">
+                  ${p.phonetic ? `<div><span class="muted">Sounds like:</span> <em>${escapeHtml(p.phonetic)}</em></div>` : ''}
+                  ${p.literal ? `<div><span class="muted">Literal:</span> ${escapeHtml(p.literal)}</div>` : ''}
+                  ${p.notes ? `<div class="note-box">${escapeHtml(p.notes)}</div>` : ''}
+                  <div class="row wrap" style="gap:6px; padding-top:2px;">
+                    <a href="https://words.hk/zidin/${primaryTerm}" target="_blank" rel="noopener" class="btn-sm btn-link">Words.hk ↗</a>
+                    <a href="https://www.cantonese.sheik.co.uk/dictionary/search/?searchtype=1&text=${primaryTerm}" target="_blank" rel="noopener" class="btn-sm btn-link">CantoDict ↗</a>
+                    <button data-toggle-mastered="${p.id}" class="btn-sm">${isMastered ? 'Unmark mastered' : 'Mark mastered'}</button>
+                    <button data-copy-word="${p.id}" class="btn-sm">Copy 漢字</button>
+                    <button data-delete="${p.id}" class="btn-sm btn-danger muted" style="margin-left:auto;">Delete</button>
+                  </div>
+                </div>
+              ` : `<button data-expand="${p.id}" class="link-plain">Tap for notes &amp; dictionary links ▾</button>`}
+            </div>
+          </article>`;
+      }).join('');
+
+      container.querySelectorAll('[data-expand]').forEach(el => el.addEventListener('click', () => {
+        expandedId = expandedId === el.dataset.expand ? null : el.dataset.expand;
+        renderPhrases();
+      }));
+      container.querySelectorAll('[data-speak]').forEach(el => el.addEventListener('click', e => {
+        e.stopPropagation();
+        speakCantonese(el.dataset.speak);
+      }));
+      container.querySelectorAll('[data-toggle-mastered]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.toggleMastered;
+        state.mastered[id] = !state.mastered[id];
+        saveState();
+        renderPhrases();
+      }));
+      container.querySelectorAll('[data-copy-word]').forEach(el => el.addEventListener('click', () => {
+        const p = state.phrases.find(x => x.id === el.dataset.copyWord);
+        if (p) copyText(p.hanzi, el, 'Copied!');
+      }));
+      container.querySelectorAll('[data-delete]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.delete;
+        state.phrases = state.phrases.filter(x => x.id !== id);
+        delete state.mastered[id];
+        saveState();
+        renderCategoryChips();
+        renderPhrases();
+      }));
+    }
+
+    document.getElementById('toggleAddBtn').addEventListener('click', () => document.getElementById('addForm').classList.toggle('hidden'));
+    document.getElementById('cancelAddBtn').addEventListener('click', () => document.getElementById('addForm').classList.add('hidden'));
+    document.getElementById('searchInput').addEventListener('input', renderPhrases);
+    document.getElementById('addForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const item = {
+        id: 'u_' + Date.now(),
+        category: document.getElementById('fCategory').value,
+        hanzi: document.getElementById('fHanzi').value.trim(),
+        jyutping: document.getElementById('fJyutping').value.trim(),
+        meaning: document.getElementById('fMeaning').value.trim(),
+        literal: document.getElementById('fLiteral').value.trim(),
+        phonetic: document.getElementById('fPhonetic').value.trim(),
+        notes: document.getElementById('fNotes').value.trim(),
+      };
+      state.phrases.unshift(item);
+      saveState();
+      e.target.reset();
+      e.target.classList.add('hidden');
+      activeCategory = 'All';
+      expandedId = item.id;
+      renderCategoryChips();
+      renderPhrases();
+    });
+
+    function getQuizDeck() {
+      const cat = document.getElementById('quizCategory').value;
+      if (cat === 'All') return state.phrases;
+      if (cat === 'Review') return state.phrases.filter(p => !state.mastered[p.id]);
+      return state.phrases.filter(p => p.category === cat);
+    }
+
+    function renderQuiz() {
+      const deck = getQuizDeck();
+      const progress = document.getElementById('quizProgress');
+      const frontMain = document.getElementById('fcFrontMain');
+      const frontHint = document.getElementById('fcFrontHint');
+      const back = document.getElementById('fcBack');
+      if (!deck.length) {
+        progress.textContent = '0 / 0';
+        document.getElementById('fcCategory').textContent = 'Done!';
+        frontMain.textContent = 'All caught up 🎉';
+        frontHint.textContent = 'Pick another category or reset mastered flags.';
+        back.classList.add('hidden');
+        return;
+      }
+      if (quizIndex >= deck.length) quizIndex = 0;
+      const p = deck[quizIndex];
+      progress.textContent = `${quizIndex + 1} / ${deck.length}`;
+      document.getElementById('fcCategory').textContent = p.category;
+      frontMain.textContent = quizFrontMode === 'hanzi' ? p.hanzi : p.meaning;
+      frontHint.textContent = quizFlipped ? '' : 'Tap card to reveal';
+      document.getElementById('fcJyutping').textContent = p.jyutping;
+      document.getElementById('fcContours').innerHTML = renderContourBadges(p.jyutping, 12);
+      document.getElementById('fcMeaning').textContent = quizFrontMode === 'hanzi' ? p.meaning : p.hanzi;
+      document.getElementById('fcMeta').innerHTML = [
+        p.phonetic ? `<div><em>${escapeHtml(p.phonetic)}</em></div>` : '',
+        p.literal ? `<div>Literal: ${escapeHtml(p.literal)}</div>` : '',
+        p.notes ? `<div>${escapeHtml(p.notes)}</div>` : '',
+      ].join('');
+      back.classList.toggle('hidden', !quizFlipped);
+      document.getElementById('fcFlipLabel').textContent = quizFlipped ? 'Tap card to hide' : 'Tap anywhere on card to flip';
+    }
+
+    document.getElementById('flashcard').addEventListener('click', e => {
+      if (e.target.closest('#fcSpeakBtn')) return;
+      quizFlipped = !quizFlipped;
+      renderQuiz();
+    });
+    document.getElementById('fcSpeakBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      const deck = getQuizDeck();
+      if (deck[quizIndex]) speakCantonese(deck[quizIndex].hanzi);
+    });
+    document.getElementById('quizCategory').addEventListener('change', () => { quizIndex = 0; quizFlipped = false; renderQuiz(); });
+    document.getElementById('toggleFrontMode').addEventListener('click', e => {
+      quizFrontMode = quizFrontMode === 'hanzi' ? 'meaning' : 'hanzi';
+      e.target.textContent = quizFrontMode === 'hanzi' ? 'Front: 漢字' : 'Front: English';
+      quizFlipped = false;
+      renderQuiz();
+    });
+    document.getElementById('fcNextBtn').addEventListener('click', () => {
+      const deck = getQuizDeck();
+      if (deck.length) quizIndex = (quizIndex + 1) % deck.length;
+      quizFlipped = false; renderQuiz();
+    });
+    document.getElementById('fcAgainBtn').addEventListener('click', () => {
+      const deck = getQuizDeck();
+      if (deck[quizIndex]) {
+        state.mastered[deck[quizIndex].id] = false;
+        saveState();
+        quizIndex = (quizIndex + 1) % deck.length;
+        quizFlipped = false; renderQuiz();
+      }
+    });
+    document.getElementById('fcKnowBtn').addEventListener('click', () => {
+      const deck = getQuizDeck();
+      if (deck[quizIndex]) {
+        state.mastered[deck[quizIndex].id] = true;
+        saveState();
+        quizIndex = (quizIndex + 1) % deck.length;
+        quizFlipped = false; renderQuiz();
+        renderPhrases();
+      }
+    });
+
+    function renderToneGuide() {
+      const svg = document.getElementById('toneChart');
+      const yFor = lvl => 22 + (5 - lvl) * 30;
+      const grid = [5, 4, 3, 2, 1].map(l => `
+        <line x1="28" y1="${yFor(l)}" x2="345" y2="${yFor(l)}" stroke="var(--border)" stroke-dasharray="${l === 3 ? 'none' : '3 3'}" stroke-width="1" />
+        <text x="14" y="${yFor(l) + 4}" text-anchor="middle" fill="var(--muted)" font-size="12">${l}</text>
+      `).join('');
+      const tones = [
+        { t: 1, x1: 42, y1: yFor(5), x2: 82, y2: yFor(5), label: 'T1 · 55' },
+        { t: 2, x1: 94, y1: yFor(2), x2: 134, y2: yFor(5), label: 'T2 · 25' },
+        { t: 3, x1: 146, y1: yFor(3), x2: 186, y2: yFor(3), label: 'T3 · 33' },
+        { t: 4, x1: 198, y1: yFor(2), x2: 238, y2: yFor(1), label: 'T4 · 21' },
+        { t: 5, x1: 250, y1: yFor(2), x2: 290, y2: yFor(3), label: 'T5 · 23' },
+        { t: 6, x1: 302, y1: yFor(2), x2: 342, y2: yFor(2), label: 'T6 · 22' },
+      ];
+      svg.innerHTML = grid + tones.map(tn => {
+        const c = TONE_MAP[tn.t].color;
+        return `
+          <line x1="${tn.x1}" y1="${tn.y1}" x2="${tn.x2}" y2="${tn.y2}" stroke="${c}" stroke-width="4" stroke-linecap="round" />
+          <circle cx="${tn.x1}" cy="${tn.y1}" r="3.5" fill="${c}" />
+          <circle cx="${tn.x2}" cy="${tn.y2}" r="3.5" fill="${c}" />
+          <text x="${(tn.x1 + tn.x2) / 2}" y="166" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="500">${tn.label}</text>`;
+      }).join('');
+
+      document.getElementById('toneCards').innerHTML = Object.entries(TONE_MAP).map(([num, info]) => `
+        <div class="card row" style="align-items:flex-start; gap:10px; padding:12px;">
+          <div class="tone-box" style="color:${info.color}">${info.code}</div>
+          <div class="col" style="gap:3px; font-size:12px; min-width:0;">
+            <div class="font-semibold">Tone ${num} — ${info.label}</div>
+            <div class="muted">${info.desc}</div>
+            <div class="row" style="gap:8px; padding-top:2px;">
+              <span class="mono">${info.example}</span>
+              <button data-tone-say="${info.example.split(' ')[0]}" class="link-plain" style="color:var(--link);">Listen</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('[data-tone-say]').forEach(b => b.addEventListener('click', () => speakCantonese(b.dataset.toneSay)));
+    }
+
+    document.getElementById('promptPreview').textContent = REFINED_PROMPT;
+
+    function copyText(text, btn, tempLabel = 'Copied!') {
+      const done = () => {
+        const prev = btn.textContent;
+        btn.textContent = tempLabel;
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      cb();
+    }
+
+    function showStatus(msg) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('copyPromptBtn').addEventListener('click', e => copyText(REFINED_PROMPT, e.target, 'Copied!'));
+    document.getElementById('copyVocabBtn').addEventListener('click', e => {
+      const compact = 'My known Cantonese vocab (do not re-teach from scratch; build on these):\n' +
+        state.phrases.map(p => `- ${p.hanzi} (${p.jyutping}) — ${p.meaning}`).join('\n');
+      copyText(compact, e.target, 'Copied list!');
+    });
+
+    document.getElementById('exportAnkiBtn').addEventListener('click', () => {
+      const clean = s => String(s || '').replace(/\t|\r?\n/g, ' ').trim();
+      const lines = state.phrases.map(p => {
+        const contours = extractContours(p.jyutping).map(c => c.code).join(' ');
+        const back = [
+          `<div style="font-family:monospace;font-size:1.1em">${escapeHtml(p.jyutping)}</div>`,
+          contours ? `<div style="color:#64748b;font-size:0.9em">${escapeHtml(contours)}</div>` : '',
+          `<div style="margin-top:6px"><b>${escapeHtml(p.meaning)}</b></div>`,
+          p.phonetic ? `<div><i>${escapeHtml(p.phonetic)}</i></div>` : '',
+          p.literal ? `<div style="font-size:0.85em">Literal: ${escapeHtml(p.literal)}</div>` : '',
+          p.notes ? `<div style="font-size:0.85em;margin-top:4px">${escapeHtml(p.notes)}</div>` : ''
+        ].join('');
+        return `${clean(p.hanzi)}\t${clean(back)}\t${clean(p.category)}`;
+      });
+      downloadFile('#separator:Tab\n#html:true\n#tags column:3\n' + lines.join('\n'), 'cantonese-ankidroid.tsv', 'text/tab-separated-values;charset=utf-8');
+      showStatus(`Exported ${state.phrases.length} cards to cantonese-ankidroid.tsv`);
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      downloadFile(JSON.stringify(state, null, 2), 'cantonese-vocab-backup.json', 'application/json');
+      showStatus('Downloaded cantonese-vocab-backup.json');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.phrases)) {
+            state = { phrases: parsed.phrases, mastered: parsed.mastered || {} };
+            saveState();
+            renderCategoryChips();
+            renderPhrases();
+            showStatus(`Imported ${state.phrases.length} phrases.`);
+          } else showStatus('Invalid backup file.');
+        } catch (err) { showStatus('Could not read JSON file.'); }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = { phrases: structuredClone(DEFAULT_PHRASES), mastered: {} };
+      saveState();
+      renderCategoryChips();
+      renderPhrases();
+      showStatus('Reset to default starter pack (24 phrases).');
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+    if ('speechSynthesis' in window) {
+      detectHkVoice();
+      window.speechSynthesis.onvoiceschanged = detectHkVoice;
+    } else {
+      updateVoiceUI(null);
+    }
+    renderCategoryChips();
+    renderPhrases();
+  </script>
+</body>
+</html>
