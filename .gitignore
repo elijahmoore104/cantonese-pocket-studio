@@ -1,0 +1,46 @@
+# Local privacy denylist (never commit personal terms)
+.privacy-denylist.local
+
+# Secrets and environment files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+.npmrc
+.netrc
+id_rsa
+id_ed25519
+credentials.json
+service-account*.json
+client_secret*.json
+*secret*.json
+*secret*.txt
+*secret*.yaml
+*secret*.yml
+*token*.json
+*token*.txt
+*token*.yaml
+*token*.yml
+
+# Personal exports, backups, and raw dictionary dumps
+*backup*.json
+cantonese-vocab-backup*.json
+cantonese-ankidroid*
+*.tsv
+*.csv
+*.u8
+*.cedict
+*.apkg
+*.sqlite
+*.sqlite3
+*.db
+
+# Python and OS noise
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
