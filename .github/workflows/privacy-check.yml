@@ -1,0 +1,49 @@
+name: Privacy & Repo Guardrails
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  privacy-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install pinned gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
+
+      - name: Scan history and working tree with gitleaks
+        run: gitleaks detect --source . --redact --no-banner
+
+      - name: Run deterministic privacy rules
+        env:
+          PRIVACY_DENYLIST_B64: ${{ secrets.PRIVACY_DENYLIST_B64 }}
+        run: python3 scripts/privacy-check.py --all
+
+      - name: Run unit tests and service worker asset check
+        run: |
+          for test_file in tests/*.test.py; do
+            [ -f "$test_file" ] || continue
+            python3 "$test_file" -v
+          done
+          if [ -f scripts/verify-sw-assets.mjs ]; then
+            node scripts/verify-sw-assets.mjs
+          fi
+          if ls tests/*.test.mjs >/dev/null 2>&1; then
+            node --test tests/*.test.mjs
+          fi
