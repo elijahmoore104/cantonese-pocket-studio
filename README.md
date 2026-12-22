@@ -1,6 +1,6 @@
 # Cantonese Pocket Studio
 
-*Minimal parent router for [cantonese-pocket-studio](https://github.com/elijahmoore104/cantonese-pocket-studio). Follows the modular context structure from `gemini-working-space` so both humans and AI models can orient quickly without loading every file.*
+*Minimal parent router for [cantonese-pocket-studio](https://github.com/elijahmoore104/cantonese-pocket-studio). Follows a modular context layout so both humans and AI models can orient quickly without loading every file.*
 
 ## Core Rule
 
@@ -10,29 +10,29 @@ Read this index first, then open only the specific file(s) needed for your task.
 
 | When you need… | Read this file | Location |
 | :--- | :--- | :--- |
-| Goals, architecture, PWA hosting, and stack | [project-overview.md](context/project-overview.md) | `context/` |
+| Goals, PWA hosting, and feature summary | [project-overview.md](context/project-overview.md) | `context/` |
+| Card v2 schema, templates, visibility boundary, and SW caching | [architecture.md](context/architecture.md) | `context/` |
 | Cantonese teaching rules, Chao pitch contours (`55`–`21`), and Jyutping standards | [learning-rules.md](context/learning-rules.md) | `context/` |
-| Repo conventions, mobile-first UI rules, and guardrails | [conventions.md](context/conventions.md) | `context/` |
-| Consolidation ideas & open roadmap items | [roadmap.md](context/roadmap.md) | `context/` |
-| Structured starter vocabulary (JSON) | [vocab-starter.json](data/vocab-starter.json) | `data/` |
-| Live GitHub Pages PWA app | [index.html](index.html) | `/` |
+| Repo conventions, privacy guardrails, and hook setup | [conventions.md](context/conventions.md) | `context/` |
+| Phase roadmap & locked consolidation decisions | [roadmap.md](context/roadmap.md) | `context/` |
+| Structured starter vocabulary (`schemaVersion: 2`) | [vocab-starter.json](data/vocab-starter.json) | `data/` |
+| Live GitHub Pages PWA shell | [index.html](index.html) | `/` |
 
 ## Repository Structure
 
 ```text
 cantonese-pocket-studio/
 ├── README.md                 # Minimal router doc (keep lean)
-├── index.html                # Self-contained mobile-first PWA (GitHub Pages entry)
-├── manifest.json             # Home-screen install metadata (Android / iOS)
-├── sw.js                     # Offline service worker cache
+├── index.html                # Lean PWA shell (ES module entry)
+├── manifest.json             # Home-screen install metadata
+├── sw.js                     # Split-cache service worker
 ├── icon.svg                  # App icon (粵)
+├── styles/                   # tokens.css, base.css, components.css
+├── src/                      # schema/, templates/, storage/, audio/, exporters/, ui/, app.js
+├── data/vocab-starter.json   # Single source of truth (v2, public cards only)
 ├── context/                  # Modular AI-readable context docs
-│   ├── project-overview.md
-│   ├── learning-rules.md
-│   ├── conventions.md
-│   └── roadmap.md
-└── data/
-    └── vocab-starter.json    # Structured starter vocab backup/reference
+├── scripts/                  # privacy-check.py, install-hooks.sh, verify-sw-assets.mjs
+└── tests/                    # Python privacy tests + Node 22 unit tests
 ```
 
 ## Quick Install (Android / Chrome / Samsung Internet)

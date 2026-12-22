@@ -1,0 +1,140 @@
+// Browse tab view rendering category chips, visibility toggle, and template-driven cards.
+
+import { DEFAULT_CATEGORIES } from '../schema/card.js';
+import { renderBrowseCard } from '../templates/renderer.js';
+import { copyText } from './syncView.js';
+import { renderVisibilityButton } from './visibilityToggle.js';
+
+const CHIP_CATEGORIES = ['All', ...DEFAULT_CATEGORIES];
+
+export function mountBrowseView({ app, audio, onBlockedAudio }) {
+  const searchInput = document.getElementById('searchInput');
+  const toggleAddBtn = document.getElementById('toggleAddBtn');
+  const chipsWrap = document.getElementById('categoryChips');
+  const phraseCountEl = document.getElementById('phraseCount');
+  const masteredCountEl = document.getElementById('masteredCount');
+  const privacyBtn = document.getElementById('browsePrivacyToggle');
+  const noticeEl = document.getElementById('browseStatus');
+  const listEl = document.getElementById('phraseList');
+
+  searchInput.addEventListener('input', () => app.setSearch(searchInput.value));
+  toggleAddBtn.addEventListener('click', () => {
+    if (app.getState().formOpen && !app.getState().editingId) app.closeForm();
+    else app.startAdd();
+  });
+  privacyBtn.addEventListener('click', () => app.toggleShowPrivate());
+
+  chipsWrap.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-cat]');
+    if (btn) app.setCategory(btn.dataset.cat);
+  });
+
+  // Single delegated handler covers all card actions without per-card listeners.
+  listEl.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-action][data-card-id]');
+    if (!target) return;
+    const { action, cardId } = target.dataset;
+    const card = app.getState().cards.find((c) => c.id === cardId);
+    if (!card) return;
+
+    if (action === 'expand') {
+      app.setExpanded(cardId);
+    } else if (action === 'speak') {
+      e.stopPropagation();
+      const played = audio.speak(card.hanzi, card.audioRef?.rate);
+      if (!played && typeof onBlockedAudio === 'function') onBlockedAudio();
+    } else if (action === 'toggleMastered') {
+      app.toggleMastered(cardId);
+    } else if (action === 'toggleVisibility') {
+      app.toggleCardVisibility(cardId);
+    } else if (action === 'copyHanzi') {
+      copyText(card.hanzi, target, 'Copied!');
+    } else if (action === 'edit') {
+      app.startEdit(cardId);
+      document.getElementById('addForm')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (action === 'delete') {
+      app.deleteCard(cardId);
+    }
+  });
+
+  function filterCards(visibleCards, state) {
+    const q = state.searchQuery.trim().toLowerCase();
+    return visibleCards.filter((card) => {
+      if (state.activeCategory !== 'All' && card.category !== state.activeCategory) return false;
+      if (!q) return true;
+      const fields = [
+        card.hanzi,
+        card.jyutping,
+        card.meaning,
+        card.literal,
+        card.phonetic,
+        card.notes,
+        ...(Array.isArray(card.tags) ? card.tags : []),
+      ];
+      return fields.some((v) => String(v || '').toLowerCase().includes(q));
+    });
+  }
+
+  return {
+    render(state) {
+      const visible = app.getVisibleCards();
+      const filtered = filterCards(visible, state);
+
+      chipsWrap.replaceChildren();
+      for (const cat of CHIP_CATEGORIES) {
+        const count = cat === 'All'
+          ? visible.length
+          : visible.filter((c) => c.category === cat).length;
+        if (cat === 'Custom' && count === 0) continue;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.cat = cat;
+        btn.className = `chip${state.activeCategory === cat ? ' active' : ''}`;
+        btn.textContent = `${cat} `;
+        const num = document.createElement('span');
+        num.className = 'muted tabular';
+        num.textContent = String(count);
+        btn.append(num);
+        chipsWrap.append(btn);
+      }
+
+      phraseCountEl.textContent = `${filtered.length} of ${visible.length} phrases`;
+      masteredCountEl.textContent = `${app.getMasteredCount()} mastered`;
+      renderVisibilityButton(privacyBtn, {
+        showPrivate: state.showPrivate,
+        privateCount: app.getPrivateCount(),
+      });
+
+      if (state.browseNotice) {
+        noticeEl.textContent = state.browseNotice;
+        noticeEl.classList.remove('hidden');
+      } else {
+        noticeEl.classList.add('hidden');
+      }
+
+      listEl.replaceChildren();
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'card text-xs muted';
+        empty.style.textAlign = 'center';
+        empty.style.padding = '24px';
+        empty.textContent = 'No matching phrases. Try clearing your search or tapping + Add.';
+        listEl.append(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const card of filtered) {
+        frag.append(
+          renderBrowseCard(card, {
+            isExpanded: state.expandedId === card.id,
+            isMastered: app.isMastered(card.id),
+            hkAudioReady: state.hkAudioReady,
+            plugins: state.plugins,
+          }),
+        );
+      }
+      listEl.append(frag);
+    },
+  };
+}
