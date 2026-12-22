@@ -185,6 +185,45 @@ test('parseGeminiLine and parseGeminiBatch parse, lint, detect duplicates, and h
   assert.equal(batch.errorCount, 1);
   assert.equal(batch.duplicateCount, 1);
   assert.equal(batch.results[0].duplicate, true);
+
+  // Markdown bold/code cells, table border pipes, header/divider rows, and extra pipes in notes.
+  const mdTable = [
+    '| Traditional | Jyutping | Meaning | Literal | Note |',
+    '| :--- | :--- | :--- | :--- | :--- |',
+    '| **食飯未呀？** | `sik6 faan6 mei6 aa3?` | *Have you eaten?* | eat-rice not-yet? | Casual | alt: 食咗未 |',
+  ].join('\n');
+  const mdBatch = parseGeminiBatch(mdTable, { now: NOW });
+  assert.equal(mdBatch.errorCount, 0);
+  assert.equal(mdBatch.validDrafts.length, 1);
+  assert.equal(mdBatch.validDrafts[0].hanzi, '食飯未呀？');
+  assert.equal(mdBatch.validDrafts[0].jyutping, 'sik6 faan6 mei6 aa3?');
+  assert.equal(mdBatch.validDrafts[0].meaning, 'Have you eaten?');
+  assert.equal(mdBatch.validDrafts[0].notes, 'Casual | alt: 食咗未');
+});
+
+test('createAppState.addCards imports bulk drafts while keeping private cards hidden', async () => {
+  const { createLocalStore } = await import('../src/storage/localStore.js');
+  const { createAppState } = await import('../src/ui/state.js');
+  const mem = new Map();
+  const store = createLocalStore({
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => { mem.set(k, String(v)); },
+    removeItem: (k) => { mem.delete(k); },
+  });
+  const app = createAppState({ store, starterCards: [] });
+
+  app.addCards([
+    { hanzi: '早晨', jyutping: 'zou2 san4', meaning: 'Good morning', visibility: 'private' },
+    { hanzi: '唔該', jyutping: 'm4 goi1', meaning: 'Please / thanks', visibility: 'private' },
+  ]);
+  assert.equal(app.getState().cards.length, 2);
+  assert.equal(app.getVisibleCards().length, 0);
+  assert.equal(app.getPrivateCount(), 2);
+  assert.match(app.getState().browseNotice, /2 private phrase\(s\)/);
+
+  app.addCards([{ hanzi: '好呀', jyutping: 'hou2 aa3', meaning: 'Okay!', visibility: 'public' }]);
+  assert.equal(app.getVisibleCards().length, 1);
+  assert.equal(app.getState().pasteOpen, false);
 });
 
 test('dictStore normalises, enriches, validates adapters, and round-trips through IndexedDB mock', async () => {

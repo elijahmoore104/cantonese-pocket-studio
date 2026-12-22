@@ -20,6 +20,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     searchQuery: '',
     expandedId: null,
     formOpen: false,
+    pasteOpen: false,
     editingId: null,
     // Ephemeral: always resets to hidden on cold launch and is never persisted.
     showPrivate: false,
@@ -132,6 +133,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
 
     startAdd() {
       state.formOpen = true;
+      state.pasteOpen = false;
       state.editingId = null;
       state.browseNotice = '';
       emit();
@@ -141,6 +143,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       const target = state.cards.find((c) => c.id === cardId);
       if (!target) return;
       state.formOpen = true;
+      state.pasteOpen = false;
       state.editingId = target.id;
       state.browseNotice = '';
       emit();
@@ -149,6 +152,32 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     closeForm() {
       state.formOpen = false;
       state.editingId = null;
+      emit();
+    },
+
+    openPaste() {
+      state.activeTab = 'browse';
+      state.pasteOpen = true;
+      state.formOpen = false;
+      state.editingId = null;
+      state.browseNotice = '';
+      emit();
+    },
+
+    closePaste() {
+      state.pasteOpen = false;
+      emit();
+    },
+
+    togglePaste() {
+      if (state.pasteOpen) {
+        state.pasteOpen = false;
+      } else {
+        state.pasteOpen = true;
+        state.formOpen = false;
+        state.editingId = null;
+        state.browseNotice = '';
+      }
       emit();
     },
 
@@ -174,6 +203,38 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     setSyncStatus(msg) {
       state.syncStatus = msg;
       emit();
+    },
+
+    addCards(inputs = []) {
+      const list = Array.isArray(inputs) ? inputs.filter(Boolean) : [];
+      if (!list.length) return [];
+      const now = new Date().toISOString();
+      const created = list.map((input) =>
+        createCard(
+          { ...input, source: input.source || 'gemini', createdAt: now, updatedAt: now },
+          { now },
+        ),
+      );
+
+      persistCards([...created, ...state.cards]);
+      state.pasteOpen = false;
+      state.activeCategory = 'All';
+
+      const privateCount = created.filter((c) => c.visibility === 'private').length;
+      const firstPublic = created.find((c) => isPublicCard(c));
+      if (!state.showPrivate && privateCount === created.length) {
+        state.expandedId = null;
+        state.browseNotice = `Imported ${created.length} private phrase(s) (hidden — tap Private: Hidden to view).`;
+      } else if (!state.showPrivate && privateCount > 0) {
+        state.expandedId = firstPublic?.id || null;
+        state.browseNotice = `Imported ${created.length} phrase(s) (${privateCount} private hidden).`;
+      } else {
+        state.expandedId = created[0].id;
+        state.browseNotice = `Imported ${created.length} phrase(s).`;
+      }
+
+      emit();
+      return created;
     },
 
     saveCard(input) {

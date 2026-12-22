@@ -6,6 +6,7 @@ import { createLocalStore } from './storage/localStore.js';
 import { mountBrowseView } from './ui/browseView.js';
 import { mountCardForm } from './ui/cardForm.js';
 import { mountFlashcardView } from './ui/flashcardView.js';
+import { mountGeminiPastePanel } from './ui/geminiPastePanel.js';
 import { createAppState } from './ui/state.js';
 import { mountStrokeModal } from './ui/strokeModal.js';
 import { mountSyncView } from './ui/syncView.js';
@@ -98,6 +99,7 @@ async function main() {
     onOpenStrokes: openStrokes,
   });
   const cardForm = mountCardForm({ app });
+  const geminiPastePanel = mountGeminiPastePanel({ app, plugins });
   const flashcardView = mountFlashcardView({
     app,
     audio,
@@ -105,7 +107,11 @@ async function main() {
     onOpenStrokes: openStrokes,
   });
   const toneGuideView = mountToneGuideView({ audio, onBlockedAudio: showBlockedAudio });
-  const syncView = mountSyncView({ app, store });
+  const syncView = mountSyncView({
+    app,
+    store,
+    onOpenPaste: () => geminiPastePanel.focusInput(),
+  });
 
   const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
   const tabSections = Array.from(document.querySelectorAll('section[id^="tab-"]'));
@@ -121,6 +127,7 @@ async function main() {
       btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
     }
     cardForm.render(state);
+    geminiPastePanel.render(state);
     browseView.render(state);
     if (state.activeTab === 'quiz') flashcardView.render(state);
     if (state.activeTab === 'tones') toneGuideView.render();
