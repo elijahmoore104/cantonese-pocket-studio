@@ -5,6 +5,7 @@ import { createPluginRegistry } from './plugins/contracts.js';
 import { createLocalStore } from './storage/localStore.js';
 import { mountBrowseView } from './ui/browseView.js';
 import { mountCardForm } from './ui/cardForm.js';
+import { mountDictView } from './ui/dictView.js';
 import { mountFlashcardView } from './ui/flashcardView.js';
 import { mountGeminiPastePanel } from './ui/geminiPastePanel.js';
 import { createAppState } from './ui/state.js';
@@ -100,6 +101,7 @@ async function main() {
   });
   const cardForm = mountCardForm({ app });
   const geminiPastePanel = mountGeminiPastePanel({ app, plugins });
+  const dictView = mountDictView({ app, plugins, audio, onBlockedAudio: showBlockedAudio });
   const flashcardView = mountFlashcardView({
     app,
     audio,
@@ -129,6 +131,7 @@ async function main() {
     cardForm.render(state);
     geminiPastePanel.render(state);
     browseView.render(state);
+    if (state.activeTab === 'dict') dictView.render(state);
     if (state.activeTab === 'quiz') flashcardView.render(state);
     if (state.activeTab === 'tones') toneGuideView.render();
     syncView.render(state);

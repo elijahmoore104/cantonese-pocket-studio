@@ -22,6 +22,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     formOpen: false,
     pasteOpen: false,
     editingId: null,
+    draftCard: null,
     // Ephemeral: always resets to hidden on cold launch and is never persisted.
     showPrivate: false,
     quizCategory: 'Due',
@@ -135,6 +136,18 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       state.formOpen = true;
       state.pasteOpen = false;
       state.editingId = null;
+      state.draftCard = null;
+      state.browseNotice = '';
+      emit();
+    },
+
+    startAddFromDraft(draft) {
+      if (!draft) return;
+      state.activeTab = 'browse';
+      state.formOpen = true;
+      state.pasteOpen = false;
+      state.editingId = null;
+      state.draftCard = { ...draft };
       state.browseNotice = '';
       emit();
     },
@@ -145,6 +158,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       state.formOpen = true;
       state.pasteOpen = false;
       state.editingId = target.id;
+      state.draftCard = null;
       state.browseNotice = '';
       emit();
     },
@@ -152,6 +166,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     closeForm() {
       state.formOpen = false;
       state.editingId = null;
+      state.draftCard = null;
       emit();
     },
 
@@ -160,6 +175,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       state.pasteOpen = true;
       state.formOpen = false;
       state.editingId = null;
+      state.draftCard = null;
       state.browseNotice = '';
       emit();
     },
@@ -176,6 +192,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
         state.pasteOpen = true;
         state.formOpen = false;
         state.editingId = null;
+        state.draftCard = null;
         state.browseNotice = '';
       }
       emit();
@@ -254,7 +271,12 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
               createdAt: existing.createdAt,
               updatedAt: now,
             }
-          : { ...input, source: 'user', createdAt: now, updatedAt: now },
+          : {
+              ...input,
+              source: state.draftCard?.source || 'user',
+              createdAt: now,
+              updatedAt: now,
+            },
         { now },
       );
 
@@ -265,6 +287,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       persistCards(nextCards);
       state.formOpen = false;
       state.editingId = null;
+      state.draftCard = null;
       state.activeCategory = 'All';
 
       if (card.visibility === 'private' && !state.showPrivate) {
@@ -272,7 +295,11 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
         state.browseNotice = 'Saved privately (hidden — tap Private: Hidden to view).';
       } else {
         state.expandedId = card.id;
-        state.browseNotice = existing ? 'Phrase updated.' : 'Phrase saved.';
+        state.browseNotice = existing
+          ? 'Phrase updated.'
+          : card.source === 'dictionary'
+            ? 'Dictionary phrase saved.'
+            : 'Phrase saved.';
       }
       emit();
       return card;

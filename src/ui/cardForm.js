@@ -19,6 +19,7 @@ export function mountCardForm({ app }) {
   const saveBtn = document.getElementById('saveCardBtn');
 
   let lastEditingId = undefined;
+  let lastDraftCard = null;
   let lastOpen = false;
 
   function updateLint() {
@@ -59,9 +60,13 @@ export function mountCardForm({ app }) {
     updateLint();
   });
 
-  function populate(card) {
-    titleEl.textContent = card ? 'Edit Phrase' : 'Add a New Phrase';
-    saveBtn.textContent = card ? 'Update' : 'Save';
+  function populate(card, { isEdit = false, isDraft = false } = {}) {
+    titleEl.textContent = isEdit
+      ? 'Edit Phrase'
+      : isDraft
+        ? 'Enrich Dictionary Entry'
+        : 'Add a New Phrase';
+    saveBtn.textContent = isEdit ? 'Update' : 'Save';
     fHanzi.value = card?.hanzi || '';
     fJyutping.value = card?.jyutping || '';
     fMeaning.value = card?.meaning || '';
@@ -77,14 +82,22 @@ export function mountCardForm({ app }) {
   return {
     render(state) {
       form.classList.toggle('hidden', !state.formOpen);
-      if (state.formOpen && (state.editingId !== lastEditingId || !lastOpen)) {
-        const card = state.editingId
-          ? state.cards.find((c) => c.id === state.editingId)
-          : null;
-        populate(card);
+      if (
+        state.formOpen &&
+        (state.editingId !== lastEditingId || state.draftCard !== lastDraftCard || !lastOpen)
+      ) {
+        if (state.editingId) {
+          const card = state.cards.find((c) => c.id === state.editingId) || null;
+          populate(card, { isEdit: Boolean(card) });
+        } else if (state.draftCard) {
+          populate(state.draftCard, { isDraft: true });
+        } else {
+          populate(null);
+        }
       }
       lastOpen = state.formOpen;
       lastEditingId = state.editingId;
+      lastDraftCard = state.draftCard;
     },
   };
 }

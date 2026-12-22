@@ -1,5 +1,6 @@
 // Phase 1 plugin registry wiring Phase 2 extension points behind stable interfaces.
 
+import { createCcCantoAdapter, createWordsHkAdapter } from './dictAdapters.js';
 import { createDictionaryManager } from './dictStore.js';
 import { createGeminiLineImporter } from './geminiImporter.js';
 import { createFsrsLiteScheduler } from './srsFsrs.js';
@@ -20,6 +21,8 @@ export function createPluginRegistry(overrides = {}) {
     strokes: overrides.strokes || createHanziStrokeProvider(),
     srs: overrides.srs || createFsrsLiteScheduler(),
     geminiImporter: overrides.geminiImporter || createGeminiLineImporter(),
-    dictionary: overrides.dictionary || createDictionaryManager(),
+    dictionary:
+      overrides.dictionary ||
+      createDictionaryManager({ adapters: [createCcCantoAdapter(), createWordsHkAdapter()] }),
   };
 }

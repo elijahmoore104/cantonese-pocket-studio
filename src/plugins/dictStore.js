@@ -62,6 +62,7 @@ export function enrichRawEntryToCardDraft(
       meaning: entry.meaning,
       literal: entry.literal,
       notes: entry.notes,
+      tags: entry.register ? [entry.register] : [],
       category,
       visibility,
       source: 'dictionary',
@@ -112,7 +113,14 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
     async importFromText(
       adapterId,
       text,
-      { filename = '', byteSize = String(text ?? '').length, batchSize = 500, now } = {},
+      {
+        filename = '',
+        byteSize = String(text ?? '').length,
+        batchSize = 500,
+        replaceExisting = true,
+        onProgress,
+        now,
+      } = {},
     ) {
       const adapter = registry.get(adapterId);
       if (!adapter) throw new Error(`Unknown dictionary adapter "${adapterId}".`);
@@ -122,10 +130,21 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
         .map((e) => normaliseRawDictEntry(e, adapterId))
         .filter((e) => e.hanzi && (e.jyutping || e.meaning));
 
+      if (normalised.length === 0) {
+        return { adapterId, entryCount: 0, importedAt };
+      }
+
       await withDb(async (db) => {
+        if (replaceExisting) {
+          await clearStore(db, IDB_STORES.DICT_ENTRIES);
+        }
         const size = Math.max(1, Number(batchSize) || 500);
         for (let i = 0; i < normalised.length; i += size) {
           await putBatch(db, IDB_STORES.DICT_ENTRIES, normalised.slice(i, i + size));
+          onProgress?.({
+            processed: Math.min(i + size, normalised.length),
+            total: normalised.length,
+          });
         }
         await putRecord(db, IDB_STORES.DICT_META, {
           id: 'active',
@@ -147,27 +166,49 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
 
       return withDb(async (db) => {
         let rows = [];
-        if (HANZI_RE.test(q)) {
-          rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_hanzi', q, max);
-        } else if (JYUTPING_TOKEN_RE.test(q)) {
-          rows = await queryByIndex(
-            db,
-            IDB_STORES.DICT_ENTRIES,
-            'by_jyutping',
-            normaliseJyutpingKey(q),
-            max,
-          );
-        } else {
-          const tokens = tokeniseMeaning(q);
-          for (const tok of tokens) {
-            const hits = await queryByIndex(
+        if (HANZI_RE.test(q) || JYUTPING_TOKEN_RE.test(q)) {
+          const isHanzi = HANZI_RE.test(q);
+          const indexName = isHanzi ? 'by_hanzi' : 'by_jyutping';
+          const key = isHanzi ? q : normaliseJyutpingKey(q);
+          rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, indexName, key, max);
+          if (rows.length < max && typeof globalThis.IDBKeyRange?.bound === 'function') {
+            const prefixRows = await queryByIndex(
               db,
               IDB_STORES.DICT_ENTRIES,
-              'by_meaning_token',
-              tok,
+              indexName,
+              globalThis.IDBKeyRange.bound(key, `${key}\uffff`),
               max,
             );
-            rows.push(...hits);
+            rows.push(...prefixRows);
+          }
+        } else {
+          const tokens = tokeniseMeaning(q);
+          if (tokens.length === 1) {
+            rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_meaning_token', tokens[0], max);
+          } else if (tokens.length > 1) {
+            const perTokenLimit = Math.max(max * 4, 100);
+            const scores = new Map();
+            for (const tok of tokens) {
+              const hits = await queryByIndex(
+                db,
+                IDB_STORES.DICT_ENTRIES,
+                'by_meaning_token',
+                tok,
+                perTokenLimit,
+              );
+              const seenInToken = new Set();
+              for (const hit of hits) {
+                if (!hit || seenInToken.has(hit.id)) continue;
+                seenInToken.add(hit.id);
+                const prev = scores.get(hit.id);
+                if (prev) prev.score += 1;
+                else scores.set(hit.id, { row: hit, score: 1 });
+              }
+            }
+            return Array.from(scores.values())
+              .sort((a, b) => b.score - a.score || a.row.meaning.length - b.row.meaning.length)
+              .slice(0, max)
+              .map((entry) => entry.row);
           }
         }
 
