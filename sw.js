@@ -1,40 +1,80 @@
-const CACHE_NAME = 'canto-pocket-studio-v1';
+// Split app-shell cache and persistent stroke cache (survives shell version bumps).
+const APP_CACHE = 'canto-studio-shell-v2.0.0';
+const STROKE_CACHE = 'canto-studio-strokes-v1';
+const KEEP_CACHES = new Set([APP_CACHE, STROKE_CACHE]);
+
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
-  './data/vocab-starter.json'
+  './data/vocab-starter.json',
+  './styles/tokens.css',
+  './styles/base.css',
+  './styles/components.css',
+  './src/app.js',
+  './src/schema/tones.js',
+  './src/schema/card.js',
+  './src/schema/review.js',
+  './src/schema/validate.js',
+  './src/storage/keys.js',
+  './src/storage/migrate.js',
+  './src/storage/localStore.js',
+  './src/storage/idb.js',
+  './src/templates/registry.js',
+  './src/templates/fields.js',
+  './src/templates/renderer.js',
+  './src/audio/ttsHk.js',
+  './src/exporters/ankiTsv.js',
+  './src/exporters/geminiSync.js',
+  './src/exporters/jsonBackup.js',
+  './src/ui/state.js',
+  './src/ui/visibilityToggle.js',
+  './src/ui/cardForm.js',
+  './src/ui/browseView.js',
+  './src/ui/flashcardView.js',
+  './src/ui/toneGuideView.js',
+  './src/ui/syncView.js',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(APP_CACHE).then((cache) => cache.addAll(ASSETS)),
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => !KEEP_CACHES.has(k)).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
   );
-  self.clients.claim();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(req).then((cached) => {
       if (cached) return cached;
-      return fetch(event.request).then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return res;
-      }).catch(() => caches.match('./index.html'));
-    })
+      return fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(APP_CACHE).then((cache) => cache.put(req, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./index.html'));
+    }),
   );
 });

@@ -1,0 +1,90 @@
+// Add/Edit phrase form controller with live non-blocking LSHK Jyutping linting.
+
+import { lintJyutping } from '../schema/tones.js';
+
+export function mountCardForm({ app }) {
+  const form = document.getElementById('addForm');
+  const titleEl = document.getElementById('formTitle');
+  const cancelBtn = document.getElementById('cancelAddBtn');
+  const fHanzi = document.getElementById('fHanzi');
+  const fJyutping = document.getElementById('fJyutping');
+  const lintEl = document.getElementById('jyutpingLint');
+  const fMeaning = document.getElementById('fMeaning');
+  const fLiteral = document.getElementById('fLiteral');
+  const fPhonetic = document.getElementById('fPhonetic');
+  const fCategory = document.getElementById('fCategory');
+  const fVisibility = document.getElementById('fVisibility');
+  const fTags = document.getElementById('fTags');
+  const fNotes = document.getElementById('fNotes');
+  const saveBtn = document.getElementById('saveCardBtn');
+
+  let lastEditingId = undefined;
+  let lastOpen = false;
+
+  function updateLint() {
+    const val = fJyutping.value.trim();
+    if (!val) {
+      lintEl.textContent = '';
+      lintEl.classList.add('hidden');
+      return;
+    }
+    const res = lintJyutping(val);
+    if (!res.warnings.length) {
+      lintEl.textContent = '';
+      lintEl.classList.add('hidden');
+      return;
+    }
+    lintEl.textContent = res.warnings[0];
+    lintEl.classList.remove('hidden');
+  }
+
+  fJyutping.addEventListener('input', updateLint);
+  cancelBtn.addEventListener('click', () => app.closeForm());
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    app.saveCard({
+      hanzi: fHanzi.value.trim(),
+      jyutping: fJyutping.value.trim(),
+      meaning: fMeaning.value.trim(),
+      literal: fLiteral.value.trim(),
+      phonetic: fPhonetic.value.trim(),
+      category: fCategory.value,
+      visibility: fVisibility.value,
+      tags: fTags.value,
+      notes: fNotes.value.trim(),
+    });
+    form.reset();
+    fVisibility.value = 'public';
+    updateLint();
+  });
+
+  function populate(card) {
+    titleEl.textContent = card ? 'Edit Phrase' : 'Add a New Phrase';
+    saveBtn.textContent = card ? 'Update' : 'Save';
+    fHanzi.value = card?.hanzi || '';
+    fJyutping.value = card?.jyutping || '';
+    fMeaning.value = card?.meaning || '';
+    fLiteral.value = card?.literal || '';
+    fPhonetic.value = card?.phonetic || '';
+    fCategory.value = card?.category || 'Custom';
+    fVisibility.value = card?.visibility === 'private' ? 'private' : 'public';
+    fTags.value = Array.isArray(card?.tags) ? card.tags.join(', ') : '';
+    fNotes.value = card?.notes || '';
+    updateLint();
+  }
+
+  return {
+    render(state) {
+      form.classList.toggle('hidden', !state.formOpen);
+      if (state.formOpen && (state.editingId !== lastEditingId || !lastOpen)) {
+        const card = state.editingId
+          ? state.cards.find((c) => c.id === state.editingId)
+          : null;
+        populate(card);
+      }
+      lastOpen = state.formOpen;
+      lastEditingId = state.editingId;
+    },
+  };
+}

@@ -1,25 +1,27 @@
-# Roadmap & Consolidation Options
+# Roadmap & Locked Decisions
 
 *Referenced by [README.md](../README.md).*
 
-## Current Status
+## Locked End State
 
-- [x] Mobile stacked card layout with Chao pitch contour badges (`55`–`21`)
-- [x] Strict `zh-HK` audio detection (never silently plays Mandarin)
-- [x] Flashcards with `漢字` / English front toggle and mastery tracking
-- [x] JSON backup/import + one-tap **AnkiDroid TSV export**
-- [x] PWA manifest + offline service worker (`sw.js`)
+- **Primary daily app:** Cantonese Pocket Studio PWA.
+- **Escape hatch:** Keep clean AnkiDroid `.tsv` export (`{{tts zh_HK:Front}}`) permanently supported.
+- **Privacy:** `visibility: "public" | "private"` on every card; private cards stay client-side only, reset to hidden on cold launch, and are excluded from public exports by default.
+- **Dictionary boundary:** Client-side IndexedDB loader for user-supplied raw dictionary files (never bundled in git).
+- **Branch safety:** Free GitHub Ruleset on `main` requiring PR + passing `privacy-check` CI.
 
-## Open Discussion: Consolidating 3 Tools into 1
+## Phase 1 — Guardrails, Schema v2 & Modular Refactor
 
-Current stack uses three separate places:
-1. **Cantonese Pocket Studio** — quick lookup, pitch contours, Gemini prompt sync, flashcards
-2. **AnkiDroid** — mature spaced repetition (FSRS), home-screen widgets, offline audio
-3. **Pleco (free)** — best stroke-order animations + `Words.hk` / `CC-Canto` dictionary
+- [x] **PR 1.1:** Deterministic privacy scanner, `.githooks/pre-commit`, and GitHub Actions CI (`gitleaks` + `privacy-check.py`)
+- [x] **PR 1.2:** `CardV2` schema, decoupled SRS state, safe `v1 → v2` migration, hybrid storage layer, and upgraded `data/vocab-starter.json`
+- [x] **PR 1.3:** Declarative template registry, modular CSS/UI split, visibility toggle, non-destructive starter sync, split-cache `sw.js`, and `verify-sw-assets.mjs`
+- [ ] **PR 1.4:** Phase 2 plugin interfaces (`StrokeProvider`, `SrsScheduler`, `parseGeminiLine`, `DictionaryStore` boundary)
 
-Next decision: choose which single hub should own daily practice so the other two become optional/background tools. Options to evaluate:
-- **PWA-first** (embed free HanziWriter stroke order animations directly inside this app + FSRS-lite scheduling + keep Pleco only as rare offline backup)
-- **AnkiDroid-first** (use this app strictly as a lightweight phrase builder / Gemini formatter that exports clean TSV + `zh_HK` TTS templates straight into AnkiDroid)
-- **Minimalist hybrid** (keep stroke drilling out of daily card review; learn strokes on demand)
+## Phase 2 — Daily-Driver Features (Priority Order)
+
+1. **Animated stroke order + trace pad** — on-demand `hanzi-writer-data-traditional` cached offline in IndexedDB (pluggable for HK-EDB later).
+2. **Real SRS scheduling** — FSRS-lite (`Again / Hard / Good / Easy`) behind `SrsScheduler`, carrying over legacy mastery.
+3. **Gemini 1-line paste-to-card importer** — parses `Traditional | Jyutping | Meaning | Literal | Note` with live Chao contour preview and LSHK linting.
+4. **Client-side raw dictionary loader** — CC-Canto / Words.hk file parsers into IndexedDB with template enrichment into `CardV2` drafts.
 
 *Last updated: 22 Dec 2026*

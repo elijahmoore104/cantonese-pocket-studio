@@ -1,0 +1,308 @@
+// Central in-memory app state with pub/sub; showPrivate stays ephemeral (Decision 2A).
+
+import { createCard } from '../schema/card.js';
+import { createReviewRecord } from '../schema/review.js';
+import { isPublicCard } from '../schema/validate.js';
+
+export function createAppState({ store, starterCards = [], plugins = {} }) {
+  const listeners = new Set();
+  const boot = store.bootstrapStore(starterCards);
+
+  const state = {
+    cards: boot.cardsSnapshot.cards,
+    srs: boot.srsSnapshot,
+    prefs: boot.prefs,
+    plugins,
+    activeTab: 'browse',
+    activeCategory: 'All',
+    searchQuery: '',
+    expandedId: null,
+    formOpen: false,
+    editingId: null,
+    // Ephemeral: always resets to hidden on cold launch and is never persisted.
+    showPrivate: false,
+    quizCategory: 'All',
+    quizIndex: 0,
+    quizFlipped: false,
+    hkAudioReady: false,
+    browseNotice: '',
+    syncStatus: '',
+  };
+
+  function emit() {
+    for (const listener of listeners) listener(state);
+  }
+
+  function persistCards(nextCards) {
+    state.cards = store.saveCards(nextCards).cards;
+  }
+
+  function persistSrs(nextRecords, engine = state.srs.engine) {
+    state.srs = store.saveSrs(nextRecords, { engine });
+  }
+
+  function getVisibleCards() {
+    return state.showPrivate ? state.cards : state.cards.filter(isPublicCard);
+  }
+
+  function getPrivateCount() {
+    return state.cards.filter((c) => c.visibility === 'private').length;
+  }
+
+  function isMastered(cardId) {
+    const rec = state.srs.records[cardId];
+    return Boolean(rec && (rec.state === 'mastered' || rec.legacyMastered));
+  }
+
+  function getMasteredCount() {
+    return getVisibleCards().filter((c) => isMastered(c.id)).length;
+  }
+
+  function setMastered(cardId, mastered) {
+    const current = state.srs.records[cardId] || createReviewRecord(cardId);
+    const next = {
+      ...state.srs.records,
+      [cardId]: createReviewRecord(cardId, {
+        ...current,
+        state: mastered ? 'mastered' : 'new',
+        legacyMastered: mastered,
+        reps: mastered ? Math.max(1, current.reps + 1) : current.reps,
+        lapses: mastered ? current.lapses : current.lapses + 1,
+        lastReviewedAt: new Date().toISOString(),
+      }),
+    };
+    persistSrs(next);
+  }
+
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    getState: () => state,
+    getVisibleCards,
+    getPrivateCount,
+    isMastered,
+    getMasteredCount,
+
+    setHkAudioReady(ready) {
+      if (state.hkAudioReady === Boolean(ready)) return;
+      state.hkAudioReady = Boolean(ready);
+      emit();
+    },
+
+    setTab(tab) {
+      state.activeTab = tab;
+      emit();
+    },
+
+    setCategory(category) {
+      state.activeCategory = category;
+      emit();
+    },
+
+    setSearch(query) {
+      state.searchQuery = String(query ?? '');
+      emit();
+    },
+
+    setExpanded(cardId) {
+      state.expandedId = state.expandedId === cardId ? null : cardId;
+      emit();
+    },
+
+    startAdd() {
+      state.formOpen = true;
+      state.editingId = null;
+      state.browseNotice = '';
+      emit();
+    },
+
+    startEdit(cardId) {
+      const target = state.cards.find((c) => c.id === cardId);
+      if (!target) return;
+      state.formOpen = true;
+      state.editingId = target.id;
+      state.browseNotice = '';
+      emit();
+    },
+
+    closeForm() {
+      state.formOpen = false;
+      state.editingId = null;
+      emit();
+    },
+
+    setShowPrivate(show) {
+      state.showPrivate = Boolean(show);
+      if (!state.showPrivate && state.expandedId) {
+        const expanded = state.cards.find((c) => c.id === state.expandedId);
+        if (expanded && expanded.visibility === 'private') state.expandedId = null;
+      }
+      state.quizFlipped = false;
+      emit();
+    },
+
+    toggleShowPrivate() {
+      this.setShowPrivate(!state.showPrivate);
+    },
+
+    setBrowseNotice(msg) {
+      state.browseNotice = msg;
+      emit();
+    },
+
+    setSyncStatus(msg) {
+      state.syncStatus = msg;
+      emit();
+    },
+
+    saveCard(input) {
+      const now = new Date().toISOString();
+      const existing = state.editingId
+        ? state.cards.find((c) => c.id === state.editingId)
+        : null;
+
+      const card = createCard(
+        existing
+          ? {
+              ...existing,
+              ...input,
+              id: existing.id,
+              source: existing.source,
+              examples: existing.examples,
+              createdAt: existing.createdAt,
+              updatedAt: now,
+            }
+          : { ...input, source: 'user', createdAt: now, updatedAt: now },
+        { now },
+      );
+
+      const nextCards = existing
+        ? state.cards.map((c) => (c.id === existing.id ? card : c))
+        : [card, ...state.cards];
+
+      persistCards(nextCards);
+      state.formOpen = false;
+      state.editingId = null;
+      state.activeCategory = 'All';
+
+      if (card.visibility === 'private' && !state.showPrivate) {
+        state.expandedId = null;
+        state.browseNotice = 'Saved privately (hidden — tap Private: Hidden to view).';
+      } else {
+        state.expandedId = card.id;
+        state.browseNotice = existing ? 'Phrase updated.' : 'Phrase saved.';
+      }
+      emit();
+      return card;
+    },
+
+    deleteCard(cardId) {
+      persistCards(state.cards.filter((c) => c.id !== cardId));
+      if (state.srs.records[cardId]) {
+        const nextRecords = { ...state.srs.records };
+        delete nextRecords[cardId];
+        persistSrs(nextRecords);
+      }
+      if (state.expandedId === cardId) state.expandedId = null;
+      emit();
+    },
+
+    toggleMastered(cardId) {
+      setMastered(cardId, !isMastered(cardId));
+      emit();
+    },
+
+    toggleCardVisibility(cardId) {
+      const target = state.cards.find((c) => c.id === cardId);
+      if (!target) return;
+      const nextVis = target.visibility === 'private' ? 'public' : 'private';
+      const now = new Date().toISOString();
+      persistCards(
+        state.cards.map((c) =>
+          c.id === cardId ? { ...c, visibility: nextVis, updatedAt: now } : c,
+        ),
+      );
+      if (nextVis === 'private' && !state.showPrivate) {
+        state.expandedId = null;
+        state.browseNotice = 'Moved to Private (hidden until revealed).';
+      } else {
+        state.browseNotice = nextVis === 'private' ? 'Marked as Private.' : 'Marked as Public.';
+      }
+      emit();
+    },
+
+    setQuizCategory(category) {
+      state.quizCategory = category;
+      state.quizIndex = 0;
+      state.quizFlipped = false;
+      emit();
+    },
+
+    toggleFrontMode() {
+      const frontMode = state.prefs.frontMode === 'hanzi' ? 'meaning' : 'hanzi';
+      state.prefs = store.savePrefs({ ...state.prefs, frontMode });
+      state.quizFlipped = false;
+      emit();
+    },
+
+    flipQuiz() {
+      state.quizFlipped = !state.quizFlipped;
+      emit();
+    },
+
+    rateQuiz(cardId, mastered, deckLength) {
+      if (!cardId) return;
+      setMastered(cardId, mastered);
+      state.quizIndex = deckLength ? (state.quizIndex + 1) % deckLength : 0;
+      state.quizFlipped = false;
+      emit();
+    },
+
+    skipQuiz(deckLength) {
+      if (deckLength) state.quizIndex = (state.quizIndex + 1) % deckLength;
+      state.quizFlipped = false;
+      emit();
+    },
+
+    syncStarter() {
+      const res = store.syncStarter(starterCards);
+      state.cards = res.cardsSnapshot.cards;
+      state.syncStatus = res.addedCount
+        ? `Added ${res.addedCount} new starter phrase(s). Existing edits and private cards untouched.`
+        : 'Starter pack is already up to date.';
+      emit();
+      return res;
+    },
+
+    resetStarter({ preservePrivate = true, preserveCustom = false, resetSrs = true } = {}) {
+      state.cards = store.resetCards(starterCards, {
+        preservePrivate,
+        preserveCustom,
+        resetSrs,
+      }).cards;
+      state.srs = store.loadSrs();
+      state.expandedId = null;
+      state.quizIndex = 0;
+      state.quizFlipped = false;
+      state.syncStatus = preservePrivate
+        ? `Reset public starter pack (${starterCards.length} phrases). Private cards kept.`
+        : `Reset to starter pack (${starterCards.length} phrases).`;
+      emit();
+    },
+
+    importJson(rawText) {
+      const res = store.importBundle(rawText);
+      state.cards = res.cardsSnapshot.cards;
+      state.srs = res.srsSnapshot;
+      state.expandedId = null;
+      state.quizIndex = 0;
+      state.quizFlipped = false;
+      const note = res.migratedFrom === 1 ? ' (migrated from v1)' : '';
+      state.syncStatus = `Imported ${state.cards.length} phrase(s)${note}.`;
+      emit();
+      return res;
+    },
+  };
+}
