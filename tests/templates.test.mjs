@@ -221,3 +221,16 @@ test('expanded templates gate external links for sentence cards and render safe 
   assert.equal(unitPills.length, 1);
   assert.equal(unitPills[0].textContent, 'Sentence');
 });
+
+test('nav helper maps primary tabs, More sub-tabs, and unknown values cleanly', async () => {
+  const { MORE_SUBTABS, PRIMARY_TABS, resolveActiveNavTab } = await import('../src/ui/nav.js');
+  assert.deepEqual(PRIMARY_TABS, ['browse', 'quiz', 'dict', 'more']);
+  assert.deepEqual(MORE_SUBTABS, ['tones', 'prompt']);
+  assert.equal(resolveActiveNavTab('browse'), 'browse');
+  assert.equal(resolveActiveNavTab('quiz'), 'quiz');
+  assert.equal(resolveActiveNavTab('dict'), 'dict');
+  assert.equal(resolveActiveNavTab('more'), 'more');
+  assert.equal(resolveActiveNavTab('tones'), 'more');
+  assert.equal(resolveActiveNavTab('prompt'), 'more');
+  assert.equal(resolveActiveNavTab('unknown-tab'), 'browse');
+});

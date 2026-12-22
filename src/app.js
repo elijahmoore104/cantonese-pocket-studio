@@ -8,6 +8,8 @@ import { mountCardForm } from './ui/cardForm.js';
 import { mountDictView } from './ui/dictView.js';
 import { mountFlashcardView } from './ui/flashcardView.js';
 import { mountGeminiPastePanel } from './ui/geminiPastePanel.js';
+import { mountMoreView } from './ui/moreView.js';
+import { resolveActiveNavTab } from './ui/nav.js';
 import { createAppState } from './ui/state.js';
 import { mountStrokeModal } from './ui/strokeModal.js';
 import { mountSyncView } from './ui/syncView.js';
@@ -48,11 +50,38 @@ function queryWorkerVersion(worker) {
   });
 }
 
-function registerServiceWorker({ onVersionChange } = {}) {
+function waitForWorkerInstall(worker, timeoutMs = 8000) {
+  return new Promise((resolve) => {
+    if (!worker || worker.state === 'installed') {
+      resolve('update-ready');
+      return;
+    }
+    if (worker.state === 'redundant') {
+      resolve('up-to-date');
+      return;
+    }
+    const done = (status) => {
+      clearTimeout(timer);
+      worker.removeEventListener('statechange', onStateChange);
+      resolve(status);
+    };
+    const onStateChange = () => {
+      if (worker.state === 'installed') done('update-ready');
+      else if (worker.state === 'redundant') done('up-to-date');
+    };
+    const timer = setTimeout(() => done('update-ready'), timeoutMs);
+    worker.addEventListener('statechange', onStateChange);
+  });
+}
+
+function registerServiceWorker({ onVersionChange, onUpdateReady } = {}) {
   const report = (activeCache) => onVersionChange?.({ appVersion: APP_VERSION, activeCache });
   if (!('serviceWorker' in navigator)) {
     report(null);
-    return { checkForUpdates: async () => 'unavailable' };
+    return {
+      checkForUpdates: async () => 'unavailable',
+      applyUpdate: () => {},
+    };
   }
 
   const banner = document.getElementById('updateBanner');
@@ -64,6 +93,11 @@ function registerServiceWorker({ onVersionChange } = {}) {
   function showUpdateBanner(worker) {
     waitingWorker = worker;
     banner?.classList.remove('hidden');
+    onUpdateReady?.(true);
+  }
+
+  function applyUpdate() {
+    if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
   }
 
   async function refreshActiveVersion() {
@@ -85,13 +119,18 @@ function registerServiceWorker({ onVersionChange } = {}) {
       showUpdateBanner(registration.waiting);
       return 'update-ready';
     }
-    if (registration.installing) return 'update-ready';
+    if (registration.installing) {
+      const installing = registration.installing;
+      const status = force ? await waitForWorkerInstall(installing) : 'update-ready';
+      if (status === 'update-ready' && (registration.waiting || installing.state === 'installed')) {
+        showUpdateBanner(registration.waiting || installing);
+      }
+      return status;
+    }
     return 'up-to-date';
   }
 
-  reloadBtn?.addEventListener('click', () => {
-    if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-  });
+  reloadBtn?.addEventListener('click', applyUpdate);
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     window.location.reload();
@@ -126,7 +165,10 @@ function registerServiceWorker({ onVersionChange } = {}) {
       .catch(() => report(null));
   });
 
-  return { checkForUpdates: () => triggerUpdate(true) };
+  return {
+    checkForUpdates: () => triggerUpdate(true),
+    applyUpdate,
+  };
 }
 
 async function main() {
@@ -176,7 +218,16 @@ async function main() {
     onOpenStrokes: openStrokes,
   });
   const toneGuideView = mountToneGuideView({ audio, onBlockedAudio: showBlockedAudio });
-  let swController = { checkForUpdates: async () => 'unavailable' };
+  let swController = {
+    checkForUpdates: async () => 'unavailable',
+    applyUpdate: () => {},
+  };
+  const moreView = mountMoreView({
+    app,
+    appVersion: APP_VERSION,
+    onCheckUpdate: () => swController.checkForUpdates(),
+    onApplyUpdate: () => swController.applyUpdate(),
+  });
   const syncView = mountSyncView({
     app,
     store,
@@ -185,18 +236,25 @@ async function main() {
     onCheckUpdate: () => swController.checkForUpdates(),
   });
 
-  const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+  const navButtons = Array.from(document.querySelectorAll('.bottom-nav-btn[data-tab]'));
+  const backButtons = Array.from(document.querySelectorAll('[data-back-tab]'));
   const tabSections = Array.from(document.querySelectorAll('section[id^="tab-"]'));
-  for (const btn of tabButtons) {
+  for (const btn of navButtons) {
     btn.addEventListener('click', () => app.setTab(btn.dataset.tab));
+  }
+  for (const btn of backButtons) {
+    btn.addEventListener('click', () => app.setTab(btn.dataset.backTab));
   }
 
   function render(state) {
     for (const section of tabSections) {
       section.classList.toggle('hidden', section.id !== `tab-${state.activeTab}`);
     }
-    for (const btn of tabButtons) {
-      btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+    const navTab = resolveActiveNavTab(state.activeTab);
+    for (const btn of navButtons) {
+      const isActive = btn.dataset.tab === navTab;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
     }
     cardForm.render(state);
     geminiPastePanel.render(state);
@@ -212,7 +270,11 @@ async function main() {
   render(app.getState());
   dictView.initMeta?.();
   swController = registerServiceWorker({
-    onVersionChange: (info) => syncView.setActiveVersion(info),
+    onVersionChange: (info) => {
+      syncView.setActiveVersion(info);
+      moreView.setActiveVersion(info);
+    },
+    onUpdateReady: (ready) => moreView.setUpdateReady(ready),
   });
 }
 
