@@ -28,7 +28,7 @@ function fallbackCopy(text, cb) {
   cb();
 }
 
-export function mountSyncView({ app, store, onOpenPaste }) {
+export function mountSyncView({ app, store, onOpenPaste, appVersion, onCheckUpdate }) {
   const promptPreview = document.getElementById('promptPreview');
   const openPasteBtn = document.getElementById('openPasteFromSyncBtn');
   const copyPromptBtn = document.getElementById('copyPromptBtn');
@@ -39,11 +39,15 @@ export function mountSyncView({ app, store, onOpenPaste }) {
   const importInput = document.getElementById('importJsonInput');
   const syncStarterBtn = document.getElementById('syncStarterBtn');
   const resetBtn = document.getElementById('resetBtn');
+  const appVersionBadge = document.getElementById('appVersionBadge');
+  const swVersionNote = document.getElementById('swVersionNote');
+  const checkUpdateBtn = document.getElementById('checkUpdateBtn');
   const statusMsg = document.getElementById('statusMsg');
 
   promptPreview.textContent = REFINED_PROMPT;
   // Always unchecked on cold launch (Decision 2A).
   includePrivateChk.checked = false;
+  if (appVersionBadge && appVersion) appVersionBadge.textContent = `v${appVersion}`;
 
   let statusTimer = null;
   function flashStatus(msg) {
@@ -51,6 +55,30 @@ export function mountSyncView({ app, store, onOpenPaste }) {
     if (statusTimer) clearTimeout(statusTimer);
     statusTimer = setTimeout(() => app.setSyncStatus(''), 4200);
   }
+
+  function setActiveVersion({ appVersion: ver, activeCache } = {}) {
+    if (appVersionBadge && ver) appVersionBadge.textContent = `v${ver}`;
+    if (!swVersionNote) return;
+    if (!activeCache) {
+      swVersionNote.textContent = 'Offline worker unavailable';
+      return;
+    }
+    const cacheVer = activeCache.replace(/^canto-studio-shell-/, '');
+    swVersionNote.textContent = `Shell ${cacheVer}`;
+  }
+
+  checkUpdateBtn?.addEventListener('click', async () => {
+    if (typeof onCheckUpdate !== 'function') return;
+    checkUpdateBtn.disabled = true;
+    try {
+      const outcome = await onCheckUpdate();
+      if (outcome === 'update-ready') flashStatus('Update found — tap Reload when ready.');
+      else if (outcome === 'up-to-date') flashStatus('Already on the latest cached shell.');
+      else flashStatus('Could not check for updates while offline.');
+    } finally {
+      checkUpdateBtn.disabled = false;
+    }
+  });
 
   openPasteBtn?.addEventListener('click', () => {
     app.openPaste();
@@ -125,6 +153,7 @@ export function mountSyncView({ app, store, onOpenPaste }) {
   });
 
   return {
+    setActiveVersion,
     render(state) {
       if (state.syncStatus) {
         statusMsg.textContent = state.syncStatus;

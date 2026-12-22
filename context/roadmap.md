@@ -24,11 +24,11 @@
 - [x] **3. Gemini 1-line paste-to-card importer (PR 2.3)** — mobile quick-paste drawer parsing `Traditional | Jyutping | Meaning | Literal | Note` (plus Markdown formatting/table rows) with live Chao contour previews, LSHK linting, duplicate checks, and Public/Private toggle.
 - [x] **4. Client-side raw dictionary loader (PR 2.4)** — CC-Canto & Words.hk parsers into IndexedDB with live lookup, Chao pitch pills, and `CardV2` enrichment flow.
 
-## Backlog — Bugs & Polish
+## Backlog — Bugs & Polish (PR 2.5)
 
-- [ ] **Bug — Dictionary `🔊` warning false positive (`src/ui/dictView.js`):** `audio.speak()` in `src/audio/ttsHk.js` returns a boolean (`true`/`false`), not `{ ok }`, so tapping `🔊` on a Dictionary result plays `zh-HK` audio but mistakenly shows the "No HK Voice" warning banner.
-- [ ] **UX — Strokes discoverability (`src/templates/renderer.js`):** Update the collapsed card hint (`"Tap for strokes, notes & links ▾"`) and consider adding a compact `Strokes` button directly on collapsed `Phrases` cards.
-- [ ] **PWA — Build version indicator & smoother SW updates (`src/app.js`, `sw.js`):** Display the active app-shell version in `Prompt & Sync` and trigger `registration.update()` on resume so installed phones pick up new GitHub Pages releases promptly.
+- [x] **Bug — Dictionary `🔊` warning false positive (`src/ui/dictView.js`):** `audio.speak()` in `src/audio/ttsHk.js` returns a boolean (`true`/`false`), not `{ ok }`, so tapping `🔊` on a Dictionary result plays `zh-HK` audio without falsely showing the "No HK Voice" warning banner.
+- [x] **UX — Strokes discoverability (`src/templates/renderer.js`):** Updated collapsed card hint (`"Tap for strokes, notes & links ▾"`) and added a compact `Strokes` button directly on collapsed `Phrases` cards.
+- [x] **PWA — Build version indicator & smoother SW updates (`src/app.js`, `sw.js`, `src/version.js`):** Displays the active app-shell version in `Prompt & Sync` with a manual check button and triggers debounced `registration.update()` on resume.
 
 ## Backlog — Phase 3 Features (To Plan)
 

@@ -87,13 +87,28 @@ export function renderBrowseCard(card, ctx = {}, doc = document, templates = CAR
     details.append(actions);
     stack.append(details);
   } else {
+    const footer = doc.createElement('div');
+    footer.className = 'row between card-footer-row';
+
     const hint = doc.createElement('button');
     hint.type = 'button';
     hint.className = 'link-plain';
     hint.dataset.action = 'expand';
     hint.dataset.cardId = card.id;
-    hint.textContent = 'Tap for notes & dictionary links ▾';
-    stack.append(hint);
+    hint.textContent = 'Tap for strokes, notes & links ▾';
+    footer.append(hint);
+
+    if (ctx?.plugins?.strokes?.enabled && card.strokes?.chars?.length) {
+      const strokesBtn = doc.createElement('button');
+      strokesBtn.type = 'button';
+      strokesBtn.className = 'btn-sm';
+      strokesBtn.dataset.action = 'strokePad';
+      strokesBtn.dataset.cardId = card.id;
+      strokesBtn.textContent = 'Strokes';
+      footer.append(strokesBtn);
+    }
+
+    stack.append(footer);
   }
 
   article.append(stack);

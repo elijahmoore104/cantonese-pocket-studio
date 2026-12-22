@@ -12,6 +12,9 @@ import { createAppState } from './ui/state.js';
 import { mountStrokeModal } from './ui/strokeModal.js';
 import { mountSyncView } from './ui/syncView.js';
 import { mountToneGuideView } from './ui/toneGuideView.js';
+import { APP_CACHE_NAME, APP_VERSION } from './version.js';
+
+const UPDATE_CHECK_COOLDOWN_MS = 60_000;
 
 async function loadStarterCards() {
   try {
@@ -24,15 +27,66 @@ async function loadStarterCards() {
   }
 }
 
-function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
+function queryWorkerVersion(worker) {
+  return new Promise((resolve) => {
+    if (!worker || typeof MessageChannel === 'undefined') {
+      resolve(null);
+      return;
+    }
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(null), 1500);
+    channel.port1.onmessage = (event) => {
+      clearTimeout(timer);
+      resolve(typeof event.data?.version === 'string' ? event.data.version : null);
+    };
+    try {
+      worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+    } catch {
+      clearTimeout(timer);
+      resolve(null);
+    }
+  });
+}
+
+function registerServiceWorker({ onVersionChange } = {}) {
+  const report = (activeCache) => onVersionChange?.({ appVersion: APP_VERSION, activeCache });
+  if (!('serviceWorker' in navigator)) {
+    report(null);
+    return { checkForUpdates: async () => 'unavailable' };
+  }
+
   const banner = document.getElementById('updateBanner');
   const reloadBtn = document.getElementById('reloadAppBtn');
   let waitingWorker = null;
+  let registration = null;
+  let lastUpdateCheck = 0;
 
   function showUpdateBanner(worker) {
     waitingWorker = worker;
     banner?.classList.remove('hidden');
+  }
+
+  async function refreshActiveVersion() {
+    const active = await queryWorkerVersion(navigator.serviceWorker.controller);
+    report(active || APP_CACHE_NAME);
+  }
+
+  async function triggerUpdate(force = false) {
+    if (!registration) return 'unavailable';
+    const now = Date.now();
+    if (!force && now - lastUpdateCheck < UPDATE_CHECK_COOLDOWN_MS) return 'up-to-date';
+    lastUpdateCheck = now;
+    try {
+      await registration.update();
+    } catch {
+      return 'unavailable';
+    }
+    if (registration.waiting) {
+      showUpdateBanner(registration.waiting);
+      return 'update-ready';
+    }
+    if (registration.installing) return 'update-ready';
+    return 'up-to-date';
   }
 
   reloadBtn?.addEventListener('click', () => {
@@ -43,10 +97,21 @@ function registerServiceWorker() {
     window.location.reload();
   });
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') triggerUpdate(false);
+  });
+
+  window.addEventListener('pageshow', () => {
+    triggerUpdate(false);
+  });
+
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('./sw.js', { updateViaCache: 'none' })
       .then((reg) => {
+        registration = reg;
+        lastUpdateCheck = Date.now();
+        refreshActiveVersion();
         if (reg.waiting) showUpdateBanner(reg.waiting);
         reg.addEventListener('updatefound', () => {
           const worker = reg.installing;
@@ -58,8 +123,10 @@ function registerServiceWorker() {
           });
         });
       })
-      .catch(() => {});
+      .catch(() => report(null));
   });
+
+  return { checkForUpdates: () => triggerUpdate(true) };
 }
 
 async function main() {
@@ -109,10 +176,13 @@ async function main() {
     onOpenStrokes: openStrokes,
   });
   const toneGuideView = mountToneGuideView({ audio, onBlockedAudio: showBlockedAudio });
+  let swController = { checkForUpdates: async () => 'unavailable' };
   const syncView = mountSyncView({
     app,
     store,
+    appVersion: APP_VERSION,
     onOpenPaste: () => geminiPastePanel.focusInput(),
+    onCheckUpdate: () => swController.checkForUpdates(),
   });
 
   const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
@@ -140,7 +210,9 @@ async function main() {
   app.subscribe(render);
   audio.init();
   render(app.getState());
-  registerServiceWorker();
+  swController = registerServiceWorker({
+    onVersionChange: (info) => syncView.setActiveVersion(info),
+  });
 }
 
 main();

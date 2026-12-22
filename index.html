@@ -294,6 +294,13 @@
           <span>Include private cards in JSON backup (keep local only)</span>
         </label>
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
+        <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
+          <div class="row" style="gap:6px; align-items:center;">
+            <span id="appVersionBadge" class="badge mono">v2.5.0</span>
+            <span id="swVersionNote" class="text-xs muted"></span>
+          </div>
+          <button id="checkUpdateBtn" type="button" class="btn-sm">Check for updates</button>
+        </div>
         <p id="statusMsg" class="text-xs hidden" style="color:var(--success);"></p>
       </div>
     </section>
