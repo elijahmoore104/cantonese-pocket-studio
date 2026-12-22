@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createPluginRegistry } from '../src/plugins/contracts.js';
+import { createNoopStrokeProvider, createPluginRegistry } from '../src/plugins/contracts.js';
 import {
   createDictionaryManager,
   enrichRawEntryToCardDraft,
@@ -87,15 +87,19 @@ function makeMockDb() {
   };
 }
 
-test('createPluginRegistry wires default Phase 1 plugins with disabled stroke stub', async () => {
+test('createPluginRegistry wires live stroke provider while noop stub remains disabled', async () => {
   const plugins = createPluginRegistry();
-  assert.equal(plugins.strokes.enabled, false);
-  assert.equal(await plugins.strokes.getCharStrokes('粵'), null);
-  assert.equal(await plugins.strokes.isCached('粵'), false);
-  assert.deepEqual(await plugins.strokes.prefetchPhrase('粵語'), { cached: 0, skipped: 0 });
+  assert.equal(plugins.strokes.enabled, true);
+  assert.equal(plugins.strokes.id, 'hanzi-writer-data');
   assert.equal(plugins.srs.engine, 'legacy-mastery');
   assert.equal(plugins.geminiImporter.id, 'gemini-line');
   assert.deepEqual(plugins.dictionary.listAdapters(), []);
+
+  const noop = createNoopStrokeProvider();
+  assert.equal(noop.enabled, false);
+  assert.equal(await noop.getCharStrokes('粵'), null);
+  assert.equal(await noop.isCached('粵'), false);
+  assert.deepEqual(await noop.prefetchPhrase('粵語'), { cached: 0, skipped: 0 });
 });
 
 test('createLegacyMasteryScheduler handles all 4 ratings and preserves FSRS fields', () => {

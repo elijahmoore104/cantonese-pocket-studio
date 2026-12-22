@@ -7,6 +7,7 @@ import { mountBrowseView } from './ui/browseView.js';
 import { mountCardForm } from './ui/cardForm.js';
 import { mountFlashcardView } from './ui/flashcardView.js';
 import { createAppState } from './ui/state.js';
+import { mountStrokeModal } from './ui/strokeModal.js';
 import { mountSyncView } from './ui/syncView.js';
 import { mountToneGuideView } from './ui/toneGuideView.js';
 
@@ -88,9 +89,21 @@ async function main() {
     },
   });
 
-  const browseView = mountBrowseView({ app, audio, onBlockedAudio: showBlockedAudio });
+  const strokeModal = mountStrokeModal({ plugins, audio, onBlockedAudio: showBlockedAudio });
+  const openStrokes = (card) => strokeModal.open(card);
+  const browseView = mountBrowseView({
+    app,
+    audio,
+    onBlockedAudio: showBlockedAudio,
+    onOpenStrokes: openStrokes,
+  });
   const cardForm = mountCardForm({ app });
-  const flashcardView = mountFlashcardView({ app, audio, onBlockedAudio: showBlockedAudio });
+  const flashcardView = mountFlashcardView({
+    app,
+    audio,
+    onBlockedAudio: showBlockedAudio,
+    onOpenStrokes: openStrokes,
+  });
   const toneGuideView = mountToneGuideView({ audio, onBlockedAudio: showBlockedAudio });
   const syncView = mountSyncView({ app, store });
 
