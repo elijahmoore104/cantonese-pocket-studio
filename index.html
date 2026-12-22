@@ -98,6 +98,7 @@
       <div class="row between wrap">
         <div class="row wrap">
           <select id="quizCategory" aria-label="Flashcard category" style="width:auto; padding:7px 10px; font-size:12px;">
+            <option value="Due" selected>Due today</option>
             <option value="All">All categories</option>
             <option value="Review">Needs review</option>
             <option value="Affectionate">Affectionate &amp; Social</option>
@@ -111,6 +112,7 @@
         </div>
         <span id="quizProgress" class="text-xs muted tabular">0 / 0</span>
       </div>
+      <div id="quizSrsSummary" class="text-xs muted tabular" style="padding:0 2px;"></div>
 
       <div id="flashcard" class="flashcard">
         <div class="row between">
@@ -133,11 +135,31 @@
         <div id="fcFlipLabel" class="text-xs muted" style="text-align:center;">Tap anywhere on card to flip</div>
       </div>
 
-      <div class="grid-3">
-        <button id="fcAgainBtn" type="button" class="btn" style="padding:12px 8px;">Practice again</button>
-        <button id="fcNextBtn" type="button" class="btn muted" style="padding:12px 8px;">Skip →</button>
-        <button id="fcKnowBtn" type="button" class="btn btn-primary" style="padding:12px 8px;">Got it ✓</button>
+      <div id="fcPreFlipActions" class="grid-pre-flip">
+        <button id="fcRevealBtn" type="button" class="btn btn-primary" style="padding:12px 10px;">Reveal answer</button>
+        <button id="fcSkipBtn" type="button" class="btn muted" style="padding:12px 10px;">Skip →</button>
       </div>
+
+      <div id="fcRatingActions" class="grid-4 hidden">
+        <button id="fcRateAgain" type="button" class="btn rate-btn rate-again">
+          <span class="rate-label">Again</span>
+          <span class="rate-interval tabular">10m</span>
+        </button>
+        <button id="fcRateHard" type="button" class="btn rate-btn rate-hard">
+          <span class="rate-label">Hard</span>
+          <span class="rate-interval tabular">1d</span>
+        </button>
+        <button id="fcRateGood" type="button" class="btn rate-btn rate-good">
+          <span class="rate-label">Good</span>
+          <span class="rate-interval tabular">3d</span>
+        </button>
+        <button id="fcRateEasy" type="button" class="btn rate-btn rate-easy">
+          <span class="rate-label">Easy</span>
+          <span class="rate-interval tabular">15d</span>
+        </button>
+      </div>
+
+      <button id="fcStudyAllBtn" type="button" class="btn hidden" style="align-self:center;">Study all cards</button>
     </section>
 
     <section id="tab-tones" class="col hidden" style="gap:10px;">
