@@ -265,8 +265,8 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     if (!entry) return;
 
     if (btn.dataset.action === 'speak') {
-      const res = audio.speak(entry.hanzi);
-      if (!res.ok) onBlockedAudio?.();
+      const played = audio.speak(entry.hanzi);
+      if (!played) onBlockedAudio?.();
     } else if (btn.dataset.action === 'enrich') {
       app.startAddFromDraft(enrichRawEntryToCardDraft(entry));
     }

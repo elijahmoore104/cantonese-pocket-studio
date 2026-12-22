@@ -1,5 +1,5 @@
 // Split app-shell cache and persistent stroke cache (survives shell version bumps).
-const APP_CACHE = 'canto-studio-shell-v2.4.0';
+const APP_CACHE = 'canto-studio-shell-v2.5.0';
 const STROKE_CACHE = 'canto-studio-strokes-v1';
 const STROKE_CDN_PREFIX = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@';
 const KEEP_CACHES = new Set([APP_CACHE, STROKE_CACHE]);
@@ -14,6 +14,7 @@ const ASSETS = [
   './styles/base.css',
   './styles/components.css',
   './src/app.js',
+  './src/version.js',
   './src/schema/tones.js',
   './src/schema/card.js',
   './src/schema/review.js',
@@ -64,8 +65,11 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event.data) return;
+  if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  } else if (event.data.type === 'GET_VERSION') {
+    event.ports?.[0]?.postMessage({ version: APP_CACHE });
   }
 });
 

@@ -257,6 +257,7 @@ pre {
 }
 .link-plain { background: transparent; border: none; padding: 0; font-size: 12px; color: var(--muted); text-align: left; }
 .link-plain:hover { color: var(--fg); }
+.card-footer-row { align-items: center; gap: 8px; }
 .action-push-end { margin-left: auto; }
 
 .modal-backdrop {

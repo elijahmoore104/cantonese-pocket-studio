@@ -52,11 +52,22 @@ const stale = listed.filter(
 );
 const dupes = listed.filter((asset, i) => listed.indexOf(asset) !== i);
 
-if (missing.length || stale.length || dupes.length) {
+const cacheMatch = swText.match(/const\s+APP_CACHE\s*=\s*['"]([^'"]+)['"]/);
+const versionText = fs.readFileSync(path.join(ROOT, 'src/version.js'), 'utf8');
+const versionMatch = versionText.match(/export\s+const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+const expectedCache = versionMatch ? `canto-studio-shell-v${versionMatch[1]}` : null;
+const versionMismatch = !cacheMatch || !expectedCache || cacheMatch[1] !== expectedCache;
+
+if (missing.length || stale.length || dupes.length || versionMismatch) {
   if (missing.length) console.error('Missing from sw.js ASSETS:\n  ' + missing.join('\n  '));
   if (stale.length) console.error('Stale paths in sw.js ASSETS:\n  ' + stale.join('\n  '));
   if (dupes.length) console.error('Duplicate entries in sw.js ASSETS:\n  ' + dupes.join('\n  '));
+  if (versionMismatch) {
+    console.error(
+      `APP_CACHE mismatch: sw.js has "${cacheMatch?.[1] ?? 'missing'}", expected "${expectedCache ?? 'missing'}" from src/version.js.`,
+    );
+  }
   process.exit(1);
 }
 
-console.log(`PASS: sw.js precache manifest verified (${listed.length} assets).`);
+console.log(`PASS: sw.js precache manifest verified (${listed.length} assets, ${cacheMatch[1]}).`);
