@@ -1,26 +1,775 @@
-[
-  { "id": "p1", "category": "Affectionate", "hanzi": "你好幸福呀！", "jyutping": "nei5 hou2 hang6 fuk1 aa3!", "phonetic": "lay ho hahng fook ah", "meaning": "You are so blessed / loved!", "literal": "you very fortunate/happy (particle)", "notes": "Lazy sound: 你 nei5 is usually pronounced lei5 (\"lay\") in HK speech." },
-  { "id": "p2", "category": "Affectionate", "hanzi": "靚女", "jyutping": "leng3 neoi2", "phonetic": "leng nui", "meaning": "Pretty girl / babe", "literal": "pretty woman", "notes": "Tone shift: 女 is canonically neoi5 (23), shifts to neoi2 (25) in compounds like 靚女." },
-  { "id": "p3", "category": "Affectionate", "hanzi": "唔洗客氣", "jyutping": "m4 sai2 haak3 hei3", "phonetic": "mm sai hahk hay", "meaning": "You're welcome / no need to be polite", "literal": "not need guest-air", "notes": "Standard spelling is 唔使, though 唔洗 is super common in texting." },
-  { "id": "p4", "category": "Affectionate", "hanzi": "我嘅榮幸", "jyutping": "ngo5 ge3 wing4 hang6", "phonetic": "oh geh wing hahng", "meaning": "My pleasure / my honour", "literal": "my honour", "notes": "Warm & slightly classy; drop initial ng- on 我 (o5) for natural HK flow." },
-  { "id": "p5", "category": "Affectionate", "hanzi": "冇問題", "jyutping": "mou5 man6 tai4", "phonetic": "moh mahn tai", "meaning": "No problem / no worries", "literal": "not-have problem", "notes": "Everyday go-to. 冇 (mou5, 23) is the spoken Cantonese \"don't have\"." },
-  { "id": "p6", "category": "Affectionate", "hanzi": "是但啦", "jyutping": "si6 daan6 laa1", "phonetic": "see dahn lah", "meaning": "Whatever / anything goes", "literal": "be casual (particle)", "notes": "Playful or easygoing depending on your voice. Great when picking dinner." },
-  { "id": "p7", "category": "Actions", "hanzi": "返工順利", "jyutping": "faan1 gung1 seon6 lei6", "phonetic": "fahn gung sun lay", "meaning": "Have a smooth day at work", "literal": "return-work smooth", "notes": "Sweet morning text before work." },
-  { "id": "p8", "category": "Actions", "hanzi": "返工加油呀！", "jyutping": "faan1 gung1 gaa1 jau2 aa3!", "phonetic": "fahn gung gah yau ah", "meaning": "Hang in there at work! / You got this!", "literal": "return-work add-oil!", "notes": "加油 is literal \"add oil\" — the ultimate Cantonese cheer." },
-  { "id": "p9", "category": "Actions", "hanzi": "我等緊呀…", "jyutping": "ngo5 dang2 gan2 aa3…", "phonetic": "oh dahng gun ah", "meaning": "I'm waitinggg…", "literal": "I wait -ing (particle)", "notes": "緊 gan2 marks ongoing action (like English -ing)." },
-  { "id": "p10", "category": "Actions", "hanzi": "我趕時間！", "jyutping": "ngo5 gon2 si4 gaan1!", "phonetic": "oh gohn see gahn", "meaning": "I'm in a rush!", "literal": "I rush time", "notes": "Also 我趕緊 (ngo5 gon2 gan2) = \"I'm rushing\". Note 間 can shift to gaan1 (55) in casual speech." },
-  { "id": "p11", "category": "Actions", "hanzi": "我覺得實好玩！", "jyutping": "ngo5 gok3 dak1 sat6 hou2 waan2!", "phonetic": "oh gok dak saht ho wahn", "meaning": "I think it'll definitely be fun!", "literal": "I feel definitely very play-able", "notes": "實 sat6 (22) = \"for sure / definitely\"." },
-  { "id": "p12", "category": "Actions", "hanzi": "喘氣 / 掙扎 / kick 住", "jyutping": "cyun2 hei3 / zang1 zaat3 / kick zyu6", "phonetic": "chun hay / zahng zaht / kick jyu", "meaning": "Panting / physically struggling / mentally stuck", "literal": "gasp air / struggle / kick -stuck", "notes": "Classic HK Konglish code-switching with kick 住 (住 zyu6 = \"stuck in state\")." },
-  { "id": "p13", "category": "Actions", "hanzi": "死喇！成十點？！", "jyutping": "sei2 laa3! seng4 sap6 dim2?!", "phonetic": "say lah! seng sahp deem?!", "meaning": "Oh crap! It's already 10 o'clock?!", "literal": "die! whole ten o'clock?!", "notes": "成 seng4 (21) adds \"a whole / already\" emphasis." },
-  { "id": "p14", "category": "Actions", "hanzi": "我瞓過龍呀！", "jyutping": "ngo5 fan3 gwo3 lung4 aa3!", "phonetic": "oh fahn gwoh lung ah", "meaning": "I overslept!", "literal": "I sleep past-dragon", "notes": "Fun idiom! Literally \"slept past the dragon\" (past the stop/time)." },
-  { "id": "p15", "category": "Gaming", "hanzi": "你咩都聽唔到呀…", "jyutping": "nei5 me1 dou1 teng1 m4 dou2 aa3…", "phonetic": "lay meh doh teng mm doh ah", "meaning": "You didn't hear anything…", "literal": "you what all hear-not-reach", "notes": "Teasing/secretive tone. Keep 咩 me1 high (55)." },
-  { "id": "p16", "category": "Gaming", "hanzi": "阻住個地球轉！", "jyutping": "zo2 zyu6 go3 dei6 kau4 zyun3!", "phonetic": "zoh jyu goh day kau jyun", "meaning": "Stop holding up the Earth! (You're too slow)", "literal": "block-ing the Earth spin", "notes": "Hilarious HK banter when someone is dawdling." },
-  { "id": "p17", "category": "Gaming", "hanzi": "捉到你啦！", "jyutping": "zuk1 dou2 nei5 laa1!", "phonetic": "zook doh lay lah", "meaning": "Gotcha! / Caught you!", "literal": "catch-reach you!", "notes": "Great playful callout." },
-  { "id": "p18", "category": "Gaming", "hanzi": "唔好走！", "jyutping": "m4 hou2 zau2!", "phonetic": "mm ho zau", "meaning": "Don't run away!", "literal": "not good run", "notes": "唔好 (m4 hou2) = \"don't\"." },
-  { "id": "p19", "category": "Gaming", "hanzi": "舉手！ / 唔好郁！", "jyutping": "geoi2 sau2! / m4 hou2 juk1!", "phonetic": "guy sau! / mm ho yook!", "meaning": "Hands up! / Don't move! (Ca$h 'n Guns)", "literal": "raise hand / don't move", "notes": "Fixed Jyutping: geoi2 (not geuy2). 唔好郁 is more colloquial HK than 唔好動 (m4 hou2 dung6)." },
-  { "id": "p20", "category": "Gaming", "hanzi": "你吹水！", "jyutping": "nei5 ceoi1 seoi2!", "phonetic": "lay chui sui", "meaning": "You're bluffing / bullshitting!", "literal": "you blow water", "notes": "Fixed Jyutping: ceoi1 seoi2 (not ceui1 seui2). Classic board-game callout." },
-  { "id": "p21", "category": "Gaming", "hanzi": "冇子彈！ / 分錢！", "jyutping": "mou5 zi2 daan6! / fan1 cin2!", "phonetic": "moh zee dahn! / fahn cheen!", "meaning": "No ammo! / Split the money! (Ca$h 'n Guns)", "literal": "no bullet / split money", "notes": "錢 is canonically cin4 (21), shifts to cin2 (25) in spoken 分錢." },
-  { "id": "p22", "category": "Food", "hanzi": "我要 / 我想要", "jyutping": "ngo5 jiu3 / ngo5 soeng2 jiu3", "phonetic": "oh yiu / oh seung yiu", "meaning": "I want / I would like", "literal": "I want / I think-want", "notes": "Add 唔該 (m4 goi1) at the end to sound polite to staff." },
-  { "id": "p23", "category": "Food", "hanzi": "一碗 / 一杯 / 一份 / 一碟 / 一籠", "jyutping": "jat1 wun2 / jat1 bui1 / jat1 fan6 / jat1 dip6 / jat1 lung4", "phonetic": "yaht woon / bui / fahn / deep / lung", "meaning": "Bowl / Cup / Portion / Plate / Dim sum basket", "literal": "measure words with 一 (one)", "notes": "Essential ordering classifiers. Tap Words.hk on a single character to see stroke order." },
-  { "id": "p24", "category": "Food", "hanzi": "滷肉飯", "jyutping": "lou5 juk6 faan6", "phonetic": "lo yook fahn", "meaning": "Taiwanese braised pork rice", "literal": "braised-meat rice", "notes": "Example: 我想要一碗滷肉飯，唔該。" }
-]
+{
+  "schemaVersion": 2,
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "cards": [
+    {
+      "id": "p1",
+      "hanzi": "你好幸福呀！",
+      "jyutping": "nei5 hou2 hang6 fuk1 aa3!",
+      "meaning": "You are so blessed / loved!",
+      "category": "Affectionate",
+      "visibility": "public",
+      "phonetic": "lay ho hahng fook ah",
+      "literal": "you very fortunate/happy (particle)",
+      "notes": "Lazy sound: 你 nei5 is usually pronounced lei5 (\"lay\") in HK speech.",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "particle",
+        "lazy-sound"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "你",
+          "好",
+          "幸",
+          "福",
+          "呀"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p2",
+      "hanzi": "靚女",
+      "jyutping": "leng3 neoi2",
+      "meaning": "Pretty girl / babe",
+      "category": "Affectionate",
+      "visibility": "public",
+      "phonetic": "leng nui",
+      "literal": "pretty woman",
+      "notes": "Tone shift: 女 is canonically neoi5 (23), shifts to neoi2 (25) in compounds like 靚女.",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "tone-shift"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "靚",
+          "女"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p3",
+      "hanzi": "唔洗客氣",
+      "jyutping": "m4 sai2 haak3 hei3",
+      "meaning": "You're welcome / no need to be polite",
+      "category": "Affectionate",
+      "visibility": "public",
+      "phonetic": "mm sai hahk hay",
+      "literal": "not need guest-air",
+      "notes": "Standard spelling is 唔使, though 唔洗 is super common in texting.",
+      "examples": [],
+      "tags": [
+        "polite",
+        "texting"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "唔",
+          "洗",
+          "客",
+          "氣"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p4",
+      "hanzi": "我嘅榮幸",
+      "jyutping": "ngo5 ge3 wing4 hang6",
+      "meaning": "My pleasure / my honour",
+      "category": "Affectionate",
+      "visibility": "public",
+      "phonetic": "oh geh wing hahng",
+      "literal": "my honour",
+      "notes": "Warm & slightly classy; drop initial ng- on 我 (o5) for natural HK flow.",
+      "examples": [],
+      "tags": [
+        "polite",
+        "lazy-sound"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "我",
+          "嘅",
+          "榮",
+          "幸"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p5",
+      "hanzi": "冇問題",
+      "jyutping": "mou5 man6 tai4",
+      "meaning": "No problem / no worries",
+      "category": "Affectionate",
+      "visibility": "public",
+      "phonetic": "moh mahn tai",
+      "literal": "not-have problem",
+      "notes": "Everyday go-to. 冇 (mou5, 23) is the spoken Cantonese \"don't have\".",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "everyday"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "冇",
+          "問",
+          "題"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p6",
+      "hanzi": "是但啦",
+      "jyutping": "si6 daan6 laa1",
+      "meaning": "Whatever / anything goes",
+      "category": "Affectionate",
+      "visibility": "public",
+      "phonetic": "see dahn lah",
+      "literal": "be casual (particle)",
+      "notes": "Playful or easygoing depending on your voice. Great when picking dinner.",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "particle"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "是",
+          "但",
+          "啦"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p7",
+      "hanzi": "返工順利",
+      "jyutping": "faan1 gung1 seon6 lei6",
+      "meaning": "Have a smooth day at work",
+      "category": "Actions",
+      "visibility": "public",
+      "phonetic": "fahn gung sun lay",
+      "literal": "return-work smooth",
+      "notes": "Sweet morning text before work.",
+      "examples": [],
+      "tags": [
+        "work",
+        "encouragement"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "返",
+          "工",
+          "順",
+          "利"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p8",
+      "hanzi": "返工加油呀！",
+      "jyutping": "faan1 gung1 gaa1 jau2 aa3!",
+      "meaning": "Hang in there at work! / You got this!",
+      "category": "Actions",
+      "visibility": "public",
+      "phonetic": "fahn gung gah yau ah",
+      "literal": "return-work add-oil!",
+      "notes": "加油 is literal \"add oil\" — the ultimate Cantonese cheer.",
+      "examples": [],
+      "tags": [
+        "work",
+        "encouragement",
+        "particle",
+        "idiom"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "返",
+          "工",
+          "加",
+          "油",
+          "呀"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p9",
+      "hanzi": "我等緊呀…",
+      "jyutping": "ngo5 dang2 gan2 aa3…",
+      "meaning": "I'm waitinggg…",
+      "category": "Actions",
+      "visibility": "public",
+      "phonetic": "oh dahng gun ah",
+      "literal": "I wait -ing (particle)",
+      "notes": "緊 gan2 marks ongoing action (like English -ing).",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "particle",
+        "aspect"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "我",
+          "等",
+          "緊",
+          "呀"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p10",
+      "hanzi": "我趕時間！",
+      "jyutping": "ngo5 gon2 si4 gaan1!",
+      "meaning": "I'm in a rush!",
+      "category": "Actions",
+      "visibility": "public",
+      "phonetic": "oh gohn see gahn",
+      "literal": "I rush time",
+      "notes": "Also 我趕緊 (ngo5 gon2 gan2) = \"I'm rushing\". Note 間 can shift to gaan1 (55) in casual speech.",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "tone-shift"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "我",
+          "趕",
+          "時",
+          "間"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p11",
+      "hanzi": "我覺得實好玩！",
+      "jyutping": "ngo5 gok3 dak1 sat6 hou2 waan2!",
+      "meaning": "I think it'll definitely be fun!",
+      "category": "Actions",
+      "visibility": "public",
+      "phonetic": "oh gok dak saht ho wahn",
+      "literal": "I feel definitely very play-able",
+      "notes": "實 sat6 (22) = \"for sure / definitely\".",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "emphasis"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "我",
+          "覺",
+          "得",
+          "實",
+          "好",
+          "玩"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p12",
+      "hanzi": "喘氣 / 掙扎 / kick 住",
+      "jyutping": "cyun2 hei3 / zang1 zaat3 / kick zyu6",
+      "meaning": "Panting / physically struggling / mentally stuck",
+      "category": "Actions",
+      "visibility": "public",
+      "phonetic": "chun hay / zahng zaht / kick jyu",
+      "literal": "gasp air / struggle / kick -stuck",
+      "notes": "Classic HK Konglish code-switching with kick 住 (住 zyu6 = \"stuck in state\").",
+      "examples": [],
+      "tags": [
+        "konglish",
+        "slang"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "喘",
+          "氣",
+          "掙",
+          "扎",
+          "住"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p13",
+      "hanzi": "死喇！成十點？！",
+      "jyutping": "sei2 laa3! seng4 sap6 dim2?!",
+      "meaning": "Oh crap! It's already 10 o'clock?!",
+      "category": "Actions",
+      "visibility": "public",
+      "phonetic": "say lah! seng sahp deem?!",
+      "literal": "die! whole ten o'clock?!",
+      "notes": "成 seng4 (21) adds \"a whole / already\" emphasis.",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "particle",
+        "emphasis"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "死",
+          "喇",
+          "成",
+          "十",
+          "點"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p14",
+      "hanzi": "我瞓過龍呀！",
+      "jyutping": "ngo5 fan3 gwo3 lung4 aa3!",
+      "meaning": "I overslept!",
+      "category": "Actions",
+      "visibility": "public",
+      "phonetic": "oh fahn gwoh lung ah",
+      "literal": "I sleep past-dragon",
+      "notes": "Fun idiom! Literally \"slept past the dragon\" (past the stop/time).",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "particle",
+        "idiom"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "我",
+          "瞓",
+          "過",
+          "龍",
+          "呀"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p15",
+      "hanzi": "你咩都聽唔到呀…",
+      "jyutping": "nei5 me1 dou1 teng1 m4 dou2 aa3…",
+      "meaning": "You didn't hear anything…",
+      "category": "Gaming",
+      "visibility": "public",
+      "phonetic": "lay meh doh teng mm doh ah",
+      "literal": "you what all hear-not-reach",
+      "notes": "Teasing/secretive tone. Keep 咩 me1 high (55).",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "particle",
+        "banter"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "你",
+          "咩",
+          "都",
+          "聽",
+          "唔",
+          "到",
+          "呀"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p16",
+      "hanzi": "阻住個地球轉！",
+      "jyutping": "zo2 zyu6 go3 dei6 kau4 zyun3!",
+      "meaning": "Stop holding up the Earth! (You're too slow)",
+      "category": "Gaming",
+      "visibility": "public",
+      "phonetic": "zoh jyu goh day kau jyun",
+      "literal": "block-ing the Earth spin",
+      "notes": "Hilarious HK banter when someone is dawdling.",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "idiom",
+        "banter"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "阻",
+          "住",
+          "個",
+          "地",
+          "球",
+          "轉"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p17",
+      "hanzi": "捉到你啦！",
+      "jyutping": "zuk1 dou2 nei5 laa1!",
+      "meaning": "Gotcha! / Caught you!",
+      "category": "Gaming",
+      "visibility": "public",
+      "phonetic": "zook doh lay lah",
+      "literal": "catch-reach you!",
+      "notes": "Great playful callout.",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "particle",
+        "banter"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "捉",
+          "到",
+          "你",
+          "啦"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p18",
+      "hanzi": "唔好走！",
+      "jyutping": "m4 hou2 zau2!",
+      "meaning": "Don't run away!",
+      "category": "Gaming",
+      "visibility": "public",
+      "phonetic": "mm ho zau",
+      "literal": "not good run",
+      "notes": "唔好 (m4 hou2) = \"don't\".",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "imperative"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "唔",
+          "好",
+          "走"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p19",
+      "hanzi": "舉手！ / 唔好郁！",
+      "jyutping": "geoi2 sau2! / m4 hou2 juk1!",
+      "meaning": "Hands up! / Don't move! (Ca$h 'n Guns)",
+      "category": "Gaming",
+      "visibility": "public",
+      "phonetic": "guy sau! / mm ho yook!",
+      "literal": "raise hand / don't move",
+      "notes": "Fixed Jyutping: geoi2 (not geuy2). 唔好郁 is more colloquial HK than 唔好動 (m4 hou2 dung6).",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "board-game"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "舉",
+          "手",
+          "唔",
+          "好",
+          "郁"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p20",
+      "hanzi": "你吹水！",
+      "jyutping": "nei5 ceoi1 seoi2!",
+      "meaning": "You're bluffing / bullshitting!",
+      "category": "Gaming",
+      "visibility": "public",
+      "phonetic": "lay chui sui",
+      "literal": "you blow water",
+      "notes": "Fixed Jyutping: ceoi1 seoi2 (not ceui1 seui2). Classic board-game callout.",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "board-game",
+        "slang"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "你",
+          "吹",
+          "水"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p21",
+      "hanzi": "冇子彈！ / 分錢！",
+      "jyutping": "mou5 zi2 daan6! / fan1 cin2!",
+      "meaning": "No ammo! / Split the money! (Ca$h 'n Guns)",
+      "category": "Gaming",
+      "visibility": "public",
+      "phonetic": "moh zee dahn! / fahn cheen!",
+      "literal": "no bullet / split money",
+      "notes": "錢 is canonically cin4 (21), shifts to cin2 (25) in spoken 分錢.",
+      "examples": [],
+      "tags": [
+        "colloquial",
+        "board-game",
+        "tone-shift"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "冇",
+          "子",
+          "彈",
+          "分",
+          "錢"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p22",
+      "hanzi": "我要 / 我想要",
+      "jyutping": "ngo5 jiu3 / ngo5 soeng2 jiu3",
+      "meaning": "I want / I would like",
+      "category": "Food",
+      "visibility": "public",
+      "phonetic": "oh yiu / oh seung yiu",
+      "literal": "I want / I think-want",
+      "notes": "Add 唔該 (m4 goi1) at the end to sound polite to staff.",
+      "examples": [],
+      "tags": [
+        "ordering",
+        "polite"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "我",
+          "要",
+          "想"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p23",
+      "hanzi": "一碗 / 一杯 / 一份 / 一碟 / 一籠",
+      "jyutping": "jat1 wun2 / jat1 bui1 / jat1 fan6 / jat1 dip6 / jat1 lung4",
+      "meaning": "Bowl / Cup / Portion / Plate / Dim sum basket",
+      "category": "Food",
+      "visibility": "public",
+      "phonetic": "yaht woon / bui / fahn / deep / lung",
+      "literal": "measure words with 一 (one)",
+      "notes": "Essential ordering classifiers. Tap Words.hk on a single character to see stroke order.",
+      "examples": [],
+      "tags": [
+        "ordering",
+        "classifier"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "一",
+          "碗",
+          "杯",
+          "份",
+          "碟",
+          "籠"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    },
+    {
+      "id": "p24",
+      "hanzi": "滷肉飯",
+      "jyutping": "lou5 juk6 faan6",
+      "meaning": "Taiwanese braised pork rice",
+      "category": "Food",
+      "visibility": "public",
+      "phonetic": "lo yook fahn",
+      "literal": "braised-meat rice",
+      "notes": "Example: 我想要一碗滷肉飯，唔該。",
+      "examples": [
+        {
+          "hanzi": "我想要一碗滷肉飯，唔該。",
+          "jyutping": "ngo5 soeng2 jiu3 jat1 wun2 lou5 juk6 faan6, m4 goi1.",
+          "meaning": "I'd like a bowl of braised pork rice, please."
+        }
+      ],
+      "tags": [
+        "ordering",
+        "dish"
+      ],
+      "audioRef": {
+        "mode": "tts-zh-hk",
+        "rate": 0.88
+      },
+      "strokes": {
+        "chars": [
+          "滷",
+          "肉",
+          "飯"
+        ]
+      },
+      "source": "starter",
+      "createdAt": "2026-12-22T00:00:00Z",
+      "updatedAt": "2026-12-22T00:00:00Z"
+    }
+  ]
+}
