@@ -163,5 +163,31 @@ test('idb wrapper degrades cleanly in Node and initIdbSchema defines expected st
     { indexName: 'by_jyutping', keyPath: 'jyutpingNorm', indexOpts: { unique: false } },
     { indexName: 'by_meaning_token', keyPath: 'meaningTokens', indexOpts: { unique: false, multiEntry: true } },
     { indexName: 'by_source', keyPath: 'source', indexOpts: { unique: false } },
+    { indexName: 'by_unit', keyPath: 'unit', indexOpts: { unique: false } },
+    { indexName: 'by_pos', keyPath: 'pos', indexOpts: { unique: false, multiEntry: true } },
+  ]);
+
+  // Simulate upgrading an existing v1 database that already has dict_entries and 4 indexes.
+  const existingIndexes = new Set(['by_hanzi', 'by_jyutping', 'by_meaning_token', 'by_source']);
+  const addedOnUpgrade = [];
+  const upgradeStore = {
+    indexNames: { contains: (name) => existingIndexes.has(name) },
+    createIndex(indexName, keyPath, indexOpts) {
+      existingIndexes.add(indexName);
+      addedOnUpgrade.push({ indexName, keyPath, indexOpts });
+    },
+  };
+  const v1Db = {
+    objectStoreNames: { contains: () => true },
+    createObjectStore() { throw new Error('Should not recreate existing store'); },
+  };
+  const upgradeTx = {
+    objectStore: (name) => (name === IDB_STORES.DICT_ENTRIES ? upgradeStore : null),
+  };
+
+  initIdbSchema(v1Db, upgradeTx);
+  assert.deepEqual(addedOnUpgrade, [
+    { indexName: 'by_unit', keyPath: 'unit', indexOpts: { unique: false } },
+    { indexName: 'by_pos', keyPath: 'pos', indexOpts: { unique: false, multiEntry: true } },
   ]);
 });

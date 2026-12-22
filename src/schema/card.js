@@ -4,8 +4,15 @@
  * never inside Card JSON.
  */
 
+import {
+  CARD_POS_TAGS,
+  CARD_UNITS,
+  normalisePosList,
+  normaliseUnit,
+} from './taxonomy.js';
 import { extractHanziChars } from './tones.js';
 
+export { CARD_POS_TAGS, CARD_UNITS };
 export const SCHEMA_VERSION = 2;
 export const CARD_VISIBILITIES = Object.freeze(['public', 'private']);
 export const CARD_SOURCES = Object.freeze(['starter', 'user', 'gemini', 'dictionary']);
@@ -117,6 +124,8 @@ export function createCard(input = {}, options = {}) {
     jyutping: cleanString(input.jyutping),
     meaning: cleanString(input.meaning),
     category,
+    unit: normaliseUnit(input.unit, hanzi),
+    pos: normalisePosList(input.pos),
     visibility,
     phonetic: cleanString(input.phonetic),
     literal: cleanString(input.literal),

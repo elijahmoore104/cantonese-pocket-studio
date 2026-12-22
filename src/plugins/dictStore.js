@@ -2,6 +2,11 @@
 
 import { createCard } from '../schema/card.js';
 import {
+  extractNonPosLabels,
+  normalisePosList,
+  normaliseUnit,
+} from '../schema/taxonomy.js';
+import {
   clearStore,
   getRecord,
   isIndexedDbAvailable,
@@ -36,6 +41,11 @@ export function normaliseRawDictEntry(raw = {}, sourceId = 'custom') {
   const jyutping = String(raw.jyutping ?? '').trim();
   const jyutpingNorm = normaliseJyutpingKey(jyutping);
   const meaning = String(raw.meaning ?? '').trim();
+  const register = String(raw.register ?? '').trim();
+  const pos = normalisePosList(
+    Array.isArray(raw.pos) && raw.pos.length ? raw.pos : [raw.pos || '', register],
+  );
+  const unit = normaliseUnit(raw.unit || register, hanzi);
   const id = String(raw.id ?? '').trim() || `${sourceId}:${hanzi}:${jyutpingNorm}`;
   return {
     id,
@@ -47,7 +57,9 @@ export function normaliseRawDictEntry(raw = {}, sourceId = 'custom') {
     meaningTokens: tokeniseMeaning(meaning),
     literal: String(raw.literal ?? '').trim(),
     notes: String(raw.notes ?? '').trim(),
-    register: String(raw.register ?? '').trim(),
+    register,
+    unit,
+    pos,
   };
 }
 
@@ -55,6 +67,11 @@ export function enrichRawEntryToCardDraft(
   entry = {},
   { category = 'Custom', visibility = 'public', now } = {},
 ) {
+  const pos = normalisePosList(
+    Array.isArray(entry.pos) && entry.pos.length ? entry.pos : [entry.pos || '', entry.register || ''],
+  );
+  const unit = normaliseUnit(entry.unit || entry.register, entry.hanzi);
+  const tags = extractNonPosLabels(entry.register);
   return createCard(
     {
       hanzi: entry.hanzi,
@@ -62,7 +79,9 @@ export function enrichRawEntryToCardDraft(
       meaning: entry.meaning,
       literal: entry.literal,
       notes: entry.notes,
-      tags: entry.register ? [entry.register] : [],
+      unit,
+      pos,
+      tags,
       category,
       visibility,
       source: 'dictionary',
@@ -159,34 +178,51 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
       return { adapterId, entryCount: normalised.length, importedAt };
     },
 
-    async lookup(query, { limit = 25 } = {}) {
+    async lookup(query, { limit = 25, unit = '', pos = '' } = {}) {
       const q = String(query ?? '').trim();
-      if (!q) return [];
+      const unitFilter = unit && unit !== 'all' ? String(unit).trim() : '';
+      const posFilter = pos && pos !== 'all' ? String(pos).trim() : '';
+      if (!q && !unitFilter && !posFilter) return [];
       const max = Math.max(1, Number(limit) || 25);
+      const hasFilter = Boolean(unitFilter || posFilter);
+      const fetchLimit = hasFilter ? Math.max(max * 6, 150) : max;
+
+      const matchesFilter = (row) => {
+        if (!row) return false;
+        if (unitFilter && row.unit !== unitFilter) return false;
+        if (posFilter && (!Array.isArray(row.pos) || !row.pos.includes(posFilter))) return false;
+        return true;
+      };
 
       return withDb(async (db) => {
         let rows = [];
-        if (HANZI_RE.test(q) || JYUTPING_TOKEN_RE.test(q)) {
+        if (!q) {
+          if (posFilter) {
+            rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_pos', posFilter, fetchLimit);
+          } else {
+            rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_unit', unitFilter, fetchLimit);
+          }
+        } else if (HANZI_RE.test(q) || JYUTPING_TOKEN_RE.test(q)) {
           const isHanzi = HANZI_RE.test(q);
           const indexName = isHanzi ? 'by_hanzi' : 'by_jyutping';
           const key = isHanzi ? q : normaliseJyutpingKey(q);
-          rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, indexName, key, max);
-          if (rows.length < max && typeof globalThis.IDBKeyRange?.bound === 'function') {
+          rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, indexName, key, fetchLimit);
+          if (rows.length < fetchLimit && typeof globalThis.IDBKeyRange?.bound === 'function') {
             const prefixRows = await queryByIndex(
               db,
               IDB_STORES.DICT_ENTRIES,
               indexName,
               globalThis.IDBKeyRange.bound(key, `${key}\uffff`),
-              max,
+              fetchLimit,
             );
             rows.push(...prefixRows);
           }
         } else {
           const tokens = tokeniseMeaning(q);
           if (tokens.length === 1) {
-            rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_meaning_token', tokens[0], max);
+            rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_meaning_token', tokens[0], fetchLimit);
           } else if (tokens.length > 1) {
-            const perTokenLimit = Math.max(max * 4, 100);
+            const perTokenLimit = Math.max(fetchLimit * 2, 100);
             const scores = new Map();
             for (const tok of tokens) {
               const hits = await queryByIndex(
@@ -200,6 +236,7 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
               for (const hit of hits) {
                 if (!hit || seenInToken.has(hit.id)) continue;
                 seenInToken.add(hit.id);
+                if (!matchesFilter(hit)) continue;
                 const prev = scores.get(hit.id);
                 if (prev) prev.score += 1;
                 else scores.set(hit.id, { row: hit, score: 1 });
@@ -215,7 +252,7 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
         const seen = new Set();
         const unique = [];
         for (const row of rows) {
-          if (!row || seen.has(row.id)) continue;
+          if (!row || seen.has(row.id) || !matchesFilter(row)) continue;
           seen.add(row.id);
           unique.push(row);
           if (unique.length >= max) break;

@@ -60,6 +60,10 @@ function makeMockDb() {
                     if (indexName === 'by_meaning_token') {
                       return Array.isArray(row.meaningTokens) && row.meaningTokens.includes(query);
                     }
+                    if (indexName === 'by_unit') return row.unit === query;
+                    if (indexName === 'by_pos') {
+                      return Array.isArray(row.pos) && row.pos.includes(query);
+                    }
                     return false;
                   });
                   let idx = 0;
@@ -179,11 +183,15 @@ test('parseCsvRows and createWordsHkAdapter handle JSON, RFC-4180 CSV, variants,
   assert.equal(csvParsed[1].notes, '港式"絲襪"奶茶');
 
   const contentFallback = adapter.parseText(
-    'headword,content\n"落單:lok6 daan1","eng: place an order\nyue: 同侍應講要咩嘢食"',
+    'headword,content\n"落單:lok6 daan1","(pos:動詞)(label:口語)\neng: place an order\nyue: 同侍應講要咩嘢食"\n"個:go3","(pos:量詞)\neng: general classifier"\n"唔洗客氣:m4 sai2 haak3 hei3","(pos:短語)\neng: you are welcome"',
   );
-  assert.equal(contentFallback.length, 1);
+  assert.equal(contentFallback.length, 3);
   assert.equal(contentFallback[0].meaning, 'place an order');
   assert.equal(contentFallback[0].notes, '同侍應講要咩嘢食');
+  assert.deepEqual(contentFallback[0].pos, ['verb']);
+  assert.equal(contentFallback[0].register, '口語');
+  assert.deepEqual(contentFallback[1].pos, ['classifier']);
+  assert.equal(contentFallback[2].unit, 'phrase');
 
   const headerless = adapter.parseText('食飯,sik6 faan6,"eat a meal, dine"');
   assert.equal(headerless.length, 1);
@@ -248,19 +256,30 @@ test('createDictionaryManager replaces cleanly, guards empty imports, and ranks 
 
   const replaced = await manager.importFromText(
     'words-hk',
-    '[{"hanzi":"好味","jyutping":"hou2 mei6","meaning":"delicious","register":"adj"}]',
+    JSON.stringify([
+      { hanzi: '好味', jyutping: 'hou2 mei6', meaning: 'delicious', register: 'adj' },
+      { hanzi: '飲茶', jyutping: 'jam2 caa4', meaning: 'dim sum tea', pos: ['verb'], unit: 'word' },
+      { hanzi: '唔洗客氣', jyutping: 'm4 sai2 haak3 hei3', meaning: 'you are welcome', pos: ['verb'], unit: 'phrase' },
+    ]),
     { filename: 'whk.json', replaceExisting: true, now: NOW },
   );
-  assert.equal(replaced.entryCount, 1);
-  assert.equal((await manager.getMeta()).entryCount, 1);
+  assert.equal(replaced.entryCount, 3);
+  assert.equal((await manager.getMeta()).entryCount, 3);
   assert.deepEqual(await manager.lookup('凍檸茶'), []);
 
+  // Empty-query browse by POS and unit via IndexedDB indexes.
+  assert.deepEqual((await manager.lookup('', { pos: 'adjective' })).map((e) => e.hanzi), ['好味']);
+  assert.deepEqual((await manager.lookup('', { unit: 'phrase' })).map((e) => e.hanzi), ['唔洗客氣']);
+  assert.deepEqual((await manager.lookup('', { pos: 'verb', unit: 'word' })).map((e) => e.hanzi), ['飲茶']);
+
   const enriched = enrichRawEntryToCardDraft(
-    { hanzi: '好味', jyutping: 'hou2 mei6', meaning: 'delicious', register: 'adj' },
+    { hanzi: '好味', jyutping: 'hou2 mei6', meaning: 'delicious', register: 'colloquial, adj' },
     { now: NOW },
   );
   assert.equal(enriched.source, 'dictionary');
-  assert.deepEqual(enriched.tags, ['adj']);
+  assert.equal(enriched.unit, 'word');
+  assert.deepEqual(enriched.pos, ['adjective']);
+  assert.deepEqual(enriched.tags, ['colloquial']);
 });
 
 test('createAppState.startAddFromDraft preserves dictionary source and clears draftCard on save', () => {
