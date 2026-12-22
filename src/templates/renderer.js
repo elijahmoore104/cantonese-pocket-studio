@@ -55,9 +55,10 @@ export function renderBrowseCard(card, ctx = {}, doc = document, templates = CAR
   headingRow.append(renderDomSlot(compact.header, card, ctx, doc));
   toggleBtn.append(headingRow);
 
-  // Split contourPills below the row so pills span full card width cleanly on phones.
-  const inlineBody = compact.body.filter((s) => s.as !== 'contourPills');
-  const fullWidthBody = compact.body.filter((s) => s.as === 'contourPills');
+  // Split pill rows below the header so they span full card width cleanly on phones.
+  const fullWidthTypes = new Set(['contourPills', 'taxonomyPills']);
+  const inlineBody = compact.body.filter((s) => !fullWidthTypes.has(s.as));
+  const fullWidthBody = compact.body.filter((s) => fullWidthTypes.has(s.as));
   toggleBtn.append(renderDomSlot(inlineBody, card, ctx, doc));
   topRow.append(toggleBtn);
 

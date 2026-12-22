@@ -3,6 +3,7 @@
 import { createCcCantoAdapter, createWordsHkAdapter } from './dictAdapters.js';
 import { createDictionaryManager } from './dictStore.js';
 import { createGeminiLineImporter } from './geminiImporter.js';
+import { createCantoneseSegmenter } from './segmenter.js';
 import { createFsrsLiteScheduler } from './srsFsrs.js';
 import { createHanziStrokeProvider } from './strokeProvider.js';
 
@@ -21,6 +22,7 @@ export function createPluginRegistry(overrides = {}) {
     strokes: overrides.strokes || createHanziStrokeProvider(),
     srs: overrides.srs || createFsrsLiteScheduler(),
     geminiImporter: overrides.geminiImporter || createGeminiLineImporter(),
+    segmenter: overrides.segmenter || createCantoneseSegmenter(),
     dictionary:
       overrides.dictionary ||
       createDictionaryManager({ adapters: [createCcCantoAdapter(), createWordsHkAdapter()] }),

@@ -30,12 +30,15 @@
 - [x] **UX — Strokes discoverability (`src/templates/renderer.js`):** Updated collapsed card hint (`"Tap for strokes, notes & links ▾"`) and added a compact `Strokes` button directly on collapsed `Phrases` cards.
 - [x] **PWA — Build version indicator & smoother SW updates (`src/app.js`, `sw.js`, `src/version.js`):** Displays the active app-shell version in `Prompt & Sync` with a manual check button and triggers debounced `registration.update()` on resume.
 
-## Backlog — Phase 3 Features (To Plan)
+## Phase 3 Features
 
-- [ ] **Dictionary & Card Taxonomy Tags (Unit & Part of Speech):**
-  - **Unit / granularity tag:** Tag entries as `word` or `sentence` (multi-word phrase / collection of words) so `Words.hk` / `CantoDict` lookups and dictionary tagging handle specific sentences cleanly instead of missing them (e.g. optionally breaking `sentence` cards into component words).
-  - **Part of Speech (POS) tags:** Capture word type across dictionary entries and cards — core types `noun`, `verb`, `adjective` (extensible to Cantonese essentials like `particle`, `classifier`, `adverb`).
-- [ ] **Spoken Cantonese Frequency Distribution & High-Frequency-First Learning:**
+- [x] **Dictionary & Card Taxonomy Tags (Unit & Part of Speech) — PR 3.1 & PR 3.2:**
+  - **Unit / granularity tag:** `word | phrase | sentence` on `CardV2` (staying `schemaVersion: 2`), Words.hk parsing, starter deck annotations, and `segmenter.js` component-word chips (with offline dictionary hand-off or `Words.hk ↗` fallback; raw whole-sentence links hidden on `sentence` cards).
+  - **Part of Speech (POS) tags:** Multi-tag `noun`, `verb`, `adjective`, `adverb`, `particle`, `classifier`, `pronoun`, `interjection` mapped from Words.hk labels, filterable in `Phrases` and `Dictionary`, and exported in AnkiDroid TSV tags.
+- [ ] **References, Credits & Learning Resources Index (Priority Next — PR 3.3):**
+  - Explicit transparency note stating Cantonese Pocket Studio was built using AI assistance and runs on existing open standards, packages, datasets, and browser APIs.
+  - Centralised, linked index (both `context/references.md` registered in `README.md` and an in-app **About, Credits & Learning Links** section in the PWA) covering every package, dataset, algorithm, tool, and learning resource used — with upstream URLs and licences (`hanzi-writer-data` / Make Me a Hanzi, FSRS, LSHK Jyutping & Chao pitch contours, Words.hk, CC-Canto / CC-CEDICT, CantoDict, AnkiDroid, Gemini, `gitleaks`, Web Speech API / IndexedDB / PWA, plus upcoming HKCanCor / Rime Cantonese / Cifu Spoken corpora) and curated Cantonese training links.
+- [ ] **Spoken Cantonese Frequency Distribution & High-Frequency-First Learning (PR 3.4 & PR 3.5):**
   - Evaluate free, open spoken Hong Kong Cantonese frequency sources (e.g. **HKCanCor / PyCantonese** and HK Cantonese subtitle corpora — avoiding Standard Written Chinese/Mandarin lists that under-rank colloquial staples like 係/冇/嘅/嘢).
   - Group words into frequency distribution tiers/bands (e.g. Top 500 / 1,000 / 3,000 / Rare) loaded cleanly within our client-side IndexedDB or compact-asset boundary.
   - Group, filter, and prioritise `Dictionary`, `Phrases`, and `Flashcards` new-card queues by frequency tier so the most common everyday words are learned first.

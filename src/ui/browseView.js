@@ -1,24 +1,52 @@
-// Browse tab view rendering category chips, visibility toggle, and template-driven cards.
+// Browse tab view rendering category chips, taxonomy filters, visibility toggle, and template-driven cards.
 
 import { DEFAULT_CATEGORIES } from '../schema/card.js';
+import {
+  CARD_POS_TAGS,
+  CARD_UNITS,
+  POS_LABELS,
+  UNIT_LABELS,
+} from '../schema/taxonomy.js';
 import { renderBrowseCard } from '../templates/renderer.js';
 import { copyText } from './syncView.js';
 import { renderVisibilityButton } from './visibilityToggle.js';
 
 const CHIP_CATEGORIES = ['All', ...DEFAULT_CATEGORIES];
 
+function populateSelect(select, values, labels, allLabel) {
+  if (!select) return;
+  select.replaceChildren();
+  const allOpt = document.createElement('option');
+  allOpt.value = 'all';
+  allOpt.textContent = allLabel;
+  select.append(allOpt);
+  for (const val of values) {
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = labels[val] || val;
+    select.append(opt);
+  }
+}
+
 export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const searchInput = document.getElementById('searchInput');
   const togglePasteBtn = document.getElementById('togglePasteBtn');
   const toggleAddBtn = document.getElementById('toggleAddBtn');
   const chipsWrap = document.getElementById('categoryChips');
+  const unitSelect = document.getElementById('unitFilterSelect');
+  const posSelect = document.getElementById('posFilterSelect');
   const phraseCountEl = document.getElementById('phraseCount');
   const masteredCountEl = document.getElementById('masteredCount');
   const privacyBtn = document.getElementById('browsePrivacyToggle');
   const noticeEl = document.getElementById('browseStatus');
   const listEl = document.getElementById('phraseList');
 
+  populateSelect(unitSelect, CARD_UNITS, UNIT_LABELS, 'All units');
+  populateSelect(posSelect, CARD_POS_TAGS, POS_LABELS, 'All POS');
+
   searchInput.addEventListener('input', () => app.setSearch(searchInput.value));
+  unitSelect?.addEventListener('change', () => app.setUnitFilter(unitSelect.value));
+  posSelect?.addEventListener('change', () => app.setPosFilter(posSelect.value));
   togglePasteBtn?.addEventListener('click', () => app.togglePaste());
   toggleAddBtn.addEventListener('click', () => {
     if (app.getState().formOpen && !app.getState().editingId) app.closeForm();
@@ -33,6 +61,15 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
 
   // Single delegated handler covers all card actions without per-card listeners.
   listEl.addEventListener('click', (e) => {
+    const wordLink = e.target.closest('a[data-action="lookupWord"][data-term]');
+    if (wordLink) {
+      if (app.getState().dictReady) {
+        e.preventDefault();
+        app.openDictLookup(wordLink.dataset.term);
+      }
+      return;
+    }
+
     const target = e.target.closest('[data-action][data-card-id]');
     if (!target) return;
     const { action, cardId } = target.dataset;
@@ -65,6 +102,14 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
     const q = state.searchQuery.trim().toLowerCase();
     return visibleCards.filter((card) => {
       if (state.activeCategory !== 'All' && card.category !== state.activeCategory) return false;
+      if (state.activeUnit && state.activeUnit !== 'all' && card.unit !== state.activeUnit) return false;
+      if (
+        state.activePos &&
+        state.activePos !== 'all' &&
+        (!Array.isArray(card.pos) || !card.pos.includes(state.activePos))
+      ) {
+        return false;
+      }
       if (!q) return true;
       const fields = [
         card.hanzi,
@@ -73,6 +118,8 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
         card.literal,
         card.phonetic,
         card.notes,
+        card.unit,
+        ...(Array.isArray(card.pos) ? card.pos : []),
         ...(Array.isArray(card.tags) ? card.tags : []),
       ];
       return fields.some((v) => String(v || '').toLowerCase().includes(q));
@@ -83,6 +130,9 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
     render(state) {
       const visible = app.getVisibleCards();
       const filtered = filterCards(visible, state);
+
+      if (unitSelect && unitSelect.value !== state.activeUnit) unitSelect.value = state.activeUnit;
+      if (posSelect && posSelect.value !== state.activePos) posSelect.value = state.activePos;
 
       chipsWrap.replaceChildren();
       for (const cat of CHIP_CATEGORIES) {
@@ -122,7 +172,7 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
         empty.className = 'card text-xs muted';
         empty.style.textAlign = 'center';
         empty.style.padding = '24px';
-        empty.textContent = 'No matching phrases. Try clearing your search or tapping + Add.';
+        empty.textContent = 'No matching phrases. Try clearing your filters or tapping + Add.';
         listEl.append(empty);
         return;
       }
@@ -134,6 +184,7 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
             isExpanded: state.expandedId === card.id,
             isMastered: app.isMastered(card.id),
             hkAudioReady: state.hkAudioReady,
+            dictReady: state.dictReady,
             plugins: state.plugins,
           }),
         );

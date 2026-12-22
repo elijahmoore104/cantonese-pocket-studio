@@ -8,13 +8,13 @@ Native browser ES modules (`<script type="module" src="./src/app.js">`) and spli
 
 ## Module Boundaries
 
-- **`src/schema/`** — canonical `CardV2` (`SCHEMA_VERSION = 2`), decoupled `ReviewRecord` / `SrsSnapshot`, tone contour extraction (`55/25/33/21/23/22`), LSHK Jyutping linter, and fail-closed `isPublicCard()` validators.
-- **`src/templates/`** — declarative `CARD_TEMPLATES` (`registry.js`), XSS-safe DOM & pure export field renderers (`fields.js`), and slot interpreter (`renderer.js`). Adding, hiding, or reordering fields edits config only.
-- **`src/storage/`** — versioned `localStorage` (`canto_pocket_studio_cards_v2`, `_srs_v2`, `_prefs_v2`), lossless `v1 → v2` migrator (`canto_pocket_studio_v1_backup`), non-destructive starter sync, and `canto_studio_db` IndexedDB wrapper (`dict_entries`, `dict_meta`, `strokes`, `audio_blobs`).
+- **`src/schema/`** — canonical `CardV2` (`SCHEMA_VERSION = 2` with additive `unit` and `pos`), `taxonomy.js` (English/Words.hk Chinese POS & unit normalisation), decoupled `ReviewRecord` / `SrsSnapshot`, tone contour extraction (`55/25/33/21/23/22`), LSHK Jyutping linter, and fail-closed `isPublicCard()` validators.
+- **`src/templates/`** — declarative `CARD_TEMPLATES` (`registry.js`), XSS-safe DOM & pure export field renderers (`fields.js` including `taxonomyPills` and `componentWords`), and slot interpreter (`renderer.js` with collapsed `Strokes` shortcut). Adding, hiding, or reordering fields edits config only.
+- **`src/storage/`** — versioned `localStorage` (`canto_pocket_studio_cards_v2`, `_srs_v2`, `_prefs_v2`), lossless `v1 → v2` migrator (`canto_pocket_studio_v1_backup`), non-destructive starter sync, and `canto_studio_db` IndexedDB v2 wrapper (`dict_entries` with `by_unit` / `by_pos` indexes, `dict_meta`, `strokes`, `audio_blobs`).
 - **`src/audio/ttsHk.js`** — strict `zh-HK` / `yue` voice lock; explicitly rejects Mandarin (`zh-CN`, `cmn`, `zh-TW`, `zh-SG`) voices.
-- **`src/exporters/`** — fail-closed AnkiDroid `.tsv`, Gemini tutor prompt + compact list, and JSON backup exporters.
-- **`src/plugins/`** — `contracts.js` registry (wires live `strokeProvider.js` + `strokeMatcher.js`, `srsFsrs.js` FSRS-lite scheduler, and default `dictAdapters.js` parsers), `srsLegacy.js` (retained legacy mastery fallback), `geminiImporter.js` (1-line parser tied to `CARD_TEMPLATES.geminiLine`), and `dictStore.js` (IndexedDB raw dictionary loader boundary & `CardV2` enricher).
-- **`src/ui/`** — lightweight pub/sub state store and focused tab/form/modal views (`dictView.js` offline dictionary loader & enrichment, `geminiPastePanel.js` quick-paste importer, `strokeModal.js` SVG animator & trace pad) using delegated card actions.
+- **`src/exporters/`** — fail-closed AnkiDroid `.tsv` (includes `category`, `unit`, `pos`, `tags`), Gemini tutor prompt + compact list, and JSON backup exporters.
+- **`src/plugins/`** — `contracts.js` registry (wires live `strokeProvider.js` + `strokeMatcher.js`, `srsFsrs.js` FSRS-lite scheduler, `segmenter.js` longest-match HK Cantonese segmenter, and default `dictAdapters.js` parsers), `srsLegacy.js` (retained legacy mastery fallback), `geminiImporter.js` (1-line parser tied to `CARD_TEMPLATES.geminiLine`), and `dictStore.js` (IndexedDB raw dictionary loader boundary, taxonomy filtering, & `CardV2` enricher).
+- **`src/ui/`** — lightweight pub/sub state store and focused tab/form/modal views (`dictView.js` offline dictionary loader, taxonomy filtering & enrichment, `geminiPastePanel.js` quick-paste importer, `strokeModal.js` SVG animator & trace pad) using delegated card actions.
 
 ## Privacy & Visibility Boundary
 
@@ -26,9 +26,9 @@ Native browser ES modules (`<script type="module" src="./src/app.js">`) and spli
 
 ## Offline Caching (`sw.js`)
 
-- `APP_CACHE` (`canto-studio-shell-v2.4.0`) precaches the shell, CSS, starter vocab, and every JS module (`updateViaCache: 'none'` on registration).
+- `APP_CACHE` (`canto-studio-shell-v2.7.0`, synced with `src/version.js`) precaches the shell, CSS, starter vocab, and every JS module (`updateViaCache: 'none'` on registration, plus debounced `registration.update()` on resume).
 - `STROKE_CACHE` (`canto-studio-strokes-v1`) caches on-demand `hanzi-writer-data@2.0.1` JSON offline (mirrored in IndexedDB `strokes`) and survives app-shell version bumps.
-- `node scripts/verify-sw-assets.mjs` runs in `.githooks/pre-commit` and CI to catch missing, duplicate, or stale precache entries.
+- `node scripts/verify-sw-assets.mjs` runs in `.githooks/pre-commit` and CI to catch missing, duplicate, stale precache entries, or `APP_CACHE` / `src/version.js` drift.
 - Updates use a controlled `"Update ready"` banner triggering `SKIP_WAITING` so cached ES modules stay version-consistent.
 
-*Last updated: 22 Dec 2026*
+*Last updated: 23 Dec 2026*

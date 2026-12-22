@@ -51,6 +51,10 @@
       </div>
 
       <div id="categoryChips" class="scroll-x"></div>
+      <div class="filter-row">
+        <select id="unitFilterSelect" aria-label="Filter by unit"></select>
+        <select id="posFilterSelect" aria-label="Filter by part of speech"></select>
+      </div>
 
       <form id="addForm" class="card col hidden">
         <div class="row between">
@@ -70,12 +74,21 @@
             <option value="Food">Food &amp; Ordering</option>
             <option value="Custom" selected>Custom / New</option>
           </select>
+          <select id="fUnit" aria-label="Unit type">
+            <option value="word">Word</option>
+            <option value="phrase">Phrase</option>
+            <option value="sentence">Sentence</option>
+          </select>
           <select id="fVisibility" aria-label="Visibility">
             <option value="public" selected>Public (included in exports)</option>
             <option value="private">Private (hidden, device only)</option>
           </select>
-          <input id="fTags" class="input" placeholder="Tags (comma-separated, optional)" />
         </div>
+        <div class="col" style="gap:4px;">
+          <span class="text-xs muted">Part of speech (optional)</span>
+          <div id="fPosPills" class="pos-picker" role="group" aria-label="Part of speech"></div>
+        </div>
+        <input id="fTags" class="input" placeholder="Tags (comma-separated, optional)" />
         <p id="jyutpingLint" class="lint-warn hidden" role="status"></p>
         <input id="fNotes" class="input" placeholder="Notes / lazy sounds (optional)" />
         <div class="row between wrap">
@@ -233,6 +246,10 @@
           <p class="text-xs muted" style="margin-top:2px;">Search Traditional 漢字, Jyutping, or English keywords.</p>
         </div>
         <input id="dictSearchInput" class="input" type="search" placeholder="Search 漢字, Jyutping, or English…" />
+        <div class="filter-row">
+          <select id="dictUnitFilter" aria-label="Filter dictionary by unit"></select>
+          <select id="dictPosFilter" aria-label="Filter dictionary by part of speech"></select>
+        </div>
         <p id="dictResultSummary" class="text-xs muted"></p>
         <div id="dictResults" class="col" style="gap:8px;"></div>
       </div>
@@ -296,7 +313,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.6.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.7.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Check for updates</button>

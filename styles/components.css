@@ -390,3 +390,25 @@ pre {
   gap: 6px;
 }
 .dict-status-ok { color: var(--success); }
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.filter-row select {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.pos-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.pos-picker .chip {
+  padding: 5px 9px;
+}
+.pill-unit {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, var(--bg));
+}
