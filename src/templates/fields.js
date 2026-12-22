@@ -1,5 +1,7 @@
 // Atomic DOM renderers (textContent-safe) and pure text/HTML export field renderers.
 
+import { extractBreakdownTerms } from '../plugins/segmenter.js';
+import { POS_LABELS, UNIT_LABELS } from '../schema/taxonomy.js';
 import { TONE_MAP, extractContours } from '../schema/tones.js';
 import { escapeHtml, getPrimaryTerm } from './registry.js';
 
@@ -47,6 +49,47 @@ export const DOM_FIELD_RENDERERS = Object.freeze({
 
   contourPills: (value, _card, spec, _ctx, doc) =>
     buildContourPills(value, spec.limit, doc),
+
+  taxonomyPills: (_value, card, _spec, _ctx, doc) => {
+    const unit = card?.unit;
+    const posList = Array.isArray(card?.pos) ? card.pos : [];
+    if (!unit && !posList.length) return null;
+    const wrap = el(doc, 'div', 'row wrap');
+    wrap.style.gap = '4px';
+    if (unit && UNIT_LABELS[unit]) {
+      wrap.append(el(doc, 'span', 'tag-pill pill-unit', UNIT_LABELS[unit]));
+    }
+    for (const pos of posList) {
+      if (POS_LABELS[pos]) wrap.append(el(doc, 'span', 'tag-pill', POS_LABELS[pos]));
+    }
+    return wrap;
+  },
+
+  componentWords: (_value, card, _spec, ctx, doc) => {
+    const terms =
+      typeof ctx?.plugins?.segmenter?.getCardTerms === 'function'
+        ? ctx.plugins.segmenter.getCardTerms(card)
+        : extractBreakdownTerms(card);
+    if (!terms.length) return null;
+
+    const wrap = el(doc, 'div', 'col');
+    wrap.style.gap = '5px';
+    wrap.append(el(doc, 'div', 'muted', ctx?.dictReady ? 'Words (tap for offline lookup)' : 'Words (Words.hk lookup)'));
+
+    const row = el(doc, 'div', 'row wrap');
+    row.style.gap = '5px';
+    for (const term of terms) {
+      const link = el(doc, 'a', 'btn-sm btn-link', term);
+      link.href = `https://words.hk/zidin/${encodeURIComponent(term)}`;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.dataset.action = 'lookupWord';
+      link.dataset.term = term;
+      row.append(link);
+    }
+    wrap.append(row);
+    return wrap;
+  },
 
   speakButton: (_value, card, _spec, ctx, doc) => {
     const btn = el(doc, 'button', 'speak-btn', ctx?.hkAudioReady ? '🔊' : '🔇');

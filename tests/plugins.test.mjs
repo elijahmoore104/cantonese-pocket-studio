@@ -272,3 +272,50 @@ test('dictStore normalises, enriches, validates adapters, and round-trips throug
   assert.equal(await manager.getMeta(), undefined);
   assert.deepEqual(await manager.lookup('tea'), []);
 });
+
+test('segmenter splits spoken phrases/sentences, honours custom lexicon, and skips single words', async () => {
+  const { createCantoneseSegmenter, extractBreakdownTerms, segmentCantonese } =
+    await import('../src/plugins/segmenter.js');
+  const plugins = createPluginRegistry();
+  assert.equal(plugins.segmenter.id, 'cantonese-segmenter');
+
+  assert.deepEqual(segmentCantonese('你好幸福呀！'), ['你好', '幸福', '呀']);
+  assert.deepEqual(segmentCantonese('阻住個地球轉！'), ['阻住', '個', '地球', '轉']);
+  assert.deepEqual(
+    segmentCantonese('我好想飲港式奶茶', { lexicon: new Set(['港式奶茶']) }),
+    ['我', '好', '想', '飲', '港式奶茶'],
+  );
+
+  const seg = createCantoneseSegmenter();
+  assert.deepEqual(seg.getCardTerms({ unit: 'word', hanzi: '靚女' }), []);
+  assert.deepEqual(extractBreakdownTerms({ unit: 'phrase', hanzi: '唔洗客氣' }), ['唔洗', '客氣']);
+  assert.deepEqual(extractBreakdownTerms({ unit: 'sentence', hanzi: '唔該！' }), []);
+});
+
+test('createAppState manages unit/POS filters and pending dictionary lookup hand-off', async () => {
+  const { createLocalStore } = await import('../src/storage/localStore.js');
+  const { createAppState } = await import('../src/ui/state.js');
+  const mem = new Map();
+  const store = createLocalStore({
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => { mem.set(k, String(v)); },
+    removeItem: (k) => { mem.delete(k); },
+  });
+  const app = createAppState({ store, starterCards: [] });
+
+  assert.equal(app.getState().activeUnit, 'all');
+  assert.equal(app.getState().activePos, 'all');
+  assert.equal(app.getState().dictReady, false);
+
+  app.setUnitFilter('sentence');
+  app.setPosFilter('particle');
+  app.setDictReady(true);
+  assert.equal(app.getState().activeUnit, 'sentence');
+  assert.equal(app.getState().activePos, 'particle');
+  assert.equal(app.getState().dictReady, true);
+
+  app.openDictLookup('幸福');
+  assert.equal(app.getState().activeTab, 'dict');
+  assert.equal(app.consumePendingDictQuery(), '幸福');
+  assert.equal(app.consumePendingDictQuery(), null);
+});

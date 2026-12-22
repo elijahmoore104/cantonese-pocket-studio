@@ -1,5 +1,11 @@
 // Add/Edit phrase form controller with live non-blocking LSHK Jyutping linting.
 
+import {
+  CARD_POS_TAGS,
+  POS_LABELS,
+  inferCardUnit,
+  normalisePosList,
+} from '../schema/taxonomy.js';
 import { lintJyutping } from '../schema/tones.js';
 
 export function mountCardForm({ app }) {
@@ -13,6 +19,8 @@ export function mountCardForm({ app }) {
   const fLiteral = document.getElementById('fLiteral');
   const fPhonetic = document.getElementById('fPhonetic');
   const fCategory = document.getElementById('fCategory');
+  const fUnit = document.getElementById('fUnit');
+  const fPosPills = document.getElementById('fPosPills');
   const fVisibility = document.getElementById('fVisibility');
   const fTags = document.getElementById('fTags');
   const fNotes = document.getElementById('fNotes');
@@ -21,6 +29,37 @@ export function mountCardForm({ app }) {
   let lastEditingId = undefined;
   let lastDraftCard = null;
   let lastOpen = false;
+  let unitTouched = false;
+  const selectedPos = new Set();
+
+  if (fPosPills) {
+    for (const pos of CARD_POS_TAGS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.dataset.pos = pos;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = POS_LABELS[pos] || pos;
+      fPosPills.append(btn);
+    }
+    fPosPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-pos]');
+      if (!btn) return;
+      const pos = btn.dataset.pos;
+      if (selectedPos.has(pos)) selectedPos.delete(pos);
+      else selectedPos.add(pos);
+      syncPosButtons();
+    });
+  }
+
+  function syncPosButtons() {
+    if (!fPosPills) return;
+    for (const btn of fPosPills.querySelectorAll('button[data-pos]')) {
+      const active = selectedPos.has(btn.dataset.pos);
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
 
   function updateLint() {
     const val = fJyutping.value.trim();
@@ -40,6 +79,14 @@ export function mountCardForm({ app }) {
   }
 
   fJyutping.addEventListener('input', updateLint);
+  fUnit?.addEventListener('change', () => {
+    unitTouched = true;
+  });
+  fHanzi.addEventListener('input', () => {
+    if (fUnit && !unitTouched) {
+      fUnit.value = inferCardUnit(fHanzi.value);
+    }
+  });
   cancelBtn.addEventListener('click', () => app.closeForm());
 
   form.addEventListener('submit', (e) => {
@@ -51,12 +98,17 @@ export function mountCardForm({ app }) {
       literal: fLiteral.value.trim(),
       phonetic: fPhonetic.value.trim(),
       category: fCategory.value,
+      unit: fUnit ? fUnit.value : inferCardUnit(fHanzi.value),
+      pos: Array.from(selectedPos),
       visibility: fVisibility.value,
       tags: fTags.value,
       notes: fNotes.value.trim(),
     });
     form.reset();
     fVisibility.value = 'public';
+    selectedPos.clear();
+    syncPosButtons();
+    unitTouched = false;
     updateLint();
   });
 
@@ -73,6 +125,13 @@ export function mountCardForm({ app }) {
     fLiteral.value = card?.literal || '';
     fPhonetic.value = card?.phonetic || '';
     fCategory.value = card?.category || 'Custom';
+    if (fUnit) {
+      fUnit.value = card?.unit || inferCardUnit(card?.hanzi || '');
+    }
+    unitTouched = Boolean(isEdit || isDraft);
+    selectedPos.clear();
+    for (const pos of normalisePosList(card?.pos)) selectedPos.add(pos);
+    syncPosButtons();
     fVisibility.value = card?.visibility === 'private' ? 'private' : 'public';
     fTags.value = Array.isArray(card?.tags) ? card.tags.join(', ') : '';
     fNotes.value = card?.notes || '';

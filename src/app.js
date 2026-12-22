@@ -210,6 +210,7 @@ async function main() {
   app.subscribe(render);
   audio.init();
   render(app.getState());
+  dictView.initMeta?.();
   swController = registerServiceWorker({
     onVersionChange: (info) => syncView.setActiveVersion(info),
   });

@@ -17,6 +17,8 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     plugins,
     activeTab: 'browse',
     activeCategory: 'All',
+    activeUnit: 'all',
+    activePos: 'all',
     searchQuery: '',
     expandedId: null,
     formOpen: false,
@@ -25,6 +27,8 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     draftCard: null,
     // Ephemeral: always resets to hidden on cold launch and is never persisted.
     showPrivate: false,
+    dictReady: false,
+    pendingDictQuery: null,
     quizCategory: 'Due',
     quizIndex: 0,
     quizFlipped: false,
@@ -120,6 +124,37 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     setCategory(category) {
       state.activeCategory = category;
       emit();
+    },
+
+    setUnitFilter(unit) {
+      state.activeUnit = unit || 'all';
+      emit();
+    },
+
+    setPosFilter(pos) {
+      state.activePos = pos || 'all';
+      emit();
+    },
+
+    setDictReady(ready) {
+      const next = Boolean(ready);
+      if (state.dictReady === next) return;
+      state.dictReady = next;
+      emit();
+    },
+
+    openDictLookup(term) {
+      const q = String(term ?? '').trim();
+      if (!q) return;
+      state.pendingDictQuery = q;
+      state.activeTab = 'dict';
+      emit();
+    },
+
+    consumePendingDictQuery() {
+      const q = state.pendingDictQuery;
+      state.pendingDictQuery = null;
+      return q;
     },
 
     setSearch(query) {
@@ -273,6 +308,8 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
             }
           : {
               ...input,
+              unit: input.unit ?? state.draftCard?.unit,
+              pos: input.pos ?? state.draftCard?.pos,
               source: state.draftCard?.source || 'user',
               createdAt: now,
               updatedAt: now,

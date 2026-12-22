@@ -2,6 +2,15 @@
 
 import { detectDictionaryAdapterId } from '../plugins/dictAdapters.js';
 import { enrichRawEntryToCardDraft } from '../plugins/dictStore.js';
+import {
+  CARD_POS_TAGS,
+  CARD_UNITS,
+  POS_LABELS,
+  UNIT_LABELS,
+  extractNonPosLabels,
+  normalisePosList,
+  normaliseUnit,
+} from '../schema/taxonomy.js';
 import { DOM_FIELDS } from '../templates/fields.js';
 import { getPrimaryTerm } from '../templates/registry.js';
 
@@ -12,6 +21,19 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+function populateSelect(select, values, labels, allLabel) {
+  if (!select) return;
+  select.replaceChildren();
+  const allOpt = el('option', '', allLabel);
+  allOpt.value = 'all';
+  select.append(allOpt);
+  for (const val of values) {
+    const opt = el('option', '', labels[val] || val);
+    opt.value = val;
+    select.append(opt);
+  }
 }
 
 function formatDateAu(iso) {
@@ -28,6 +50,8 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
   const importStatus = document.getElementById('dictImportStatus');
   const clearBtn = document.getElementById('dictClearBtn');
   const searchInput = document.getElementById('dictSearchInput');
+  const unitFilter = document.getElementById('dictUnitFilter');
+  const posFilter = document.getElementById('dictPosFilter');
   const resultSummary = document.getElementById('dictResultSummary');
   const resultsWrap = document.getElementById('dictResults');
 
@@ -40,6 +64,8 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     opt.value = adapter.id;
     adapterSelect.append(opt);
   }
+  populateSelect(unitFilter, CARD_UNITS, UNIT_LABELS, 'All units');
+  populateSelect(posFilter, CARD_POS_TAGS, POS_LABELS, 'All POS');
 
   let metaLoaded = false;
   let searchTimer = null;
@@ -75,7 +101,18 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       const titleWrap = el('div', 'row wrap');
       titleWrap.style.gap = '6px';
       titleWrap.append(el('span', 'text-base font-semibold', entry.hanzi));
-      if (entry.register) titleWrap.append(el('span', 'tag-pill', entry.register));
+
+      const unit = normaliseUnit(entry.unit || entry.register, entry.hanzi);
+      const posList = normalisePosList(
+        Array.isArray(entry.pos) && entry.pos.length ? entry.pos : [entry.pos || '', entry.register || ''],
+      );
+      if (UNIT_LABELS[unit]) titleWrap.append(el('span', 'tag-pill pill-unit', UNIT_LABELS[unit]));
+      for (const pos of posList) {
+        if (POS_LABELS[pos]) titleWrap.append(el('span', 'tag-pill', POS_LABELS[pos]));
+      }
+      for (const label of extractNonPosLabels(entry.register)) {
+        titleWrap.append(el('span', 'tag-pill', label));
+      }
       if (existingHanzi.has(entry.hanzi)) {
         const badge = el('span', 'badge ok', 'In deck');
         badge.style.padding = '1px 7px';
@@ -130,13 +167,16 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       clearBtn.classList.add('hidden');
       fileInput.disabled = true;
       searchInput.disabled = true;
+      app.setDictReady(false);
       setImportStatus('Offline dictionary storage requires IndexedDB.', 'warn');
       return;
     }
 
     try {
       const meta = await dictionary.getMeta();
-      if (meta && meta.entryCount > 0) {
+      const ready = Boolean(meta && meta.entryCount > 0);
+      app.setDictReady(ready);
+      if (ready) {
         statusBadge.textContent = `${meta.entryCount.toLocaleString('en-AU')} entries`;
         statusBadge.className = 'badge ok';
         const sourceLabel = adapterLabels.get(meta.adapterId) || meta.adapterId;
@@ -157,6 +197,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
         clearBtn.classList.add('hidden');
       }
     } catch {
+      app.setDictReady(false);
       statusBadge.textContent = 'Storage error';
       statusBadge.className = 'badge warn';
       setImportStatus('Could not read local dictionary cache.', 'warn');
@@ -165,9 +206,12 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
 
   async function runLookup() {
     const query = searchInput.value.trim();
+    const unit = unitFilter?.value || 'all';
+    const pos = posFilter?.value || 'all';
+    const hasFilter = unit !== 'all' || pos !== 'all';
     const seq = ++searchSeq;
 
-    if (!query) {
+    if (!query && !hasFilter) {
       lastResults = [];
       resultSummary.textContent = '';
       resultsWrap.replaceChildren();
@@ -177,12 +221,18 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     if (!dictionary.isAvailable()) return;
 
     try {
-      const entries = await dictionary.lookup(query, { limit: 30 });
+      const entries = await dictionary.lookup(query, { limit: 30, unit, pos });
       if (seq !== searchSeq) return;
       lastResults = entries;
+      const scope = query
+        ? `for "${query}"`
+        : [
+            unit !== 'all' ? UNIT_LABELS[unit] : '',
+            pos !== 'all' ? POS_LABELS[pos] : '',
+          ].filter(Boolean).join(' · ');
       resultSummary.textContent = entries.length
-        ? `${entries.length} result${entries.length === 1 ? '' : 's'} for "${query}"`
-        : `No matches for "${query}".`;
+        ? `${entries.length} result${entries.length === 1 ? '' : 's'} ${scope}`
+        : `No matches ${scope}.`;
       renderResults(entries, app.getState());
     } catch {
       if (seq !== searchSeq) return;
@@ -229,7 +279,9 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
           'ok',
         );
         await refreshMeta();
-        if (searchInput.value.trim()) await runLookup();
+        if (searchInput.value.trim() || unitFilter?.value !== 'all' || posFilter?.value !== 'all') {
+          await runLookup();
+        }
       }
     } catch (err) {
       setImportStatus(`Import failed: ${err?.message || 'Check file format.'}`, 'warn');
@@ -243,12 +295,16 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     if (searchTimer) clearTimeout(searchTimer);
     searchTimer = setTimeout(runLookup, 120);
   });
+  unitFilter?.addEventListener('change', runLookup);
+  posFilter?.addEventListener('change', runLookup);
 
   clearBtn.addEventListener('click', async () => {
     try {
       await dictionary.clearDictionary();
       lastResults = [];
       searchInput.value = '';
+      if (unitFilter) unitFilter.value = 'all';
+      if (posFilter) posFilter.value = 'all';
       resultSummary.textContent = '';
       resultsWrap.replaceChildren();
       await refreshMeta();
@@ -272,11 +328,22 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     }
   });
 
+  function initMeta() {
+    if (metaLoaded) return;
+    metaLoaded = true;
+    refreshMeta();
+  }
+
   return {
+    initMeta,
     render(state) {
-      if (!metaLoaded) {
-        metaLoaded = true;
-        refreshMeta();
+      initMeta();
+      const pending = app.consumePendingDictQuery();
+      if (pending) {
+        searchInput.value = pending;
+        if (unitFilter) unitFilter.value = 'all';
+        if (posFilter) posFilter.value = 'all';
+        runLookup();
       }
       if (
         lastResults.length &&

@@ -163,3 +163,61 @@ test('src/version.js matches sw.js APP_CACHE', () => {
   assert.equal(match[1], APP_CACHE_NAME);
   assert.equal(APP_CACHE_NAME, `canto-studio-shell-v${APP_VERSION}`);
 });
+
+test('expanded templates gate external links for sentence cards and render safe component-word links', () => {
+  const sentenceCard = createCard(
+    {
+      id: 's1',
+      hanzi: '你好幸福呀！',
+      jyutping: 'nei5 hou2 hang6 fuk1 aa3!',
+      meaning: 'You are so blessed!',
+      unit: 'sentence',
+      pos: ['adjective', 'particle'],
+    },
+    { now: NOW },
+  );
+  const phraseCard = createCard(
+    {
+      id: 'ph1',
+      hanzi: '唔洗客氣',
+      jyutping: 'm4 sai2 haak3 hei3',
+      meaning: 'You are welcome',
+      unit: 'phrase',
+      pos: ['verb'],
+    },
+    { now: NOW },
+  );
+  const wordCard = createCard(
+    {
+      id: 'w1',
+      hanzi: '靚女',
+      jyutping: 'leng3 neoi2',
+      meaning: 'Pretty girl',
+      unit: 'word',
+      pos: ['noun'],
+    },
+    { now: NOW },
+  );
+
+  const sentenceActions = evaluateSpecs(CARD_TEMPLATES.browseExpanded.actions, sentenceCard, {});
+  assert.equal(sentenceActions.some((a) => a.action === 'wordsHk' || a.action === 'cantoDict'), false);
+
+  const phraseActions = evaluateSpecs(CARD_TEMPLATES.browseExpanded.actions, phraseCard, {});
+  assert.equal(phraseActions.filter((a) => a.action === 'wordsHk' || a.action === 'cantoDict').length, 2);
+
+  const wordActions = evaluateSpecs(CARD_TEMPLATES.browseExpanded.actions, wordCard, {});
+  assert.equal(wordActions.filter((a) => a.action === 'wordsHk' || a.action === 'cantoDict').length, 2);
+
+  const expandedSentence = renderBrowseCard(
+    sentenceCard,
+    { isExpanded: true, dictReady: true, plugins: { strokes: { enabled: true } } },
+    makeMockDoc(),
+  );
+  const wordLinks = findNodes(expandedSentence, (n) => n.dataset?.action === 'lookupWord');
+  assert.deepEqual(wordLinks.map((n) => n.dataset.term), ['你好', '幸福', '呀']);
+  assert.equal(wordLinks[0].href, `https://words.hk/zidin/${encodeURIComponent('你好')}`);
+
+  const unitPills = findNodes(expandedSentence, (n) => n.className?.includes('pill-unit'));
+  assert.equal(unitPills.length, 1);
+  assert.equal(unitPills[0].textContent, 'Sentence');
+});
