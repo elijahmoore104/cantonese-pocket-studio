@@ -9,6 +9,7 @@ const CHIP_CATEGORIES = ['All', ...DEFAULT_CATEGORIES];
 
 export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const searchInput = document.getElementById('searchInput');
+  const togglePasteBtn = document.getElementById('togglePasteBtn');
   const toggleAddBtn = document.getElementById('toggleAddBtn');
   const chipsWrap = document.getElementById('categoryChips');
   const phraseCountEl = document.getElementById('phraseCount');
@@ -18,6 +19,7 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const listEl = document.getElementById('phraseList');
 
   searchInput.addEventListener('input', () => app.setSearch(searchInput.value));
+  togglePasteBtn?.addEventListener('click', () => app.togglePaste());
   toggleAddBtn.addEventListener('click', () => {
     if (app.getState().formOpen && !app.getState().editingId) app.closeForm();
     else app.startAdd();

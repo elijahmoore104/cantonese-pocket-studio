@@ -28,8 +28,9 @@ function fallbackCopy(text, cb) {
   cb();
 }
 
-export function mountSyncView({ app, store }) {
+export function mountSyncView({ app, store, onOpenPaste }) {
   const promptPreview = document.getElementById('promptPreview');
+  const openPasteBtn = document.getElementById('openPasteFromSyncBtn');
   const copyPromptBtn = document.getElementById('copyPromptBtn');
   const copyVocabBtn = document.getElementById('copyVocabBtn');
   const exportAnkiBtn = document.getElementById('exportAnkiBtn');
@@ -50,6 +51,11 @@ export function mountSyncView({ app, store }) {
     if (statusTimer) clearTimeout(statusTimer);
     statusTimer = setTimeout(() => app.setSyncStatus(''), 4200);
   }
+
+  openPasteBtn?.addEventListener('click', () => {
+    app.openPaste();
+    if (typeof onOpenPaste === 'function') onOpenPaste();
+  });
 
   copyPromptBtn.addEventListener('click', () =>
     copyText(REFINED_PROMPT, copyPromptBtn, 'Copied!'),

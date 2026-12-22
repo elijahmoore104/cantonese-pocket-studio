@@ -365,3 +365,19 @@ pre {
 .rate-hard { border-color: color-mix(in srgb, var(--warning) 45%, transparent); color: var(--warning); }
 .rate-good { border-color: color-mix(in srgb, var(--primary) 55%, transparent); color: var(--primary); }
 .rate-easy { border-color: color-mix(in srgb, var(--success) 45%, transparent); color: var(--success); }
+
+.textarea {
+  min-height: 86px;
+  resize: vertical;
+  line-height: 1.45;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.preview-item {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 9px 10px;
+}
+.preview-error { border-color: color-mix(in srgb, var(--warning) 50%, transparent); }
+.preview-dup { opacity: 0.72; }

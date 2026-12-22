@@ -44,8 +44,9 @@
 
     <section id="tab-browse" class="col" style="gap:10px;">
       <div class="row">
-        <input id="searchInput" class="input" type="search" placeholder="Search English, Jyutping, tags, or 漢字…" />
-        <button id="toggleAddBtn" type="button" class="btn btn-primary" style="padding:10px 14px;">+ Add</button>
+        <input id="searchInput" class="input" style="flex:1; min-width:0;" type="search" placeholder="Search English, Jyutping, tags, or 漢字…" />
+        <button id="togglePasteBtn" type="button" class="btn" style="padding:10px 11px;">Paste</button>
+        <button id="toggleAddBtn" type="button" class="btn btn-primary" style="padding:10px 12px;">+ Add</button>
       </div>
 
       <div id="categoryChips" class="scroll-x"></div>
@@ -81,6 +82,44 @@
           <button id="saveCardBtn" type="submit" class="btn btn-primary">Save</button>
         </div>
       </form>
+
+      <div id="pastePanel" class="card col hidden">
+        <div class="row between">
+          <h2>Paste Gemini 1-Line Cards</h2>
+          <button type="button" id="closePasteBtn" class="link-plain">Close</button>
+        </div>
+        <p class="text-xs muted">Format: <code>Traditional | Jyutping | Meaning | Literal | Note</code> (one per line; Markdown bullets &amp; pipes supported).</p>
+        <textarea id="geminiPasteInput" class="input textarea" placeholder="食飯未呀？ | sik6 faan6 mei6 aa3? | Have you eaten yet? | eat-rice not-yet? | Everyday greeting"></textarea>
+        <div class="grid-2">
+          <select id="geminiCategory" aria-label="Import category">
+            <option value="Affectionate">Affectionate &amp; Social</option>
+            <option value="Actions">Actions &amp; States</option>
+            <option value="Gaming">Playful &amp; Gaming</option>
+            <option value="Food">Food &amp; Ordering</option>
+            <option value="Custom" selected>Custom / New</option>
+          </select>
+          <select id="geminiVisibility" aria-label="Import visibility">
+            <option value="public" selected>Public (included in exports)</option>
+            <option value="private">Private (hidden, device only)</option>
+          </select>
+        </div>
+        <div class="row between wrap" style="gap:6px;">
+          <label class="checkbox-row">
+            <input id="geminiSkipDupes" type="checkbox" checked />
+            <span>Skip duplicates</span>
+          </label>
+          <div class="row" style="gap:6px;">
+            <button id="geminiPasteClipboardBtn" type="button" class="btn-sm">Paste clipboard</button>
+            <button id="geminiClearPasteBtn" type="button" class="btn-sm">Clear</button>
+          </div>
+        </div>
+        <p id="geminiPasteHint" class="text-xs muted hidden" role="status"></p>
+        <div id="geminiPreview" class="col" style="gap:6px;"></div>
+        <div class="row between wrap">
+          <span class="text-xs muted">Contours &amp; LSHK checks run live before saving.</span>
+          <button id="geminiImportBtn" type="button" class="btn btn-primary" disabled>Import</button>
+        </div>
+      </div>
 
       <div class="row between wrap text-xs muted" style="padding:0 2px;">
         <div class="row" style="gap:10px;">
@@ -187,7 +226,10 @@
             <h2>Refined Gemini Tutor Prompt</h2>
             <p class="text-xs muted" style="margin-top:2px;">Replaces the cramped 6-column table with mobile stacked cards &amp; <strong>55 / 25 / 33 / 21 / 23 / 22</strong> pitch contours.</p>
           </div>
-          <button id="copyPromptBtn" type="button" class="btn btn-primary">Copy Prompt</button>
+          <div class="row wrap" style="gap:6px; justify-content:flex-end;">
+            <button id="openPasteFromSyncBtn" type="button" class="btn">Paste reply →</button>
+            <button id="copyPromptBtn" type="button" class="btn btn-primary">Copy Prompt</button>
+          </div>
         </div>
         <pre id="promptPreview"></pre>
       </div>

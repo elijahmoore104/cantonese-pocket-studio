@@ -21,7 +21,7 @@
 
 - [x] **1. Animated stroke order + trace pad (PR 2.1)** — on-demand `hanzi-writer-data@2.0.1` cached offline in IndexedDB + `STROKE_CACHE`, with graceful fallback glyph tracing for missing HK characters (e.g. `冇`) and pluggable `baseUrl` for HK-EDB later.
 - [x] **2. Real SRS scheduling (PR 2.2)** — FSRS-lite (`Again / Hard / Good / Easy`) with dynamic interval previews, `Due today` queue, and 7-day seed carry-over for legacy mastery.
-- [ ] **3. Gemini 1-line paste-to-card importer** — parses `Traditional | Jyutping | Meaning | Literal | Note` with live Chao contour preview and LSHK linting.
+- [x] **3. Gemini 1-line paste-to-card importer (PR 2.3)** — mobile quick-paste drawer parsing `Traditional | Jyutping | Meaning | Literal | Note` (plus Markdown formatting/table rows) with live Chao contour previews, LSHK linting, duplicate checks, and Public/Private toggle.
 - [ ] **4. Client-side raw dictionary loader** — CC-Canto / Words.hk file parsers into IndexedDB with template enrichment into `CardV2` drafts.
 
 *Last updated: 22 Dec 2026*
