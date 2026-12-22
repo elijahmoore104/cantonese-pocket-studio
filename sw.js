@@ -1,5 +1,5 @@
 // Split app-shell cache and persistent stroke cache (survives shell version bumps).
-const APP_CACHE = 'canto-studio-shell-v2.7.0';
+const APP_CACHE = 'canto-studio-shell-v2.8.0';
 const STROKE_CACHE = 'canto-studio-strokes-v1';
 const STROKE_CDN_PREFIX = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@';
 const KEEP_CACHES = new Set([APP_CACHE, STROKE_CACHE]);
@@ -41,6 +41,7 @@ const ASSETS = [
   './src/plugins/strokeMatcher.js',
   './src/plugins/strokeProvider.js',
   './src/ui/state.js',
+  './src/ui/nav.js',
   './src/ui/visibilityToggle.js',
   './src/ui/cardForm.js',
   './src/ui/geminiPastePanel.js',
@@ -50,6 +51,7 @@ const ASSETS = [
   './src/ui/strokeModal.js',
   './src/ui/toneGuideView.js',
   './src/ui/syncView.js',
+  './src/ui/moreView.js',
 ];
 
 self.addEventListener('install', (event) => {

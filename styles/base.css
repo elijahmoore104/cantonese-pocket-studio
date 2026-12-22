@@ -15,7 +15,7 @@ button:active { transform: scale(0.98); }
 .container {
   max-width: 680px;
   margin: 0 auto;
-  padding: 12px 14px 88px;
+  padding: 12px 14px calc(86px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 12px;

@@ -35,7 +35,10 @@
 - [x] **Dictionary & Card Taxonomy Tags (Unit & Part of Speech) — PR 3.1 & PR 3.2:**
   - **Unit / granularity tag:** `word | phrase | sentence` on `CardV2` (staying `schemaVersion: 2`), Words.hk parsing, starter deck annotations, and `segmenter.js` component-word chips (with offline dictionary hand-off or `Words.hk ↗` fallback; raw whole-sentence links hidden on `sentence` cards).
   - **Part of Speech (POS) tags:** Multi-tag `noun`, `verb`, `adjective`, `adverb`, `particle`, `classifier`, `pronoun`, `interjection` mapped from Words.hk labels, filterable in `Phrases` and `Dictionary`, and exported in AnkiDroid TSV tags.
-- [ ] **References, Credits & Learning Resources Index (Priority Next — PR 3.3):**
+- [x] **Mobile App Menu Redesign & Fetch Updates (PR 3.3a):**
+  - Replaced top scrolling tab strip with a fixed 4-item bottom navigation bar (`Phrases`, `Cards`, `Dict`, `More`) with safe-area padding for Samsung S26 Ultra.
+  - Added a clean `More` menu hub grouping `Tone Guide`, `Prompt & Sync`, and an **App & Updates** card with active shell version, prominent **Fetch updates** button, update indicator dot, and **Reload now** action.
+- [ ] **References, Credits & Learning Resources Index (Priority Next — PR 3.3b):**
   - Explicit transparency note stating Cantonese Pocket Studio was built using AI assistance and runs on existing open standards, packages, datasets, and browser APIs.
   - Centralised, linked index (both `context/references.md` registered in `README.md` and an in-app **About, Credits & Learning Links** section in the PWA) covering every package, dataset, algorithm, tool, and learning resource used — with upstream URLs and licences (`hanzi-writer-data` / Make Me a Hanzi, FSRS, LSHK Jyutping & Chao pitch contours, Words.hk, CC-Canto / CC-CEDICT, CantoDict, AnkiDroid, Gemini, `gitleaks`, Web Speech API / IndexedDB / PWA, plus upcoming HKCanCor / Rime Cantonese / Cifu Spoken corpora) and curated Cantonese training links.
 - [ ] **Spoken Cantonese Frequency Distribution & High-Frequency-First Learning (PR 3.4 & PR 3.5):**

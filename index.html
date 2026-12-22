@@ -35,14 +35,6 @@
       <p class="muted" style="margin-top:4px;">Audio buttons are locked off so you never accidentally hear Mandarin. On Android (Samsung): <strong>Settings → General management → Text-to-speech output → Speech Services by Google → Install voice data → Chinese (Hong Kong)</strong>, or tap <strong>Words.hk</strong> on any card.</p>
     </div>
 
-    <nav class="scroll-x" role="tablist">
-      <button type="button" data-tab="browse" class="tab-btn active">Phrases</button>
-      <button type="button" data-tab="quiz" class="tab-btn">Flashcards</button>
-      <button type="button" data-tab="dict" class="tab-btn">Dictionary</button>
-      <button type="button" data-tab="tones" class="tab-btn">Tone Guide</button>
-      <button type="button" data-tab="prompt" class="tab-btn">Prompt &amp; Sync</button>
-    </nav>
-
     <section id="tab-browse" class="col" style="gap:10px;">
       <div class="row">
         <input id="searchInput" class="input" style="flex:1; min-width:0;" type="search" placeholder="Search English, Jyutping, tags, or 漢字…" />
@@ -255,7 +247,51 @@
       </div>
     </section>
 
+    <section id="tab-more" class="col hidden" style="gap:10px;">
+      <div class="card col" style="gap:6px;">
+        <h2>Study &amp; Reference</h2>
+        <div class="menu-list" style="padding:0;">
+          <button type="button" class="menu-row" data-open-tab="tones">
+            <span class="menu-row-text">
+              <span class="text-sm font-medium">Tone Guide</span>
+              <span class="text-xs muted">6-tone Chao pitch chart (55–21) &amp; audio</span>
+            </span>
+            <span class="menu-chevron" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card col" style="gap:6px;">
+        <h2>Tools &amp; Data</h2>
+        <div class="menu-list" style="padding:0;">
+          <button type="button" class="menu-row" data-open-tab="prompt">
+            <span class="menu-row-text">
+              <span class="text-sm font-medium">Prompt &amp; Sync</span>
+              <span class="text-xs muted">Gemini prompt, AnkiDroid .tsv &amp; JSON backup</span>
+            </span>
+            <span class="menu-chevron" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card col" style="gap:8px;">
+        <div class="row between" style="align-items:center;">
+          <h2>App &amp; Updates</h2>
+          <span id="moreVersionBadge" class="badge mono">v2.8.0</span>
+        </div>
+        <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
+        <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
+        <div class="row wrap" style="gap:8px;">
+          <button id="fetchUpdatesBtn" type="button" class="btn btn-primary">Fetch updates</button>
+          <button id="moreReloadBtn" type="button" class="btn hidden">Reload now</button>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-tones" class="col hidden" style="gap:10px;">
+      <div class="subview-bar">
+        <button type="button" class="link-plain back-link" data-back-tab="more">← More</button>
+      </div>
       <div class="card col">
         <div>
           <h2>Cantonese 6-Tone Pitch Contours (Chao Numbers)</h2>
@@ -274,6 +310,9 @@
     </section>
 
     <section id="tab-prompt" class="col hidden" style="gap:10px;">
+      <div class="subview-bar">
+        <button type="button" class="link-plain back-link" data-back-tab="more">← More</button>
+      </div>
       <div class="card col">
         <div class="row between" style="align-items:flex-start;">
           <div>
@@ -313,10 +352,10 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.7.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.8.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
-          <button id="checkUpdateBtn" type="button" class="btn-sm">Check for updates</button>
+          <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>
         </div>
         <p id="statusMsg" class="text-xs hidden" style="color:var(--success);"></p>
       </div>
@@ -354,6 +393,36 @@
       </div>
     </div>
   </div>
+
+  <nav class="bottom-nav" role="tablist" aria-label="Primary navigation">
+    <div class="bottom-nav-inner">
+      <button type="button" data-tab="browse" role="tab" aria-selected="true" class="bottom-nav-btn active">
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>
+        </span>
+        <span>Phrases</span>
+      </button>
+      <button type="button" data-tab="quiz" role="tab" aria-selected="false" class="bottom-nav-btn">
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="14" height="14" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v10"/></svg>
+        </span>
+        <span>Cards</span>
+      </button>
+      <button type="button" data-tab="dict" role="tab" aria-selected="false" class="bottom-nav-btn">
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </span>
+        <span>Dict</span>
+      </button>
+      <button type="button" data-tab="more" role="tab" aria-selected="false" class="bottom-nav-btn">
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+          <span id="moreUpdateDot" class="nav-dot hidden"></span>
+        </span>
+        <span>More</span>
+      </button>
+    </div>
+  </nav>
 
   <script type="module" src="./src/app.js"></script>
 </body>
