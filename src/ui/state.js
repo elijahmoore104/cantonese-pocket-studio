@@ -189,6 +189,22 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       emit();
     },
 
+    setThemeMode(mode) {
+      const nextPrefs = store.savePrefs({ ...state.prefs, themeMode: mode });
+      if (nextPrefs.themeMode === state.prefs.themeMode) return nextPrefs.themeMode;
+      state.prefs = nextPrefs;
+      emit();
+      return nextPrefs.themeMode;
+    },
+
+    setMascot(mascotId) {
+      const nextPrefs = store.savePrefs({ ...state.prefs, mascotId });
+      if (nextPrefs.mascotId === state.prefs.mascotId) return nextPrefs.mascotId;
+      state.prefs = nextPrefs;
+      emit();
+      return nextPrefs.mascotId;
+    },
+
     markCardLearned(cardId, nowIso = new Date().toISOString()) {
       if (!cardId) return null;
       const current = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);

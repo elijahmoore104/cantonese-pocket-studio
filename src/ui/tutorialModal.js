@@ -6,6 +6,7 @@ import {
   TUTORIAL_MODES,
   TUTORIAL_STEPS,
 } from '../data/tutorial.js';
+import { createMascotSvg } from './mascot.js';
 
 function el(doc, tag, className, text) {
   const node = doc.createElement(tag);
@@ -26,6 +27,7 @@ export function filterMaterials(query, items = MATERIAL_DIRECTORY) {
 export function mountTutorialModal({
   onNavigate,
   onComplete,
+  getMascotId = () => 'lorikeet',
   doc = document,
   win = globalThis.window,
 } = {}) {
@@ -129,10 +131,21 @@ export function mountTutorialModal({
 
     const card = el(doc, 'div', 'note-box col');
     card.style.gap = '8px';
-    card.append(
+    const tourMood = isLast ? 'cheer' : stepIndex === 2 ? 'listen' : 'wave';
+    const headRow = el(doc, 'div', 'mascot-tour-head');
+    const headText = el(doc, 'div', 'col');
+    headText.style.gap = '3px';
+    headText.style.minWidth = '0';
+    headText.style.flex = '1';
+    headText.append(
       el(doc, 'h3', '', step.title),
       el(doc, 'p', 'text-xs muted', step.summary),
     );
+    headRow.append(
+      createMascotSvg({ mascotId: getMascotId(), mood: tourMood, size: 52, doc }),
+      headText,
+    );
+    card.append(headRow);
     const ul = el(doc, 'ul', 'tutorial-bullets text-xs');
     for (const line of step.bullets) {
       ul.append(el(doc, 'li', '', line));

@@ -1,45 +1,83 @@
-/* Design tokens for light/dark themes and Chao tone colours. */
+/* Design tokens for Cha Chaan Teng Milk Tea & Neon light/dark themes and Chao tone colours. */
 :root {
-  --bg: #f8fafc;
+  color-scheme: light;
+  --bg: #fff9f0;
   --card: #ffffff;
-  --border: #e2e8f0;
-  --fg: #0f172a;
-  --muted: #64748b;
-  --primary: #2563eb;
+  --border: #e8dac6;
+  --fg: #29201a;
+  --muted: #6e5949;
+  --primary: #a85a19;
   --primary-fg: #ffffff;
-  --link: #2563eb;
-  --success: #16a34a;
-  --warning: #d97706;
+  --link: #0f766e;
+  --success: #15803d;
+  --warning: #b45309;
   --error: #dc2626;
-  --c1: #2563eb;
-  --c2: #7c3aed;
+  --c1: #1e40af;
+  --c2: #9333ea;
   --c3: #0d9488;
-  --c4: #ea580c;
-  --c5: #ca8a04;
+  --c4: #c2410c;
+  --c5: #b45309;
   --c6: #e11d48;
+  --accent-milk-tea: #d9a066;
+  --accent-bun-gold: #f4b942;
+  --accent-mint: #2dd4bf;
+  --accent-neon: #ef4444;
+  --accent-espresso: #29201a;
   --radius: 12px;
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1120;
-    --card: #111827;
-    --border: #1f2937;
-    --fg: #f1f5f9;
-    --muted: #94a3b8;
-    --primary: #3b82f6;
-    --primary-fg: #ffffff;
-    --link: #60a5fa;
-    --success: #22c55e;
-    --warning: #f59e0b;
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1a130f;
+    --card: #261d17;
+    --border: #3d2f26;
+    --fg: #fdf6ec;
+    --muted: #c4b19f;
+    --primary: #f4b942;
+    --primary-fg: #261d17;
+    --link: #2dd4bf;
+    --success: #4ade80;
+    --warning: #fbbf24;
     --error: #f87171;
     --c1: #60a5fa;
-    --c2: #a78bfa;
+    --c2: #c084fc;
     --c3: #2dd4bf;
     --c4: #fb923c;
     --c5: #facc15;
     --c6: #fb7185;
+    --accent-milk-tea: #d9a066;
+    --accent-bun-gold: #f4b942;
+    --accent-mint: #2dd4bf;
+    --accent-neon: #f87171;
+    --accent-espresso: #29201a;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a130f;
+  --card: #261d17;
+  --border: #3d2f26;
+  --fg: #fdf6ec;
+  --muted: #c4b19f;
+  --primary: #f4b942;
+  --primary-fg: #261d17;
+  --link: #2dd4bf;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --error: #f87171;
+  --c1: #60a5fa;
+  --c2: #c084fc;
+  --c3: #2dd4bf;
+  --c4: #fb923c;
+  --c5: #facc15;
+  --c6: #fb7185;
+  --accent-milk-tea: #d9a066;
+  --accent-bun-gold: #f4b942;
+  --accent-mint: #2dd4bf;
+  --accent-neon: #f87171;
+  --accent-espresso: #29201a;
 }
