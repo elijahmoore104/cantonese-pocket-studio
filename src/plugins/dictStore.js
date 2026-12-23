@@ -2,6 +2,7 @@
 
 import { createCard } from '../schema/card.js';
 import { compareFreqRank } from '../schema/frequency.js';
+import { buildDictionaryProvenance } from '../schema/provenance.js';
 import {
   extractNonPosLabels,
   normalisePosList,
@@ -74,7 +75,7 @@ export function enrichRawEntryToCardDraft(
   );
   const unit = normaliseUnit(entry.unit || entry.register, entry.hanzi);
   const tags = extractNonPosLabels(entry.register);
-  return createCard(
+  const baseCard = createCard(
     {
       hanzi: entry.hanzi,
       jyutping: entry.jyutping,
@@ -90,6 +91,8 @@ export function enrichRawEntryToCardDraft(
     },
     { now },
   );
+  const provenance = buildDictionaryProvenance(entry, baseCard);
+  return provenance ? { ...baseCard, provenance } : baseCard;
 }
 
 export function createDictionaryManager({ openDatabase = openDb, adapters = [] } = {}) {

@@ -10,6 +10,7 @@ import {
   CARD_VISIBILITIES,
   SCHEMA_VERSION,
 } from './card.js';
+import { TRACKED_PROVENANCE_FIELDS } from './provenance.js';
 import {
   REVIEW_ENGINES,
   REVIEW_SCHEMA_VERSION,
@@ -91,6 +92,29 @@ export function validateCard(card) {
         errors.push(
           `Invalid pos tag(s): ${invalidPos.join(', ')} (expected one of: ${CARD_POS_TAGS.join(', ')}).`,
         );
+      }
+    }
+  }
+
+  if (card.provenance !== undefined) {
+    if (!isPlainObject(card.provenance)) {
+      errors.push('Field "provenance" must be a plain object.');
+    } else {
+      if (!isNonEmptyString(card.provenance.upstream)) {
+        errors.push('Field "provenance.upstream" must be a non-empty string.');
+      }
+      for (const listKey of ['importedFields', 'editedFields', 'addedFields']) {
+        const list = card.provenance[listKey];
+        if (!Array.isArray(list)) {
+          errors.push(`Field "provenance.${listKey}" must be an array.`);
+        } else {
+          const invalidFields = list.filter((f) => !TRACKED_PROVENANCE_FIELDS.includes(f));
+          if (invalidFields.length) {
+            errors.push(
+              `Invalid provenance.${listKey} field(s): ${invalidFields.join(', ')} (expected one of: ${TRACKED_PROVENANCE_FIELDS.join(', ')}).`,
+            );
+          }
+        }
       }
     }
   }

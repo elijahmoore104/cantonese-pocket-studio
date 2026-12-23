@@ -21,6 +21,14 @@ function buildTagString(card, tagFields = []) {
       tags.push(token);
     }
   }
+  const upstream = cleanCell(card?.provenance?.upstream).toLowerCase().replace(/\s+/g, '_');
+  if (upstream) {
+    const srcTag = `src:${upstream}`;
+    if (!seen.has(srcTag)) {
+      seen.add(srcTag);
+      tags.push(srcTag);
+    }
+  }
   return tags.join(' ');
 }
 
