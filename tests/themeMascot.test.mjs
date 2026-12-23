@@ -3,12 +3,15 @@ import test from 'node:test';
 import { createDefaultPrefs } from '../src/schema/review.js';
 import { createLocalStore } from '../src/storage/localStore.js';
 import {
+  CAT_PALETTE,
+  COLLIE_PALETTE,
   MASCOT_CATALOG,
   MASCOT_IDS,
   MASCOT_MOODS,
   MASCOT_PALETTE,
   createMascotCallout,
   createMascotSvg,
+  getMascotMeta,
   normaliseMascotId,
   normaliseMascotMood,
 } from '../src/ui/mascot.js';
@@ -88,7 +91,7 @@ test('theme helpers normalise modes, resolve effective theme, and sync document 
   assert.equal(meta.content, THEME_COLORS.light);
 });
 
-test('themeMode and mascotId persist in prefs while showPrivate remains stripped', () => {
+test('themeMode and all three mascotId choices persist in prefs while showPrivate remains stripped', () => {
   const defaults = createDefaultPrefs({});
   assert.equal(defaults.themeMode, 'system');
   assert.equal(defaults.mascotId, 'lorikeet');
@@ -109,29 +112,41 @@ test('themeMode and mascotId persist in prefs while showPrivate remains stripped
   app.setThemeMode('light');
   assert.equal(store.loadPrefs().themeMode, 'light');
 
-  app.setMascot('lorikeet');
-  assert.equal(store.loadPrefs().mascotId, 'lorikeet');
+  for (const id of ['cat', 'collie', 'lorikeet']) {
+    app.setMascot(id);
+    assert.equal(app.getState().prefs.mascotId, id);
+    assert.equal(store.loadPrefs().mascotId, id);
+  }
 });
 
-test('mascot catalog exposes modular slots and deep-indigo lorikeet face palette', () => {
-  assert.deepEqual(MASCOT_IDS, ['lorikeet']);
+test('mascot catalog enables Rainbow Lorikeet, Café Cat, and Border Collie with distinct palettes', () => {
+  assert.deepEqual(MASCOT_IDS, ['lorikeet', 'cat', 'collie']);
   assert.deepEqual(MASCOT_MOODS, ['wave', 'listen', 'cheer', 'encourage']);
-  assert.equal(normaliseMascotId('cat'), 'lorikeet');
+  assert.equal(normaliseMascotId('lorikeet'), 'lorikeet');
+  assert.equal(normaliseMascotId('cat'), 'cat');
+  assert.equal(normaliseMascotId('collie'), 'collie');
+  assert.equal(normaliseMascotId('dragon'), 'lorikeet');
   assert.equal(normaliseMascotMood('sleepy'), 'wave');
 
   const byId = Object.fromEntries(MASCOT_CATALOG.map((item) => [item.id, item]));
   assert.equal(byId.lorikeet.available, true);
-  assert.equal(byId.cat.available, false);
-  assert.equal(byId.collie.available, false);
+  assert.equal(byId.cat.available, true);
+  assert.equal(byId.collie.available, true);
+  assert.equal(getMascotMeta('cat').name, 'Café Cat');
+  assert.equal(getMascotMeta('collie').name, 'Border Collie');
+  assert.equal(getMascotMeta('unknown').name, 'Rainbow Lorikeet');
 
   // Rich indigo head replaces light Milk Tea tan for high face contrast.
   assert.equal(MASCOT_PALETTE.headTop, '#1e3a8a');
   assert.equal(MASCOT_PALETTE.headBottom, '#2b4cb8');
   assert.notEqual(MASCOT_PALETTE.headTop.toLowerCase(), '#d9a066');
-  assert.notEqual(MASCOT_PALETTE.headBottom.toLowerCase(), '#d9a066');
+  assert.equal(CAT_PALETTE.gingerTop, '#ea580c');
+  assert.equal(CAT_PALETTE.furTop, '#f6e2c6');
+  assert.equal(COLLIE_PALETTE.coatTop, '#3b4a62');
+  assert.equal(COLLIE_PALETTE.collar, '#0d9488');
 });
 
-test('createMascotSvg works with createElementNS and fallback createElement with unique defs IDs', () => {
+test('createMascotSvg renders all 3 pals across all 4 moods with unique defs IDs and distinct structure', () => {
   const nsDoc = {
     createElementNS: (ns, tag) => makeMockNode(tag, ns),
     createElement: (tag) => makeMockNode(tag, null),
@@ -140,30 +155,42 @@ test('createMascotSvg works with createElementNS and fallback createElement with
     createElement: (tag) => makeMockNode(tag, null),
   };
 
-  for (const mood of MASCOT_MOODS) {
-    const svgA = createMascotSvg({ mascotId: 'lorikeet', mood, size: 64, doc: nsDoc });
-    const svgB = createMascotSvg({ mascotId: 'lorikeet', mood, size: 42, doc: plainDoc });
-    assert.equal(svgA.ns, 'http://www.w3.org/2000/svg');
-    assert.equal(svgA.attrs.viewBox, '0 0 120 120');
-    assert.equal(svgA.attrs.width, '64');
-    assert.equal(svgB.attrs.width, '42');
+  for (const mascotId of MASCOT_IDS) {
+    const meta = getMascotMeta(mascotId);
+    for (const mood of MASCOT_MOODS) {
+      const svgA = createMascotSvg({ mascotId, mood, size: 64, doc: nsDoc });
+      const svgB = createMascotSvg({ mascotId, mood, size: 42, doc: plainDoc });
+      assert.equal(svgA.ns, 'http://www.w3.org/2000/svg');
+      assert.equal(svgA.attrs.viewBox, '0 0 120 120');
+      assert.equal(svgA.attrs.width, '64');
+      assert.equal(svgB.attrs.width, '42');
+      assert.ok(svgA.attrs['aria-label'].includes(meta.name));
 
-    const idsA = new Set(walk(svgA).map((n) => n.attrs?.id).filter(Boolean));
-    const idsB = new Set(walk(svgB).map((n) => n.attrs?.id).filter(Boolean));
-    assert.ok(idsA.size >= 4);
-    for (const id of idsA) {
-      assert.equal(idsB.has(id), false, `duplicate SVG def id ${id}`);
+      const nodesA = walk(svgA);
+      const idsA = new Set(nodesA.map((n) => n.attrs?.id).filter(Boolean));
+      const idsB = new Set(walk(svgB).map((n) => n.attrs?.id).filter(Boolean));
+      assert.ok(idsA.size >= 3, `${mascotId}/${mood} expected >= 3 defs IDs`);
+      for (const id of idsA) {
+        assert.equal(idsB.has(id), false, `duplicate SVG def id ${id}`);
+      }
+
+      const stopColors = nodesA.filter((n) => n.tag === 'stop').map((n) => n.attrs['stop-color']);
+      const fills = nodesA.map((n) => n.attrs?.fill).filter(Boolean);
+      if (mascotId === 'lorikeet') {
+        assert.ok(stopColors.includes('#1e3a8a'));
+        assert.ok(stopColors.includes('#2b4cb8'));
+        assert.equal(stopColors.includes('#d9a066'), false);
+      } else if (mascotId === 'cat') {
+        assert.ok(stopColors.includes('#ea580c'));
+        assert.ok(stopColors.includes('#f6e2c6'));
+      } else if (mascotId === 'collie') {
+        assert.ok(stopColors.includes('#3b4a62'));
+        assert.ok(fills.includes('#0d9488'));
+      }
     }
-
-    const headStops = walk(svgA)
-      .filter((n) => n.tag === 'stop')
-      .map((n) => n.attrs['stop-color']);
-    assert.ok(headStops.includes('#1e3a8a'));
-    assert.ok(headStops.includes('#2b4cb8'));
-    assert.equal(headStops.includes('#d9a066'), false);
   }
 
-  const callout = createMascotCallout({ mascotId: 'lorikeet', mood: 'cheer', text: '好叻!', size: 52, doc: nsDoc });
+  const callout = createMascotCallout({ mascotId: 'collie', mood: 'cheer', text: '好叻!', size: 52, doc: nsDoc });
   assert.equal(callout.className, 'mascot-reaction-row');
   assert.equal(callout.children.length, 2);
   assert.equal(callout.children[1].textContent, '好叻!');
