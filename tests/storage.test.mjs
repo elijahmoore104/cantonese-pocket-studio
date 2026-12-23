@@ -149,12 +149,19 @@ test('idb wrapper degrades cleanly in Node and initIdbSchema defines expected st
       IDB_STORES.AUDIO_BLOBS,
       IDB_STORES.DICT_ENTRIES,
       IDB_STORES.DICT_META,
+      IDB_STORES.FREQ_ENTRIES,
+      IDB_STORES.FREQ_META,
       IDB_STORES.STROKES,
     ].sort(),
   );
 
   assert.equal(created.get(IDB_STORES.DICT_ENTRIES).opts.keyPath, 'id');
   assert.equal(created.get(IDB_STORES.DICT_META).opts.keyPath, 'id');
+  assert.equal(created.get(IDB_STORES.FREQ_ENTRIES).opts.keyPath, 'word');
+  assert.equal(created.get(IDB_STORES.FREQ_META).opts.keyPath, 'id');
+  assert.deepEqual(created.get(IDB_STORES.FREQ_ENTRIES).indexes, [
+    { indexName: 'by_rank', keyPath: 'rank', indexOpts: { unique: false } },
+  ]);
   assert.equal(created.get(IDB_STORES.STROKES).opts.keyPath, 'char');
   assert.equal(created.get(IDB_STORES.AUDIO_BLOBS).opts.keyPath, 'key');
 

@@ -86,27 +86,27 @@ export const SOFTWARE_AND_DATA_CREDITS = Object.freeze([
   }),
   Object.freeze({
     id: 'hkcancor',
-    name: 'HKCanCor / PyCantonese (Planned PR 3.4+)',
+    name: 'HKCanCor / PyCantonese',
     category: 'Spoken Corpus',
     licence: 'CC BY 4.0 / MIT',
     url: 'https://github.com/fcbond/hkcancor',
-    role: 'Planned primary spoken HK Cantonese corpus (Luke & Wong 2015, CC BY 4.0) for compact high-frequency word tiers.',
+    role: 'Primary spoken HK Cantonese corpus (Luke & Wong 2015, CC BY 4.0) powering the compact spoken frequency pack.',
   }),
   Object.freeze({
     id: 'rime-cantonese',
-    name: 'Rime Cantonese (Planned PR 3.4+)',
+    name: 'Rime Cantonese',
     category: 'Spoken Lexicon',
     licence: 'CC BY 4.0 (excl. maps)',
     url: 'https://github.com/rime/rime-cantonese',
-    role: 'Planned CanCLID HK Cantonese lexicon and word weights (CC BY 4.0; excluding ODbL map data) complementing HKCanCor.',
+    role: 'CanCLID HK Cantonese lexicon weights (essay-cantonese.txt, CC BY 4.0; excluding ODbL map data) complementing HKCanCor.',
   }),
   Object.freeze({
     id: 'cifu-spoken',
-    name: 'Cifu Spoken (Planned PR 3.4+, local upload)',
+    name: 'Cifu Spoken (Optional local upload)',
     category: 'Spoken Corpus',
     licence: 'GPL-3.0',
     url: 'https://github.com/gwinterstein/Cifu',
-    role: 'Planned optional client-side IndexedDB frequency-list upload (Lai & Winterstein 2020; never bundled in git).',
+    role: 'Optional client-side IndexedDB frequency-list upload (Lai & Winterstein 2020; never bundled in git).',
   }),
 ]);
 
@@ -149,6 +149,14 @@ export const TRAINING_AND_LEARNING_LINKS = Object.freeze([
     note: 'External web reference linked from cards for character lookups (link only).',
   }),
   Object.freeze({
+    id: 'pycantonese-learn',
+    name: 'PyCantonese & HKCanCor',
+    group: 'Used in This App',
+    topic: 'Spoken Corpora',
+    url: 'https://pycantonese.org/',
+    note: 'Spoken HK Cantonese corpus documentation behind the built-in frequency pack.',
+  }),
+  Object.freeze({
     id: 'ankidroid-manual',
     name: 'AnkiDroid User Manual',
     group: 'Used in This App',
@@ -171,14 +179,6 @@ export const TRAINING_AND_LEARNING_LINKS = Object.freeze([
     topic: 'Pronunciation & Tones',
     url: 'https://lshk.org/jyutping-scheme/',
     note: 'Official LSHK syllable, initial, final, and tone specification.',
-  }),
-  Object.freeze({
-    id: 'pycantonese-learn',
-    name: 'PyCantonese & HKCanCor',
-    group: 'Additional Resources',
-    topic: 'Spoken Corpora',
-    url: 'https://pycantonese.org/',
-    note: 'Open spoken Hong Kong Cantonese corpus documentation and NLP reference.',
   }),
   Object.freeze({
     id: 'fsrs-algorithm',
