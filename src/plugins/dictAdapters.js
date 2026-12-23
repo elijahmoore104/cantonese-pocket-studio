@@ -5,7 +5,8 @@ import {
   resolveUnitAlias,
 } from '../schema/taxonomy.js';
 
-const CC_CANTO_RE = /^([^\s[{/]+)(?:\s+([^\s[{/]+))?(?:\s+\[([^\]]*)\])?\s+\{([^}]+)\}(?:\s+\/(.*)\/)?$/;
+const CC_CANTO_RE = /^([^\s[{/]+)(?:\s+([^\s[{/]+))?(?:\s+\[([^\]]*)\])?\s+\{([^}]+)\}(?:\s+\/(.*)\/)?(?:\s+#.*)?$/;
+const CC_CANTO_POS_RE = /[[(]\s*(final\s+particle|measure\s+word|noun|verb|adj(?:ective)?\.?|adv(?:erb)?\.?|pron(?:oun)?\.?|part(?:icle)?\.?|clf\.?|classifier|interj(?:ection)?\.?)\s*[\])]/gi;
 const CC_CANTO_DETECT_RE = /\S+\s+\{[a-z0-9\s,'-]+\}/i;
 const CSV_HEADER_DETECT_RE = /(traditional|hanzi|headword|jyutping|english|meaning|詞頭|粵拼)/i;
 const HANZI_RE = /\p{Script=Han}/u;
@@ -160,6 +161,15 @@ export function parseCsvRows(text) {
   return rows;
 }
 
+function extractCcCantoPos(meaning) {
+  const tokens = [];
+  for (const match of String(meaning ?? '').matchAll(CC_CANTO_POS_RE)) {
+    const raw = match[1].replace(/\s+/g, ' ').trim().toLowerCase();
+    tokens.push(raw === 'final particle' ? 'particle' : raw);
+  }
+  return normalisePosList(tokens);
+}
+
 export function createCcCantoAdapter() {
   return {
     id: 'cc-canto',
@@ -182,7 +192,8 @@ export function createCcCantoAdapter() {
             ? match[5].replace(/\/+$/, '').split('/').map((s) => s.trim()).filter(Boolean).join(' / ')
             : '';
           const notes = simplified && simplified !== hanzi ? `Simplified: ${simplified}` : '';
-          entries.push({ hanzi, jyutping, meaning, notes });
+          const pos = extractCcCantoPos(meaning);
+          entries.push({ hanzi, jyutping, meaning, notes, ...(pos.length ? { pos } : {}) });
           continue;
         }
 

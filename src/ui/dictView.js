@@ -46,6 +46,7 @@ function formatDateAu(iso) {
 export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
   const statusBadge = document.getElementById('dictStatusBadge');
   const metaBox = document.getElementById('dictMetaBox');
+  const fetchCcCantoBtn = document.getElementById('dictFetchCcCantoBtn');
   const adapterSelect = document.getElementById('dictAdapterSelect');
   const fileInput = document.getElementById('dictFileInput');
   const importStatus = document.getElementById('dictImportStatus');
@@ -213,6 +214,13 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     resultsWrap.append(frag);
   }
 
+  function setBusy(busy) {
+    const unavailable = !dictionary.isAvailable();
+    if (fetchCcCantoBtn) fetchCcCantoBtn.disabled = busy || unavailable;
+    fileInput.disabled = busy || unavailable;
+    clearBtn.disabled = busy;
+  }
+
   async function refreshMeta() {
     refreshFreqMeta();
     if (!dictionary.isAvailable()) {
@@ -220,6 +228,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       statusBadge.className = 'badge warn';
       metaBox.classList.add('hidden');
       clearBtn.classList.add('hidden');
+      if (fetchCcCantoBtn) fetchCcCantoBtn.disabled = true;
       fileInput.disabled = true;
       searchInput.disabled = true;
       app.setDictReady(false);
@@ -231,6 +240,12 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       const meta = await dictionary.getMeta();
       const ready = Boolean(meta && meta.entryCount > 0);
       app.setDictReady(ready);
+      if (fetchCcCantoBtn) {
+        fetchCcCantoBtn.disabled = false;
+        fetchCcCantoBtn.textContent = ready && meta.adapterId === 'cc-canto'
+          ? 'Re-fetch CC-Canto (~1 MB)'
+          : 'Fetch CC-Canto (~1 MB)';
+      }
       if (ready) {
         statusBadge.textContent = `${meta.entryCount.toLocaleString('en-AU')} entries`;
         statusBadge.className = 'badge ok';
@@ -306,11 +321,52 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     }
   }
 
+  fetchCcCantoBtn?.addEventListener('click', async () => {
+    if (!dictionary.isAvailable()) return;
+    setBusy(true);
+    try {
+      const res = await dictionary.importFromRemote('cc-canto', {
+        batchSize: 1000,
+        replaceExisting: true,
+        onStatus: (msg) => setImportStatus(msg),
+        onProgress: ({ processed, total }) => {
+          setImportStatus(
+            `Importing ${processed.toLocaleString('en-AU')} / ${total.toLocaleString('en-AU')} entries…`,
+          );
+        },
+      });
+      if (res.entryCount === 0) {
+        setImportStatus('No valid CC-Canto entries were returned.', 'warn');
+      } else {
+        setImportStatus(
+          `Loaded ${res.entryCount.toLocaleString('en-AU')} entries from ${res.label} (${res.licence}, stored locally).`,
+          'ok',
+        );
+        await refreshMeta();
+        if (
+          searchInput.value.trim() ||
+          unitFilter?.value !== 'all' ||
+          posFilter?.value !== 'all' ||
+          freqFilter?.value !== 'all'
+        ) {
+          await runLookup();
+        }
+      }
+    } catch (err) {
+      setImportStatus(
+        `${err?.message || 'Could not download CC-Canto.'} Check your connection or upload a local file.`,
+        'warn',
+      );
+    } finally {
+      setBusy(false);
+    }
+  });
+
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
 
-    fileInput.disabled = true;
+    setBusy(true);
     setImportStatus(`Reading ${file.name}…`);
 
     try {
@@ -356,7 +412,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       setImportStatus(`Import failed: ${err?.message || 'Check file format.'}`, 'warn');
     } finally {
       fileInput.value = '';
-      fileInput.disabled = !dictionary.isAvailable();
+      setBusy(false);
     }
   });
 

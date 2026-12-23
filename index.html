@@ -222,12 +222,16 @@
           <span id="dictStatusBadge" class="badge">No file loaded</span>
         </div>
         <div id="dictMetaBox" class="note-box text-xs hidden"></div>
+        <div class="row wrap" style="gap:8px; align-items:center;">
+          <button id="dictFetchCcCantoBtn" type="button" class="btn btn-primary">Fetch CC-Canto (~1 MB)</button>
+          <span class="text-xs muted">CC BY-SA 3.0 · 33k+ entries · offline after load</span>
+        </div>
         <div class="grid-2">
           <select id="dictAdapterSelect" aria-label="Dictionary format">
             <option value="auto" selected>Auto-detect format</option>
           </select>
-          <label id="dictFileLabel" class="btn btn-primary" style="display:inline-flex; align-items:center; justify-content:center;">
-            Load dictionary file
+          <label id="dictFileLabel" class="btn" style="display:inline-flex; align-items:center; justify-content:center;">
+            Upload local file…
             <input id="dictFileInput" type="file" accept=".txt,.u8,.cedict,.csv,.json" class="hidden" />
           </label>
         </div>
@@ -292,7 +296,7 @@
       <div class="card col" style="gap:8px;">
         <div class="row between" style="align-items:center;">
           <h2>App &amp; Updates</h2>
-          <span id="moreVersionBadge" class="badge mono">v2.14.0</span>
+          <span id="moreVersionBadge" class="badge mono">v2.15.0</span>
         </div>
         <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
         <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
@@ -385,7 +389,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.14.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.15.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>

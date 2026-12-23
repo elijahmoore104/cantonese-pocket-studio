@@ -66,7 +66,7 @@ export const SOFTWARE_AND_DATA_CREDITS = Object.freeze([
     category: 'Dictionary',
     licence: 'CC BY-SA 3.0 / 4.0',
     url: 'https://cantonese.org/about.html',
-    role: 'Open Cantonese/Chinese dictionaries (CC-Canto CC BY-SA 3.0; CC-CEDICT CC BY-SA 4.0) supported for local IndexedDB import (no data bundled).',
+    role: 'Open Cantonese/Chinese dictionaries (CC-Canto CC BY-SA 3.0; CC-CEDICT CC BY-SA 4.0) loaded client-side via 1-tap jsDelivr fetch or local file import (no data bundled).',
   }),
   Object.freeze({
     id: 'cantodict',

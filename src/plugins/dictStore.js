@@ -23,6 +23,60 @@ import { IDB_STORES } from '../storage/keys.js';
 const HANZI_RE = /\p{Script=Han}/u;
 const JYUTPING_TOKEN_RE = /[a-z]+[1-6]/i;
 
+export const REMOTE_DICTIONARY_PACKS = Object.freeze({
+  'cc-canto': Object.freeze({
+    id: 'cc-canto',
+    adapterId: 'cc-canto',
+    label: 'CC-Canto (2017-02-02)',
+    filename: 'cccanto-webdist.txt',
+    licence: 'CC BY-SA 3.0',
+    approxSizeLabel: '~1 MB',
+    urls: Object.freeze([
+      'https://cdn.jsdelivr.net/gh/amadeusine/cc-canto-data@a687e469f6d5ee6873283ad3ec6fc1b35f518465/cccanto-webdist.txt',
+      'https://raw.githubusercontent.com/amadeusine/cc-canto-data/a687e469f6d5ee6873283ad3ec6fc1b35f518465/cccanto-webdist.txt',
+    ]),
+  }),
+});
+
+function mergeMeaningText(first, second) {
+  const seen = new Set();
+  const parts = [];
+  for (const raw of [first, second]) {
+    for (const seg of String(raw ?? '').split(/\s+\/\s+/)) {
+      const clean = seg.trim();
+      const key = clean.toLowerCase();
+      if (!clean || seen.has(key)) continue;
+      seen.add(key);
+      parts.push(clean);
+    }
+  }
+  return parts.join(' / ');
+}
+
+export function mergeRawDictEntries(entries = []) {
+  const byId = new Map();
+  for (const entry of entries) {
+    if (!entry || !entry.id) continue;
+    const prev = byId.get(entry.id);
+    if (!prev) {
+      byId.set(entry.id, entry);
+      continue;
+    }
+    const meaning = mergeMeaningText(prev.meaning, entry.meaning);
+    const pos = normalisePosList([...(prev.pos || []), ...(entry.pos || [])]);
+    byId.set(entry.id, {
+      ...prev,
+      meaning,
+      meaningTokens: tokeniseMeaning(meaning),
+      literal: prev.literal || entry.literal || '',
+      notes: prev.notes || entry.notes || '',
+      register: prev.register || entry.register || '',
+      pos,
+    });
+  }
+  return Array.from(byId.values());
+}
+
 export function normaliseJyutpingKey(jyutping) {
   return String(jyutping ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
@@ -132,6 +186,7 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
         label,
         extensions: [...extensions],
       })),
+    listRemotePacks: () => Object.values(REMOTE_DICTIONARY_PACKS),
     isAvailable: () => openDatabase !== openDb || isIndexedDbAvailable(),
 
     async importFromText(
@@ -150,9 +205,11 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
       if (!adapter) throw new Error(`Unknown dictionary adapter "${adapterId}".`);
       const importedAt = now || new Date().toISOString();
       const rawEntries = await adapter.parseText(String(text ?? ''));
-      const normalised = (Array.isArray(rawEntries) ? rawEntries : [])
-        .map((e) => normaliseRawDictEntry(e, adapterId))
-        .filter((e) => e.hanzi && (e.jyutping || e.meaning));
+      const normalised = mergeRawDictEntries(
+        (Array.isArray(rawEntries) ? rawEntries : [])
+          .map((e) => normaliseRawDictEntry(e, adapterId))
+          .filter((e) => e.hanzi && (e.jyutping || e.meaning)),
+      );
 
       if (normalised.length === 0) {
         return { adapterId, entryCount: 0, importedAt };
@@ -181,6 +238,62 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
       });
 
       return { adapterId, entryCount: normalised.length, importedAt };
+    },
+
+    async importFromRemote(
+      packId,
+      {
+        fetchImpl = globalThis.fetch,
+        batchSize = 1000,
+        replaceExisting = true,
+        onStatus,
+        onProgress,
+        now,
+      } = {},
+    ) {
+      const pack = REMOTE_DICTIONARY_PACKS[packId];
+      if (!pack) throw new Error(`Unknown remote dictionary pack "${packId}".`);
+      if (typeof fetchImpl !== 'function') {
+        throw new Error('Fetch API is unavailable in this environment.');
+      }
+
+      let text = '';
+      let sourceUrl = '';
+      for (const url of pack.urls) {
+        onStatus?.(`Downloading ${pack.label} (${pack.approxSizeLabel})…`);
+        try {
+          const res = await fetchImpl(url);
+          if (!res || !res.ok) continue;
+          const body = await res.text();
+          if (body && body.trim()) {
+            text = body;
+            sourceUrl = url;
+            break;
+          }
+        } catch {
+          // Try next mirror.
+        }
+      }
+
+      if (!text) {
+        throw new Error(`Could not download ${pack.label} (offline or network error).`);
+      }
+
+      const result = await this.importFromText(pack.adapterId, text, {
+        filename: pack.filename,
+        byteSize: text.length,
+        batchSize,
+        replaceExisting,
+        onProgress,
+        now,
+      });
+      return {
+        ...result,
+        packId: pack.id,
+        label: pack.label,
+        licence: pack.licence,
+        sourceUrl,
+      };
     },
 
     async lookup(
