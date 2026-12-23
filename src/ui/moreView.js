@@ -1,6 +1,6 @@
 // More menu hub view with Appearance & Pocket Pal controls and prominent Fetch updates.
 
-import { MASCOT_CATALOG, MASCOT_MOODS, createMascotSvg } from './mascot.js';
+import { MASCOT_CATALOG, MASCOT_MOODS, createMascotSvg, getMascotMeta } from './mascot.js';
 import { normaliseThemeMode } from './theme.js';
 
 const PREVIEW_CAPTIONS = Object.freeze({
@@ -46,22 +46,23 @@ export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, o
 
   function renderMascotPreview(mascotId, mood) {
     if (!mascotPreviewBtn) return;
+    const meta = getMascotMeta(mascotId);
     mascotPreviewBtn.replaceChildren(
-      createMascotSvg({ mascotId, mood, size: 56, doc: document }),
+      createMascotSvg({ mascotId: meta.id, mood, size: 56, doc: document }),
     );
-    const meta = document.createElement('div');
-    meta.className = 'col';
-    meta.style.gap = '2px';
-    meta.style.minWidth = '0';
+    const metaWrap = document.createElement('div');
+    metaWrap.className = 'col';
+    metaWrap.style.gap = '2px';
+    metaWrap.style.minWidth = '0';
     const title = document.createElement('span');
     title.className = 'text-sm font-semibold';
-    title.textContent = 'Rainbow Lorikeet · Editorial Paper-Cut';
+    title.textContent = `${meta.name} · Editorial Paper-Cut`;
     const caption = document.createElement('span');
     caption.className = 'text-xs muted';
     caption.textContent = `${PREVIEW_CAPTIONS[mood] || PREVIEW_CAPTIONS.wave} (${mood})`;
-    meta.append(title, caption);
-    mascotPreviewBtn.append(meta);
-    lastRenderedMascotId = mascotId;
+    metaWrap.append(title, caption);
+    mascotPreviewBtn.append(metaWrap);
+    lastRenderedMascotId = meta.id;
     lastRenderedMood = mood;
   }
 
@@ -70,10 +71,21 @@ export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, o
     mascotCatalogEl.replaceChildren();
     for (const item of MASCOT_CATALOG) {
       const active = item.available && item.id === activeId;
-      const pill = document.createElement('span');
-      pill.className = `tag-pill${active ? ' mascot-pill-active' : ''}`;
-      pill.textContent = active ? `${item.name} · Active` : `${item.name} · Next`;
-      mascotCatalogEl.append(pill);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mascot-pick-btn${active ? ' active' : ''}`;
+      btn.dataset.mascotId = item.id;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.append(
+        createMascotSvg({ mascotId: item.id, mood: 'wave', size: 48, label: '', doc: document }),
+      );
+      const name = document.createElement('span');
+      name.textContent = item.name;
+      btn.append(name);
+      btn.addEventListener('click', () => {
+        app.setMascot?.(item.id);
+      });
+      mascotCatalogEl.append(btn);
     }
   }
 
@@ -90,11 +102,12 @@ export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, o
       btn.classList.toggle('active', isActive);
       btn.setAttribute('aria-pressed', String(isActive));
     }
-    const mascotId = state?.prefs?.mascotId || 'lorikeet';
+    const mascotId = getMascotMeta(state?.prefs?.mascotId).id;
     const mood = MASCOT_MOODS[previewMoodIdx] || 'wave';
     if (mascotId !== lastRenderedMascotId || mood !== lastRenderedMood) {
+      const catalogChanged = mascotId !== lastRenderedMascotId;
       renderMascotPreview(mascotId, mood);
-      renderCatalog(mascotId);
+      if (catalogChanged) renderCatalog(mascotId);
     }
   }
 

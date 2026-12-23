@@ -30,7 +30,7 @@ export const REVIEW_RATINGS = Object.freeze({
 const FRONT_MODES = Object.freeze(['hanzi', 'meaning']);
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const THEME_MODES = Object.freeze(['system', 'light', 'dark']);
-export const MASCOT_IDS = Object.freeze(['lorikeet']);
+export const MASCOT_IDS = Object.freeze(['lorikeet', 'cat', 'collie']);
 
 function nonNegNumber(value, fallback = 0) {
   const num = Number(value);

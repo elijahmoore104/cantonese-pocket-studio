@@ -996,6 +996,31 @@ details.card summary::-webkit-details-marker { display: none; }
   background: color-mix(in srgb, var(--primary) 12%, var(--card));
   font-weight: 500;
 }
+.mascot-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mascot-pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 12px;
+  text-align: center;
+}
+.mascot-pick-btn.active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+  font-weight: 600;
+}
 @keyframes mascotWave {
   0%, 100% { transform: rotate(0deg); }
   25% { transform: rotate(-4deg) translateY(-1px); }
