@@ -1,7 +1,7 @@
-// Client-side raw dictionary loader, spoken frequency pack uploader, and lookup/enrichment view.
+// Client-side raw dictionary loader, Cifu frequency pack fetcher, Top 500 left-join seeder, and lookup view.
 
 import { detectDictionaryAdapterId } from '../plugins/dictAdapters.js';
-import { enrichRawEntryToCardDraft } from '../plugins/dictStore.js';
+import { buildSeedCardsFromJoin, enrichRawEntryToCardDraft } from '../plugins/dictStore.js';
 import { FREQ_TIERS, FREQ_TIER_LABELS } from '../schema/frequency.js';
 import {
   CARD_POS_TAGS,
@@ -53,9 +53,16 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
   const clearBtn = document.getElementById('dictClearBtn');
   const freqPackBadge = document.getElementById('freqPackBadge');
   const freqPackMeta = document.getElementById('freqPackMeta');
+  const cifuFetchBtn = document.getElementById('cifuFetchBtn');
   const cifuFileInput = document.getElementById('cifuFileInput');
   const cifuImportStatus = document.getElementById('cifuImportStatus');
   const cifuResetBtn = document.getElementById('cifuResetBtn');
+  const top500ProgressBadge = document.getElementById('top500ProgressBadge');
+  const top500JoinSummary = document.getElementById('top500JoinSummary');
+  const top500BatchSelect = document.getElementById('top500BatchSelect');
+  const top500SeedBtn = document.getElementById('top500SeedBtn');
+  const top500SeedStatus = document.getElementById('top500SeedStatus');
+  const top500StudyNowBtn = document.getElementById('top500StudyNowBtn');
   const searchInput = document.getElementById('dictSearchInput');
   const unitFilter = document.getElementById('dictUnitFilter');
   const posFilter = document.getElementById('dictPosFilter');
@@ -81,7 +88,10 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
   let metaLoaded = false;
   let searchTimer = null;
   let searchSeq = 0;
+  let joinSeq = 0;
   let lastResults = [];
+  let lastTop500Join = null;
+  let activeDictAdapterId = '';
   let lastAudioReady = null;
   let lastCardCount = -1;
   let lastFreqVersion = -1;
@@ -108,6 +118,27 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
           : 'text-xs muted';
   }
 
+  function setSeedStatus(msg, tone = 'muted') {
+    if (!top500SeedStatus) return;
+    top500SeedStatus.textContent = msg;
+    top500SeedStatus.className =
+      tone === 'warn'
+        ? 'lint-warn'
+        : tone === 'ok'
+          ? 'text-xs dict-status-ok'
+          : 'text-xs muted';
+  }
+
+  function setBusy(busy) {
+    const unavailable = !dictionary.isAvailable();
+    if (fetchCcCantoBtn) fetchCcCantoBtn.disabled = busy || unavailable;
+    fileInput.disabled = busy || unavailable;
+    clearBtn.disabled = busy;
+    if (cifuFetchBtn) cifuFetchBtn.disabled = busy || Boolean(frequency && !frequency.isAvailable());
+    if (cifuFileInput) cifuFileInput.disabled = busy || Boolean(frequency && !frequency.isAvailable());
+    if (top500SeedBtn && busy) top500SeedBtn.disabled = true;
+  }
+
   function refreshFreqMeta() {
     if (!frequency || !freqPackBadge || !freqPackMeta) return;
     const meta = frequency.getMeta();
@@ -119,6 +150,12 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     const dateStr = meta.importedAt ? formatDateAu(meta.importedAt) : '';
     if (dateStr) parts.push(`Loaded ${dateStr}`);
     freqPackMeta.textContent = parts.filter(Boolean).join(' · ');
+    if (cifuFetchBtn) {
+      cifuFetchBtn.disabled = !frequency.isAvailable();
+      cifuFetchBtn.textContent = meta.customLoaded
+        ? 'Re-fetch Cifu Spoken (~1.5 MB)'
+        : 'Fetch Cifu Spoken (~1.5 MB)';
+    }
     cifuResetBtn?.classList.toggle('hidden', !meta.customLoaded);
   }
 
@@ -127,6 +164,87 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       return { rank: null, tier: 'rare', matchedTerm: '', strategy: 'unranked' };
     }
     return frequency.scoreEntry(entry);
+  }
+
+  function updateTop500Ui(join, cards) {
+    if (!top500ProgressBadge || !top500JoinSummary) return;
+    const ranked = frequency?.getRankedEntries?.({ tier: 'core500', limit: 500 }) || [];
+    if (!ranked.length) {
+      top500ProgressBadge.textContent = '0 / 500 in deck';
+      top500ProgressBadge.className = 'badge tabular';
+      top500JoinSummary.textContent = 'Load a spoken frequency list above to enable Top 500 deck building.';
+      if (top500SeedBtn) top500SeedBtn.disabled = true;
+      return;
+    }
+
+    const existingHanzi = new Set(cards.map((c) => String(c?.hanzi ?? '').trim()).filter(Boolean));
+    const inDeckCount = ranked.filter((row) => existingHanzi.has(row.word)).length;
+    const seedPreview = buildSeedCardsFromJoin(join, {
+      existingCards: cards,
+      limit: 500,
+      category: 'Core 500',
+    });
+
+    top500ProgressBadge.textContent = `${inDeckCount} / ${ranked.length} in deck`;
+    top500ProgressBadge.className = inDeckCount >= ranked.length ? 'badge ok tabular' : 'badge tabular';
+
+    const matched = (join?.dictMatchedCount || 0) + (join?.fallbackMatchedCount || 0);
+    const dictLabel = activeDictAdapterId === 'cc-canto'
+      ? 'CC-Canto'
+      : activeDictAdapterId === 'words-hk'
+        ? 'Words.hk'
+        : 'dictionary';
+    const pieces = [];
+    if (join?.dictMatchedCount && join?.fallbackMatchedCount) {
+      pieces.push(
+        `${matched} / ${ranked.length} matched (${join.dictMatchedCount} ${dictLabel} + ${join.fallbackMatchedCount} Cifu Spoken)`,
+      );
+    } else if (join?.dictMatchedCount) {
+      pieces.push(`${join.dictMatchedCount} / ${ranked.length} matched (${dictLabel})`);
+    } else if (join?.fallbackMatchedCount) {
+      pieces.push(`${join.fallbackMatchedCount} / ${ranked.length} matched (Cifu Spoken)`);
+    } else {
+      pieces.push(`0 / ${ranked.length} matched`);
+    }
+    if (join?.unmatchedCount) {
+      pieces.push(`${join.unmatchedCount} missing — fetch Cifu Spoken above for 500/500 coverage`);
+    }
+    pieces.push(`${seedPreview.remainingCount} ready to add`);
+    top500JoinSummary.textContent = `${pieces.join(' · ')}.`;
+
+    if (top500SeedBtn) {
+      top500SeedBtn.disabled = seedPreview.remainingCount === 0;
+      top500SeedBtn.textContent = seedPreview.remainingCount === 0
+        ? 'Core 500 complete'
+        : 'Add to Core 500';
+    }
+    top500StudyNowBtn?.classList.toggle('hidden', inDeckCount === 0);
+  }
+
+  async function refreshTop500Join() {
+    if (!top500JoinSummary || !frequency) return;
+    const seq = ++joinSeq;
+    const ranked = frequency.getRankedEntries?.({ tier: 'core500', limit: 500 }) || [];
+    if (!ranked.length) {
+      lastTop500Join = null;
+      updateTop500Ui(null, app.getState().cards);
+      return;
+    }
+
+    try {
+      const join = await dictionary.joinRankedWords(ranked, {
+        includeFallback: true,
+        limit: 500,
+      });
+      if (seq !== joinSeq) return;
+      lastTop500Join = join;
+      updateTop500Ui(join, app.getState().cards);
+    } catch {
+      if (seq !== joinSeq) return;
+      lastTop500Join = null;
+      top500JoinSummary.textContent = 'Could not compute Top 500 join right now.';
+      if (top500SeedBtn) top500SeedBtn.disabled = true;
+    }
   }
 
   function renderResults(entries, state) {
@@ -214,16 +332,10 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     resultsWrap.append(frag);
   }
 
-  function setBusy(busy) {
-    const unavailable = !dictionary.isAvailable();
-    if (fetchCcCantoBtn) fetchCcCantoBtn.disabled = busy || unavailable;
-    fileInput.disabled = busy || unavailable;
-    clearBtn.disabled = busy;
-  }
-
   async function refreshMeta() {
     refreshFreqMeta();
     if (!dictionary.isAvailable()) {
+      activeDictAdapterId = '';
       statusBadge.textContent = 'IndexedDB unavailable';
       statusBadge.className = 'badge warn';
       metaBox.classList.add('hidden');
@@ -233,12 +345,14 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       searchInput.disabled = true;
       app.setDictReady(false);
       setImportStatus('Offline dictionary storage requires IndexedDB.', 'warn');
+      updateTop500Ui(null, app.getState().cards);
       return;
     }
 
     try {
       const meta = await dictionary.getMeta();
       const ready = Boolean(meta && meta.entryCount > 0);
+      activeDictAdapterId = ready ? String(meta.adapterId || '') : '';
       app.setDictReady(ready);
       if (fetchCcCantoBtn) {
         fetchCcCantoBtn.disabled = false;
@@ -267,11 +381,13 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
         clearBtn.classList.add('hidden');
       }
     } catch {
+      activeDictAdapterId = '';
       app.setDictReady(false);
       statusBadge.textContent = 'Storage error';
       statusBadge.className = 'badge warn';
       setImportStatus('Could not read local dictionary cache.', 'warn');
     }
+    await refreshTop500Join();
   }
 
   async function runLookup() {
@@ -292,6 +408,9 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     if (!dictionary.isAvailable()) return;
 
     try {
+      const rankedEntries = !query && freqTier !== 'all' && freqTier !== 'rare'
+        ? frequency?.getRankedEntries?.({ tier: freqTier, limit: 500 })
+        : null;
       const entries = await dictionary.lookup(query, {
         limit: 30,
         unit,
@@ -299,6 +418,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
         freqTier,
         sortByFreq,
         getFreqInfo,
+        rankedEntries,
       });
       if (seq !== searchSeq) return;
       lastResults = entries;
@@ -416,6 +536,48 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     }
   });
 
+  cifuFetchBtn?.addEventListener('click', async () => {
+    if (!frequency) return;
+    if (!frequency.isAvailable()) {
+      setCifuStatus('Local frequency uploads require IndexedDB.', 'warn');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await frequency.importFromRemote('cifu', {
+        batchSize: 1000,
+        onStatus: (msg) => setCifuStatus(msg),
+        onProgress: ({ processed, total }) => {
+          setCifuStatus(
+            `Importing ${processed.toLocaleString('en-AU')} / ${total.toLocaleString('en-AU')} words…`,
+          );
+        },
+      });
+      if (res.entryCount === 0) {
+        setCifuStatus('No valid spoken word counts found in Cifu Spoken.', 'warn');
+      } else {
+        setCifuStatus(
+          `Loaded ${res.entryCount.toLocaleString('en-AU')} spoken words from ${res.label} (${res.licence}, local only).`,
+          'ok',
+        );
+        refreshFreqMeta();
+        app.notifyFrequencyChanged();
+        await refreshTop500Join();
+        if (lastResults.length || searchInput.value.trim() || freqFilter?.value !== 'all') {
+          await runLookup();
+        }
+      }
+    } catch (err) {
+      setCifuStatus(
+        `${err?.message || 'Could not download Cifu Spoken.'} Check your connection or upload locally.`,
+        'warn',
+      );
+    } finally {
+      setBusy(false);
+    }
+  });
+
   cifuFileInput?.addEventListener('change', async () => {
     const file = cifuFileInput.files?.[0];
     if (!file || !frequency) return;
@@ -425,7 +587,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       return;
     }
 
-    cifuFileInput.disabled = true;
+    setBusy(true);
     setCifuStatus(`Reading ${file.name}…`);
     try {
       const text = await file.text();
@@ -446,13 +608,16 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
         );
         refreshFreqMeta();
         app.notifyFrequencyChanged();
-        if (lastResults.length || searchInput.value.trim()) await runLookup();
+        await refreshTop500Join();
+        if (lastResults.length || searchInput.value.trim() || freqFilter?.value !== 'all') {
+          await runLookup();
+        }
       }
     } catch (err) {
       setCifuStatus(`Upload failed: ${err?.message || 'Check file format.'}`, 'warn');
     } finally {
       cifuFileInput.value = '';
-      cifuFileInput.disabled = false;
+      setBusy(false);
     }
   });
 
@@ -463,10 +628,55 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       refreshFreqMeta();
       setCifuStatus('Reverted to built-in CC BY 4.0 HKCanCor + Rime pack.');
       app.notifyFrequencyChanged();
-      if (lastResults.length || searchInput.value.trim()) await runLookup();
+      await refreshTop500Join();
+      if (lastResults.length || searchInput.value.trim() || freqFilter?.value !== 'all') {
+        await runLookup();
+      }
     } catch {
       setCifuStatus('Could not reset local frequency pack.', 'warn');
     }
+  });
+
+  top500SeedBtn?.addEventListener('click', async () => {
+    if (!frequency) return;
+    const ranked = frequency.getRankedEntries?.({ tier: 'core500', limit: 500 }) || [];
+    if (!ranked.length) return;
+    const join = lastTop500Join || await dictionary.joinRankedWords(ranked, {
+      includeFallback: true,
+      limit: 500,
+    });
+    lastTop500Join = join;
+
+    const batchSize = Math.max(1, Number(top500BatchSelect?.value) || 50);
+    const { cards } = buildSeedCardsFromJoin(join, {
+      existingCards: app.getState().cards,
+      limit: batchSize,
+      category: 'Core 500',
+      visibility: 'public',
+    });
+    if (!cards.length) {
+      setSeedStatus('No remaining matched Top 500 words to add. Fetch Cifu Spoken above for 500/500 coverage.');
+      updateTop500Ui(join, app.getState().cards);
+      return;
+    }
+
+    app.addCards(cards, {
+      activeCategory: 'Core 500',
+      expandFirst: false,
+      notice: `Added ${cards.length} Core 500 word${cards.length === 1 ? '' : 's'} to your deck.`,
+    });
+    const existingAfter = new Set(app.getState().cards.map((c) => String(c?.hanzi ?? '').trim()));
+    const nowInDeck = ranked.filter((r) => existingAfter.has(r.word)).length;
+    setSeedStatus(
+      `Added ${cards.length} word${cards.length === 1 ? '' : 's'} to Core 500 (now ${nowInDeck} / ${ranked.length} in deck). Open Cards → Due today to study.`,
+      'ok',
+    );
+    top500StudyNowBtn?.classList.remove('hidden');
+  });
+
+  top500StudyNowBtn?.addEventListener('click', () => {
+    app.setQuizCategory('Due');
+    app.setTab('quiz');
   });
 
   searchInput.addEventListener('input', () => {
@@ -487,6 +697,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     try {
       await dictionary.clearDictionary();
       lastResults = [];
+      activeDictAdapterId = '';
       searchInput.value = '';
       if (unitFilter) unitFilter.value = 'all';
       if (posFilter) posFilter.value = 'all';
@@ -540,7 +751,12 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       ) {
         renderResults(lastResults, state);
       }
-      if (state.freqVersion !== lastFreqVersion) refreshFreqMeta();
+      if (state.freqVersion !== lastFreqVersion) {
+        refreshFreqMeta();
+        refreshTop500Join();
+      } else if (state.cards.length !== lastCardCount && lastTop500Join) {
+        updateTop500Ui(lastTop500Join, state.cards);
+      }
       lastAudioReady = state.hkAudioReady;
       lastCardCount = state.cards.length;
       lastFreqVersion = state.freqVersion;

@@ -155,6 +155,51 @@ export function queryByIndex(db, storeName, indexName, query, limit = 50) {
   });
 }
 
+export function queryBatchByIndex(db, storeName, indexName, keys = [], perKeyLimit = 8) {
+  const uniqueKeys = [];
+  const seen = new Set();
+  for (const raw of keys) {
+    const key = String(raw ?? '').trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    uniqueKeys.push(key);
+  }
+  const out = new Map();
+  if (!uniqueKeys.length) return Promise.resolve(out);
+  const maxPerKey = Math.max(1, Number(perKeyLimit) || 8);
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const index = tx.objectStore(storeName).index(indexName);
+    let pending = uniqueKeys.length;
+    let failed = false;
+
+    const fail = (err) => {
+      if (failed) return;
+      failed = true;
+      reject(err || new Error('IndexedDB batch index query failed.'));
+    };
+
+    for (const key of uniqueKeys) {
+      const bucket = [];
+      out.set(key, bucket);
+      const req = index.openCursor(key);
+      req.onsuccess = () => {
+        if (failed) return;
+        const cursor = req.result;
+        if (!cursor || bucket.length >= maxPerKey) {
+          pending -= 1;
+          if (pending === 0) resolve(out);
+          return;
+        }
+        bucket.push(cursor.value);
+        cursor.continue();
+      };
+      req.onerror = () => fail(req.error);
+    }
+  });
+}
+
 export function getAllRecords(db, storeName, limit = 0) {
   const max = Math.max(0, Number(limit) || 0);
   return new Promise((resolve, reject) => {

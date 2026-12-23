@@ -19,6 +19,7 @@ export const CARD_VISIBILITIES = Object.freeze(['public', 'private']);
 export const CARD_SOURCES = Object.freeze(['starter', 'user', 'gemini', 'dictionary']);
 export const AUDIO_MODES = Object.freeze(['tts-zh-hk', 'external', 'blob']);
 export const DEFAULT_CATEGORIES = Object.freeze([
+  'Core 500',
   'Affectionate',
   'Actions',
   'Gaming',
