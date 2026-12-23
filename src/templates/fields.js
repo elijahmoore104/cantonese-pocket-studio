@@ -2,6 +2,7 @@
 
 import { extractBreakdownTerms } from '../plugins/segmenter.js';
 import { FREQ_TIER_LABELS } from '../schema/frequency.js';
+import { formatProvenanceParts } from '../schema/provenance.js';
 import { POS_LABELS, UNIT_LABELS } from '../schema/taxonomy.js';
 import { TONE_MAP, extractContours } from '../schema/tones.js';
 import { escapeHtml, getPrimaryTerm } from './registry.js';
@@ -152,6 +153,31 @@ export const DOM_FIELD_RENDERERS = Object.freeze({
     const wrap = el(doc, 'div', 'row wrap');
     wrap.style.gap = '5px';
     for (const tag of value) wrap.append(el(doc, 'span', 'tag-pill', `#${tag}`));
+    return wrap;
+  },
+
+  provenanceNote: (value, _card, _spec, _ctx, doc) => {
+    const parts = formatProvenanceParts(value);
+    if (!parts) return null;
+    const wrap = el(doc, 'div', 'provenance-note text-xs muted');
+    wrap.append(doc.createTextNode('Base: '));
+    if (parts.upstreamUrl) {
+      const link = el(doc, 'a', 'provenance-link', parts.sourceText);
+      link.href = parts.upstreamUrl;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      wrap.append(link);
+    } else {
+      wrap.append(el(doc, 'span', 'font-medium', parts.sourceText));
+    }
+    if (parts.editedText) {
+      wrap.append(doc.createTextNode(' · Edited: '));
+      wrap.append(el(doc, 'span', '', parts.editedText));
+    }
+    if (parts.addedText) {
+      wrap.append(doc.createTextNode(' · Added: '));
+      wrap.append(el(doc, 'span', '', parts.addedText));
+    }
     return wrap;
   },
 

@@ -46,5 +46,8 @@
   - Built reproducible compact `CC BY 4.0` pack (`scripts/build-freq-pack.py` → `data/freq-hk-spoken.json`, `6,000` words, `50.3 KiB`) from **HKCanCor** (`Luke & Wong 2015`) + **Rime Cantonese** non-map lexicon (`CanCLID`); excludes `ODbL` map data, `CantoMap`, and `Cifu` (optional local client-side IDB upload only).
   - Grouped words into **Top 500 / Top 1k / Top 3k / Rare** tiers with rarest-word sentence scoring (`src/schema/frequency.js`) and IndexedDB v3 persistence (`src/plugins/frequencyStore.js`).
   - Added tier pills, filters, **Group by tier** in `Phrases`, **Common first** sort & local Cifu upload in `Dictionary`, and persisted **New: Common first** queue ordering in `Flashcards`.
+- [x] **Field-Level Dictionary Provenance & Attribution (PR 3.6):**
+  - Additive optional `provenance` object on `CardV2` (staying `schemaVersion: 2`) recording upstream source/licence (`CC-Canto` `CC BY-SA 3.0`, `Words.hk` `Non-Commercial Open Data 1.0`, or local custom import), `importedFields`, `editedFields`, and `addedFields` via `src/schema/provenance.js`.
+  - Captures initial provenance in `enrichRawEntryToCardDraft`, reconciles edits/additions on every save (`state.saveCard`), shows a form hint, renders clickable attribution on expanded cards (`provenanceNote`), preserves provenance in JSON backups, and emits `src:<upstream>` tags in AnkiDroid TSV exports.
 
 *Last updated: 23 Dec 2026*

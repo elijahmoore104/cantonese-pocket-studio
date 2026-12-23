@@ -39,6 +39,7 @@ export const CARD_TEMPLATES = Object.freeze({
       { field: 'examples', as: 'exampleList' },
       { field: 'hanzi', as: 'componentWords', when: (c) => c.unit !== 'word' },
       { field: 'tags', as: 'tagPills' },
+      { field: 'provenance', as: 'provenanceNote' },
     ],
     actions: [
       { action: 'strokePad', label: 'Strokes', when: (_c, ctx) => Boolean(ctx?.plugins?.strokes?.enabled) },

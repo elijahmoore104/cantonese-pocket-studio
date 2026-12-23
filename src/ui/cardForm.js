@@ -1,5 +1,6 @@
 // Add/Edit phrase form controller with live non-blocking LSHK Jyutping linting.
 
+import { formatProvenanceParts } from '../schema/provenance.js';
 import {
   CARD_POS_TAGS,
   POS_LABELS,
@@ -25,6 +26,7 @@ export function mountCardForm({ app }) {
   const fTags = document.getElementById('fTags');
   const fNotes = document.getElementById('fNotes');
   const saveBtn = document.getElementById('saveCardBtn');
+  const provenanceHintEl = document.getElementById('formProvenanceHint');
 
   let lastEditingId = undefined;
   let lastDraftCard = null;
@@ -109,8 +111,33 @@ export function mountCardForm({ app }) {
     selectedPos.clear();
     syncPosButtons();
     unitTouched = false;
+    if (provenanceHintEl) {
+      provenanceHintEl.textContent = '';
+      provenanceHintEl.classList.add('hidden');
+    }
     updateLint();
   });
+
+  function updateProvenanceHint(card, { isEdit = false, isDraft = false } = {}) {
+    if (!provenanceHintEl) return;
+    const parts = (isEdit || isDraft) ? formatProvenanceParts(card?.provenance) : null;
+    if (!parts) {
+      provenanceHintEl.textContent = '';
+      provenanceHintEl.classList.add('hidden');
+      return;
+    }
+    if (isDraft) {
+      provenanceHintEl.textContent = `Base: ${parts.sourceText} — fields you add or edit are tracked automatically.`;
+    } else {
+      const extras = [];
+      if (parts.editedText) extras.push(`Edited: ${parts.editedText}`);
+      if (parts.addedText) extras.push(`Added: ${parts.addedText}`);
+      provenanceHintEl.textContent = extras.length
+        ? `Base: ${parts.sourceText} · ${extras.join(' · ')}`
+        : `Base: ${parts.sourceText}`;
+    }
+    provenanceHintEl.classList.remove('hidden');
+  }
 
   function populate(card, { isEdit = false, isDraft = false } = {}) {
     titleEl.textContent = isEdit
@@ -135,6 +162,7 @@ export function mountCardForm({ app }) {
     fVisibility.value = card?.visibility === 'private' ? 'private' : 'public';
     fTags.value = Array.isArray(card?.tags) ? card.tags.join(', ') : '';
     fNotes.value = card?.notes || '';
+    updateProvenanceHint(card, { isEdit, isDraft });
     updateLint();
   }
 

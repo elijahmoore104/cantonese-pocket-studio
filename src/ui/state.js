@@ -3,6 +3,7 @@
 import { createLegacyMasteryScheduler } from '../plugins/srsLegacy.js';
 import { createCard } from '../schema/card.js';
 import { FREQ_TIERS } from '../schema/frequency.js';
+import { reconcileProvenance } from '../schema/provenance.js';
 import { REVIEW_RATINGS, createReviewRecord } from '../schema/review.js';
 import { isPublicCard } from '../schema/validate.js';
 
@@ -333,7 +334,8 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
         ? state.cards.find((c) => c.id === state.editingId)
         : null;
 
-      const card = createCard(
+      const baseRecord = existing || state.draftCard || null;
+      const candidate = createCard(
         existing
           ? {
               ...existing,
@@ -341,6 +343,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
               id: existing.id,
               source: existing.source,
               examples: existing.examples,
+              provenance: existing.provenance,
               createdAt: existing.createdAt,
               updatedAt: now,
             }
@@ -349,11 +352,16 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
               unit: input.unit ?? state.draftCard?.unit,
               pos: input.pos ?? state.draftCard?.pos,
               source: state.draftCard?.source || 'user',
+              provenance: state.draftCard?.provenance,
               createdAt: now,
               updatedAt: now,
             },
         { now },
       );
+      const reconciled = baseRecord?.provenance
+        ? reconcileProvenance(baseRecord.provenance, baseRecord, candidate)
+        : null;
+      const card = reconciled ? { ...candidate, provenance: reconciled } : candidate;
 
       const nextCards = existing
         ? state.cards.map((c) => (c.id === existing.id ? card : c))

@@ -4,6 +4,7 @@
  * never inside Card JSON.
  */
 
+import { normaliseProvenance } from './provenance.js';
 import {
   CARD_POS_TAGS,
   CARD_UNITS,
@@ -117,6 +118,7 @@ export function createCard(input = {}, options = {}) {
     : [];
   const createdAt = cleanString(input.createdAt) || now;
   const updatedAt = cleanString(input.updatedAt) || now;
+  const provenance = normaliseProvenance(input.provenance);
 
   return {
     id,
@@ -137,6 +139,7 @@ export function createCard(input = {}, options = {}) {
     source,
     createdAt,
     updatedAt,
+    ...(provenance ? { provenance } : {}),
   };
 }
 
