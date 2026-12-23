@@ -1,5 +1,5 @@
 // Split app-shell cache and persistent stroke cache (survives shell version bumps).
-const APP_CACHE = 'canto-studio-shell-v2.11.0';
+const APP_CACHE = 'canto-studio-shell-v2.12.0';
 const STROKE_CACHE = 'canto-studio-strokes-v1';
 const STROKE_CDN_PREFIX = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@';
 const KEEP_CACHES = new Set([APP_CACHE, STROKE_CACHE]);
@@ -10,6 +10,7 @@ const ASSETS = [
   './manifest.json',
   './icon.svg',
   './data/vocab-starter.json',
+  './data/freq-hk-spoken.json',
   './styles/tokens.css',
   './styles/base.css',
   './styles/components.css',
@@ -18,6 +19,7 @@ const ASSETS = [
   './src/data/references.js',
   './src/schema/tones.js',
   './src/schema/taxonomy.js',
+  './src/schema/frequency.js',
   './src/schema/card.js',
   './src/schema/review.js',
   './src/schema/validate.js',
@@ -38,6 +40,7 @@ const ASSETS = [
   './src/plugins/srsLegacy.js',
   './src/plugins/geminiImporter.js',
   './src/plugins/segmenter.js',
+  './src/plugins/frequencyStore.js',
   './src/plugins/dictAdapters.js',
   './src/plugins/dictStore.js',
   './src/plugins/strokeMatcher.js',

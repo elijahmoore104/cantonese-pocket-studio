@@ -2,6 +2,7 @@
 
 import { createCcCantoAdapter, createWordsHkAdapter } from './dictAdapters.js';
 import { createDictionaryManager } from './dictStore.js';
+import { createFrequencyManager } from './frequencyStore.js';
 import { createGeminiLineImporter } from './geminiImporter.js';
 import { createCantoneseSegmenter } from './segmenter.js';
 import { createFsrsLiteScheduler } from './srsFsrs.js';
@@ -23,6 +24,7 @@ export function createPluginRegistry(overrides = {}) {
     srs: overrides.srs || createFsrsLiteScheduler(),
     geminiImporter: overrides.geminiImporter || createGeminiLineImporter(),
     segmenter: overrides.segmenter || createCantoneseSegmenter(),
+    frequency: overrides.frequency || createFrequencyManager(),
     dictionary:
       overrides.dictionary ||
       createDictionaryManager({ adapters: [createCcCantoAdapter(), createWordsHkAdapter()] }),

@@ -11,6 +11,7 @@ const REQUIRED_ROOT_ASSETS = [
   './manifest.json',
   './icon.svg',
   './data/vocab-starter.json',
+  './data/freq-hk-spoken.json',
 ];
 
 function walkFiles(dirRel, ext) {

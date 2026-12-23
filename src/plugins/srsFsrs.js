@@ -223,11 +223,12 @@ export function createFsrsLiteScheduler({
     const dueReview = [];
     const fresh = [];
 
-    for (const card of cards) {
+    for (let i = 0; i < cards.length; i += 1) {
+      const card = cards[i];
       const raw = records?.[card.id];
       const rec = raw ? seedLegacyRecord(raw, nowIso) : null;
       if (!rec || rec.state === 'new') {
-        fresh.push(card);
+        fresh.push({ card, idx: i });
         continue;
       }
       if (!isCardDue(rec, nowIso, options)) continue;
@@ -240,10 +241,19 @@ export function createFsrsLiteScheduler({
 
     learning.sort((a, b) => a.dueMs - b.dueMs);
     dueReview.sort((a, b) => a.dueMs - b.dueMs);
+    if (options.newCardOrder === 'freq-asc' && typeof options.getCardFreqRank === 'function') {
+      fresh.sort((a, b) => {
+        const raRaw = Number(options.getCardFreqRank(a.card));
+        const rbRaw = Number(options.getCardFreqRank(b.card));
+        const ra = Number.isFinite(raRaw) && raRaw >= 1 ? raRaw : Infinity;
+        const rb = Number.isFinite(rbRaw) && rbRaw >= 1 ? rbRaw : Infinity;
+        return ra - rb || a.idx - b.idx;
+      });
+    }
     return [
       ...learning.map((x) => x.card),
       ...dueReview.map((x) => x.card),
-      ...fresh,
+      ...fresh.map((x) => x.card),
     ];
   }
 

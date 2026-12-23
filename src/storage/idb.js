@@ -43,6 +43,20 @@ export function initIdbSchema(db, tx = null) {
     db.createObjectStore(IDB_STORES.DICT_META, { keyPath: 'id' });
   }
 
+  let freqStore;
+  if (!db.objectStoreNames.contains(IDB_STORES.FREQ_ENTRIES)) {
+    freqStore = db.createObjectStore(IDB_STORES.FREQ_ENTRIES, { keyPath: 'word' });
+  } else if (tx && typeof tx.objectStore === 'function') {
+    freqStore = tx.objectStore(IDB_STORES.FREQ_ENTRIES);
+  }
+  if (freqStore) {
+    ensureIndex(freqStore, 'by_rank', 'rank', { unique: false });
+  }
+
+  if (!db.objectStoreNames.contains(IDB_STORES.FREQ_META)) {
+    db.createObjectStore(IDB_STORES.FREQ_META, { keyPath: 'id' });
+  }
+
   if (!db.objectStoreNames.contains(IDB_STORES.STROKES)) {
     db.createObjectStore(IDB_STORES.STROKES, { keyPath: 'char' });
   }
@@ -138,5 +152,31 @@ export function queryByIndex(db, storeName, indexName, query, limit = 50) {
       cursor.continue();
     };
     req.onerror = () => reject(req.error || new Error('IndexedDB index query failed.'));
+  });
+}
+
+export function getAllRecords(db, storeName, limit = 0) {
+  const max = Math.max(0, Number(limit) || 0);
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const store = tx.objectStore(storeName);
+    if (typeof store.getAll === 'function' && max === 0) {
+      const req = store.getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => reject(req.error || new Error('IndexedDB getAll failed.'));
+      return;
+    }
+    const req = store.openCursor();
+    const results = [];
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor || (max > 0 && results.length >= max)) {
+        resolve(results);
+        return;
+      }
+      results.push(cursor.value);
+      cursor.continue();
+    };
+    req.onerror = () => reject(req.error || new Error('IndexedDB cursor scan failed.'));
   });
 }

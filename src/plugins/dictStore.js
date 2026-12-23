@@ -1,6 +1,7 @@
 // Pluggable IndexedDB-backed raw dictionary loader boundary and CardV2 enricher.
 
 import { createCard } from '../schema/card.js';
+import { compareFreqRank } from '../schema/frequency.js';
 import {
   extractNonPosLabels,
   normalisePosList,
@@ -8,6 +9,7 @@ import {
 } from '../schema/taxonomy.js';
 import {
   clearStore,
+  getAllRecords,
   getRecord,
   isIndexedDbAvailable,
   openDb,
@@ -178,19 +180,40 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
       return { adapterId, entryCount: normalised.length, importedAt };
     },
 
-    async lookup(query, { limit = 25, unit = '', pos = '' } = {}) {
+    async lookup(
+      query,
+      {
+        limit = 25,
+        unit = '',
+        pos = '',
+        freqTier = '',
+        sortByFreq = false,
+        getFreqInfo = null,
+      } = {},
+    ) {
       const q = String(query ?? '').trim();
       const unitFilter = unit && unit !== 'all' ? String(unit).trim() : '';
       const posFilter = pos && pos !== 'all' ? String(pos).trim() : '';
-      if (!q && !unitFilter && !posFilter) return [];
+      const freqTierFilter = freqTier && freqTier !== 'all' ? String(freqTier).trim() : '';
+      if (!q && !unitFilter && !posFilter && !freqTierFilter) return [];
       const max = Math.max(1, Number(limit) || 25);
-      const hasFilter = Boolean(unitFilter || posFilter);
-      const fetchLimit = hasFilter ? Math.max(max * 6, 150) : max;
+      const hasFreq = Boolean(freqTierFilter || (sortByFreq && typeof getFreqInfo === 'function'));
+      const hasFilter = Boolean(unitFilter || posFilter || freqTierFilter);
+      const fetchLimit = hasFreq
+        ? Math.max(max * 10, 300)
+        : hasFilter
+          ? Math.max(max * 6, 150)
+          : max;
+
+      const freqOf = (row) => (typeof getFreqInfo === 'function' ? getFreqInfo(row) : null);
 
       const matchesFilter = (row) => {
         if (!row) return false;
         if (unitFilter && row.unit !== unitFilter) return false;
         if (posFilter && (!Array.isArray(row.pos) || !row.pos.includes(posFilter))) return false;
+        if (freqTierFilter && typeof getFreqInfo === 'function') {
+          if (freqOf(row)?.tier !== freqTierFilter) return false;
+        }
         return true;
       };
 
@@ -199,8 +222,10 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
         if (!q) {
           if (posFilter) {
             rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_pos', posFilter, fetchLimit);
-          } else {
+          } else if (unitFilter) {
             rows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_unit', unitFilter, fetchLimit);
+          } else {
+            rows = await getAllRecords(db, IDB_STORES.DICT_ENTRIES, fetchLimit);
           }
         } else if (HANZI_RE.test(q) || JYUTPING_TOKEN_RE.test(q)) {
           const isHanzi = HANZI_RE.test(q);
@@ -243,7 +268,14 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
               }
             }
             return Array.from(scores.values())
-              .sort((a, b) => b.score - a.score || a.row.meaning.length - b.row.meaning.length)
+              .sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                if (sortByFreq && typeof getFreqInfo === 'function') {
+                  const cmp = compareFreqRank(freqOf(a.row)?.rank, freqOf(b.row)?.rank);
+                  if (cmp !== 0) return cmp;
+                }
+                return a.row.meaning.length - b.row.meaning.length;
+              })
               .slice(0, max)
               .map((entry) => entry.row);
           }
@@ -255,9 +287,12 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
           if (!row || seen.has(row.id) || !matchesFilter(row)) continue;
           seen.add(row.id);
           unique.push(row);
-          if (unique.length >= max) break;
+          if (!(sortByFreq && typeof getFreqInfo === 'function') && unique.length >= max) break;
         }
-        return unique;
+        if (sortByFreq && typeof getFreqInfo === 'function') {
+          unique.sort((a, b) => compareFreqRank(freqOf(a)?.rank, freqOf(b)?.rank));
+        }
+        return unique.slice(0, max);
       });
     },
 

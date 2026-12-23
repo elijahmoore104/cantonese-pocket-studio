@@ -23,14 +23,14 @@ Cantonese Pocket Studio was designed and built with **AI assistance** as a perso
 | CC-Canto & CC-CEDICT | Dictionary | Open Cantonese/Chinese dictionaries (`CC-Canto` CC BY-SA 3.0; `CC-CEDICT` CC BY-SA 4.0) supported for local IndexedDB import (no data bundled) | CC BY-SA 3.0 / 4.0 | [cantonese.org](https://cantonese.org/about.html) |
 | CantoDict | Dictionary | External Cantonese character & compound dictionary linked from word/phrase cards only (no data scraped, imported, or bundled) | All Rights Reserved (Link only) | [cantonese.sheik.co.uk](https://www.cantonese.sheik.co.uk/dictionary/) |
 | AnkiDroid | Export Target | Supported `.tsv` flashcard export format with strict `{{tts zh_HK:Front}}` audio locking (no AnkiDroid code bundled) | GPL-3.0 | [docs.ankidroid.org](https://docs.ankidroid.org/) |
-| HKCanCor / PyCantonese *(Planned PR 3.4+)* | Spoken Corpus | Planned primary spoken HK Cantonese corpus (Luke & Wong 2015, CC BY 4.0) for compact high-frequency word tiers | CC BY 4.0 / MIT | [hkcancor](https://github.com/fcbond/hkcancor) |
-| Rime Cantonese *(Planned PR 3.4+)* | Spoken Lexicon | Planned CanCLID HK Cantonese lexicon & word weights (CC BY 4.0; excluding ODbL map data) complementing HKCanCor | CC BY 4.0 (excl. maps) | [rime-cantonese](https://github.com/rime/rime-cantonese) |
-| Cifu Spoken *(Planned PR 3.4+, local upload)* | Spoken Corpus | Planned optional client-side IndexedDB frequency-list upload (Lai & Winterstein 2020; never bundled in git) | GPL-3.0 | [Cifu](https://github.com/gwinterstein/Cifu) |
+| HKCanCor / PyCantonese | Spoken Corpus | Primary spoken HK Cantonese corpus (Luke & Wong 2015, CC BY 4.0) powering the compact spoken frequency pack | CC BY 4.0 / MIT | [hkcancor](https://github.com/fcbond/hkcancor) |
+| Rime Cantonese | Spoken Lexicon | CanCLID HK Cantonese lexicon weights (`essay-cantonese.txt`, CC BY 4.0; excluding ODbL map data) complementing HKCanCor | CC BY 4.0 (excl. maps) | [rime-cantonese](https://github.com/rime/rime-cantonese) |
+| Cifu Spoken *(Optional local upload)* | Spoken Corpus | Optional client-side IndexedDB frequency-list upload (Lai & Winterstein 2020; never bundled in git) | GPL-3.0 | [Cifu](https://github.com/gwinterstein/Cifu) |
 
-## Fair-Use & Bundling Boundaries (PR 3.4+)
+## Fair-Use & Bundling Boundaries
 
-- **Safe to bundle compact packs (with attribution):** **HKCanCor** (`CC BY 4.0`, Luke & Wong 2015) and **Rime Cantonese** non-map lexicon (`CC BY 4.0`, CanCLID).
-- **Must exclude from bundled packs:** `jyut6ping3.maps.dict.yaml` (`ODbL 1.0`), PyCantonese's `CantoMap` (`GPL-3.0`), `Cifu` (`GPL-3.0` — optional local user upload only), `Words.hk` (`Non-Commercial Open Data 1.0` — outbound links & local user import only), `CC-Canto` / `CC-CEDICT` (`CC BY-SA 3.0 / 4.0` — local user import only), and `CantoDict` (`All Rights Reserved` — outbound links only).
+- **Bundled compact pack (with attribution):** **HKCanCor** (`CC BY 4.0`, Luke & Wong 2015) and **Rime Cantonese** non-map lexicon (`CC BY 4.0`, CanCLID) via `scripts/build-freq-pack.py` → `data/freq-hk-spoken.json`.
+- **Excluded from bundled packs:** `jyut6ping3.maps.dict.yaml` (`ODbL 1.0`), PyCantonese's `CantoMap` (`GPL-3.0`), `Cifu` (`GPL-3.0` — optional local user upload only), `Words.hk` (`Non-Commercial Open Data 1.0` — outbound links & local user import only), `CC-Canto` / `CC-CEDICT` (`CC BY-SA 3.0 / 4.0` — local user import only), and `CantoDict` (`All Rights Reserved` — outbound links only).
 
 ## Cantonese Learning & Training Index
 
@@ -40,10 +40,10 @@ Cantonese Pocket Studio was designed and built with **AI assistance** as a perso
 | Words.hk Open Data | Used in This App | Offline Data | Non-Commercial Open Data 1.0 local download compatible with the Dictionary loader | [words.hk/base/hoifong](https://words.hk/base/hoifong/) |
 | CC-Canto Downloads | Used in This App | Offline Data | CC-Canto (CC BY-SA 3.0) and CC-CEDICT (CC BY-SA 4.0) downloads for offline import | [cantonese.org/download](https://cantonese.org/download.html) |
 | CantoDict | Used in This App | Dictionaries | External web reference linked from cards for character lookups (link only) | [cantonese.sheik.co.uk](https://www.cantonese.sheik.co.uk/dictionary/) |
+| PyCantonese & HKCanCor | Used in This App | Spoken Corpora | Spoken HK Cantonese corpus documentation behind the built-in frequency pack | [pycantonese.org](https://pycantonese.org/) |
 | AnkiDroid User Manual | Used in This App | Flashcards & Sync | Guide for importing `.tsv` exports and configuring `zh_HK` TTS voices on Android | [docs.ankidroid.org](https://docs.ankidroid.org/) |
 | Jyutping.org | Additional Resources | Pronunciation & Tones | Open-source CanCLID interactive HK Jyutping & 6-tone audio guide (MIT) | [jyutping.org/en](https://jyutping.org/en/) |
 | LSHK Jyutping Scheme | Additional Resources | Pronunciation & Tones | Official syllable, initial, final, and tone specification | [lshk.org](https://lshk.org/jyutping-scheme/) |
-| PyCantonese & HKCanCor | Additional Resources | Spoken Corpora | Open spoken HK Cantonese corpus documentation & NLP reference | [pycantonese.org](https://pycantonese.org/) |
 | FSRS Algorithm Guide | Additional Resources | Spaced Repetition | Stability, difficulty, and retrievability behind the Flashcards scheduler | [FSRS Wiki](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm) |
 
 *Last updated: 23 Dec 2026*
