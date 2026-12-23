@@ -10,6 +10,7 @@ import { mountFlashcardView } from './ui/flashcardView.js';
 import { mountGeminiPastePanel } from './ui/geminiPastePanel.js';
 import { mountMoreView } from './ui/moreView.js';
 import { resolveActiveNavTab } from './ui/nav.js';
+import { mountReferencesView } from './ui/referencesView.js';
 import { createAppState } from './ui/state.js';
 import { mountStrokeModal } from './ui/strokeModal.js';
 import { mountSyncView } from './ui/syncView.js';
@@ -218,6 +219,7 @@ async function main() {
     onOpenStrokes: openStrokes,
   });
   const toneGuideView = mountToneGuideView({ audio, onBlockedAudio: showBlockedAudio });
+  const referencesView = mountReferencesView();
   let swController = {
     checkForUpdates: async () => 'unavailable',
     applyUpdate: () => {},
@@ -262,6 +264,7 @@ async function main() {
     if (state.activeTab === 'dict') dictView.render(state);
     if (state.activeTab === 'quiz') flashcardView.render(state);
     if (state.activeTab === 'tones') toneGuideView.render();
+    if (state.activeTab === 'refs') referencesView.render();
     syncView.render(state);
   }
 

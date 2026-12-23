@@ -14,6 +14,7 @@ Read this index first, then open only the specific file(s) needed for your task.
 | Card v2 schema, templates, visibility boundary, and SW caching | [architecture.md](context/architecture.md) | `context/` |
 | Cantonese teaching rules, Chao pitch contours (`55`–`21`), and Jyutping standards | [learning-rules.md](context/learning-rules.md) | `context/` |
 | Repo conventions, privacy guardrails, and hook setup | [conventions.md](context/conventions.md) | `context/` |
+| AI-build disclosure, upstream credits, licences, and Cantonese learning links | [references.md](context/references.md) | `context/` |
 | Phase roadmap & locked consolidation decisions | [roadmap.md](context/roadmap.md) | `context/` |
 | Structured starter vocabulary (`schemaVersion: 2`) | [vocab-starter.json](data/vocab-starter.json) | `data/` |
 | Live GitHub Pages PWA shell | [index.html](index.html) | `/` |
@@ -28,7 +29,7 @@ cantonese-pocket-studio/
 ├── sw.js                     # Split-cache service worker
 ├── icon.svg                  # App icon (粵)
 ├── styles/                   # tokens.css, base.css, components.css
-├── src/                      # schema/, templates/, storage/, audio/, exporters/, plugins/, ui/, app.js
+├── src/                      # data/, schema/, templates/, storage/, audio/, exporters/, plugins/, ui/, app.js
 ├── data/vocab-starter.json   # Single source of truth (v2, public cards only)
 ├── context/                  # Modular AI-readable context docs
 ├── scripts/                  # privacy-check.py, install-hooks.sh, verify-sw-assets.mjs
@@ -41,4 +42,4 @@ cantonese-pocket-studio/
 2. Tap **⋮** (Chrome) or **☰** (Samsung Internet) → **Add to Home screen** / **Install app**.
 3. Launches fullscreen with offline caching and persistent `localStorage`.
 
-*Last updated: 22 Dec 2026*
+*Last updated: 23 Dec 2026*

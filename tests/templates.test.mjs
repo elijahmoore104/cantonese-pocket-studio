@@ -225,12 +225,43 @@ test('expanded templates gate external links for sentence cards and render safe 
 test('nav helper maps primary tabs, More sub-tabs, and unknown values cleanly', async () => {
   const { MORE_SUBTABS, PRIMARY_TABS, resolveActiveNavTab } = await import('../src/ui/nav.js');
   assert.deepEqual(PRIMARY_TABS, ['browse', 'quiz', 'dict', 'more']);
-  assert.deepEqual(MORE_SUBTABS, ['tones', 'prompt']);
+  assert.deepEqual(MORE_SUBTABS, ['tones', 'prompt', 'refs']);
   assert.equal(resolveActiveNavTab('browse'), 'browse');
   assert.equal(resolveActiveNavTab('quiz'), 'quiz');
   assert.equal(resolveActiveNavTab('dict'), 'dict');
   assert.equal(resolveActiveNavTab('more'), 'more');
   assert.equal(resolveActiveNavTab('tones'), 'more');
   assert.equal(resolveActiveNavTab('prompt'), 'more');
+  assert.equal(resolveActiveNavTab('refs'), 'more');
   assert.equal(resolveActiveNavTab('unknown-tab'), 'browse');
+});
+
+test('references data includes AI disclosure, unique ids, valid https URLs, and licences', async () => {
+  const {
+    BUILD_DISCLOSURE,
+    SOFTWARE_AND_DATA_CREDITS,
+    TRAINING_AND_LEARNING_LINKS,
+  } = await import('../src/data/references.js');
+
+  assert.match(BUILD_DISCLOSURE.summary, /\bAI\b/i);
+  assert.match(BUILD_DISCLOSURE.summary, /open-source/i);
+  assert.ok(Array.isArray(BUILD_DISCLOSURE.points) && BUILD_DISCLOSURE.points.length >= 2);
+
+  assert.ok(SOFTWARE_AND_DATA_CREDITS.length >= 12);
+  const creditIds = new Set();
+  for (const item of SOFTWARE_AND_DATA_CREDITS) {
+    assert.ok(item.id && !creditIds.has(item.id), `duplicate/empty credit id: ${item.id}`);
+    creditIds.add(item.id);
+    assert.ok(item.name && item.category && item.licence && item.role);
+    assert.match(item.url, /^https:\/\/.+/);
+  }
+
+  assert.ok(TRAINING_AND_LEARNING_LINKS.length >= 6);
+  const trainingIds = new Set();
+  for (const item of TRAINING_AND_LEARNING_LINKS) {
+    assert.ok(item.id && !trainingIds.has(item.id), `duplicate/empty training id: ${item.id}`);
+    trainingIds.add(item.id);
+    assert.ok(item.name && item.topic && item.note);
+    assert.match(item.url, /^https:\/\/.+/);
+  }
 });

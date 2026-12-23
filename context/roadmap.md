@@ -38,9 +38,9 @@
 - [x] **Mobile App Menu Redesign & Fetch Updates (PR 3.3a):**
   - Replaced top scrolling tab strip with a fixed 4-item bottom navigation bar (`Phrases`, `Cards`, `Dict`, `More`) with safe-area padding for Samsung S26 Ultra.
   - Added a clean `More` menu hub grouping `Tone Guide`, `Prompt & Sync`, and an **App & Updates** card with active shell version, prominent **Fetch updates** button, update indicator dot, and **Reload now** action.
-- [ ] **References, Credits & Learning Resources Index (Priority Next — PR 3.3b):**
+- [x] **References, Credits & Learning Resources Index (PR 3.3b):**
   - Explicit transparency note stating Cantonese Pocket Studio was built using AI assistance and runs on existing open standards, packages, datasets, and browser APIs.
-  - Centralised, linked index (both `context/references.md` registered in `README.md` and an in-app **About, Credits & Learning Links** section in the PWA) covering every package, dataset, algorithm, tool, and learning resource used — with upstream URLs and licences (`hanzi-writer-data` / Make Me a Hanzi, FSRS, LSHK Jyutping & Chao pitch contours, Words.hk, CC-Canto / CC-CEDICT, CantoDict, AnkiDroid, Gemini, `gitleaks`, Web Speech API / IndexedDB / PWA, plus upcoming HKCanCor / Rime Cantonese / Cifu Spoken corpora) and curated Cantonese training links.
+  - Centralised, linked index in both [references.md](references.md) (registered in `README.md`) and the in-app **More → References & Credits** view (`src/data/references.js`, `src/ui/referencesView.js`) covering upstream packages, datasets, algorithms, tools, licences, planned spoken corpora, and curated Cantonese training links.
 - [ ] **Spoken Cantonese Frequency Distribution & High-Frequency-First Learning (PR 3.4 & PR 3.5):**
   - Evaluate free, open spoken Hong Kong Cantonese frequency sources (e.g. **HKCanCor / PyCantonese** and HK Cantonese subtitle corpora — avoiding Standard Written Chinese/Mandarin lists that under-rank colloquial staples like 係/冇/嘅/嘢).
   - Group words into frequency distribution tiers/bands (e.g. Top 500 / 1,000 / 3,000 / Rare) loaded cleanly within our client-side IndexedDB or compact-asset boundary.
