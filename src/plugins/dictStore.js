@@ -95,6 +95,33 @@ export function tokeniseMeaning(text) {
   return out;
 }
 
+const HANZI_ALL_RE = /\p{Script=Han}/gu;
+const JYUTPING_ALL_RE = /[a-z]+[1-6]/gi;
+
+export function extractHanziChars(text) {
+  const matches = String(text ?? '').match(HANZI_ALL_RE) || [];
+  return Array.from(new Set(matches));
+}
+
+function matchesCharReading(word, jyutping, targetChar, targetSyllable) {
+  const target = String(targetSyllable ?? '').trim().toLowerCase();
+  if (!target) return true;
+  const jpTokens = (String(jyutping ?? '').toLowerCase().match(JYUTPING_ALL_RE) || []);
+  if (!jpTokens.length) return false;
+  const hanChars = String(word ?? '').match(HANZI_ALL_RE) || [];
+  if (hanChars.length === jpTokens.length) {
+    let seenChar = false;
+    for (let i = 0; i < hanChars.length; i += 1) {
+      if (hanChars[i] === targetChar) {
+        seenChar = true;
+        if (jpTokens[i] === target) return true;
+      }
+    }
+    if (seenChar) return false;
+  }
+  return jpTokens.includes(target);
+}
+
 export function normaliseRawDictEntry(raw = {}, sourceId = 'custom') {
   const hanzi = String(raw.hanzi ?? '').trim();
   const jyutping = String(raw.jyutping ?? '').trim();
@@ -110,6 +137,7 @@ export function normaliseRawDictEntry(raw = {}, sourceId = 'custom') {
     id,
     source: sourceId,
     hanzi,
+    chars: extractHanziChars(hanzi),
     jyutping,
     jyutpingNorm,
     meaning,
@@ -559,26 +587,35 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
       });
     },
 
-    async findCompoundsForChar(char, { limit = 16 } = {}) {
+    async findCompoundsForChar(char, { limit = 20, preferredCharJyutping = '' } = {}) {
       const ch = String(char ?? '').trim();
       if (!ch || ch.length !== 1) return [];
       if (openDatabase !== openDb && !openDatabase) return [];
       if (openDatabase === openDb && !isIndexedDbAvailable()) return [];
       const affixes = [
-        '嗰', '呢', '依', '邊', '一', '兩', '幾', '每', '好', '唔',
-        '冇', '有', '去', '嚟', '返', '上', '落', '出', '入', '大',
-        '細', '多', '少', '真', '即', '但', '難', '最', '差', '成',
+        '我', '你', '佢', '人', '自',
+        '係', '喺', '要', '想', '去', '嚟', '食', '飲', '睇', '講', '做', '得', '知', '買', '畀', '見', '等', '走', '開', '返', '落', '上', '出', '入', '聽', '寫', '學', '話', '問', '幫', '坐', '行',
+        '嗰', '呢', '依', '邊', '點', '乜', '咩', '幾', '一', '兩', '三', '每',
+        '嘅', '咗', '緊', '過', '呀', '啦', '喎', '嘛', '啲', '個', '好', '唔', '冇', '有', '真', '即', '但', '難', '最', '差', '大', '細', '多', '少', '快', '慢', '新', '舊', '成',
       ];
       const probes = [];
       for (const a of affixes) {
         if (a === ch) continue;
         probes.push(`${a}${ch}`, `${ch}${a}`);
       }
-      const max = Math.max(1, Number(limit) || 16);
+      const max = Math.max(1, Number(limit) || 20);
+      const prefSyl = String(preferredCharJyutping ?? '').trim().toLowerCase().match(JYUTPING_TOKEN_RE)?.[0] || '';
 
       return withDb(async (db) => {
-        const byProbe = await queryBatchByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_hanzi', probes, 4);
         const rawRows = [];
+        try {
+          const byCharRows = await queryByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_char', ch, max * 5);
+          rawRows.push(...byCharRows);
+        } catch {
+          // Older IndexedDB schemas or mocks without by_char fall back to probes + prefix scan.
+        }
+
+        const byProbe = await queryBatchByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_hanzi', probes, 4);
         for (const list of byProbe.values()) rawRows.push(...list);
 
         if (typeof globalThis.IDBKeyRange?.bound === 'function') {
@@ -600,19 +637,38 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
         for (const row of rawRows) {
           const word = String(row?.hanzi ?? '').trim();
           if (!word || word === ch || !word.includes(ch)) continue;
-          const hanChars = word.match(/\p{Script=Han}/gu) || [];
+          const hanChars = word.match(HANZI_ALL_RE) || [];
           if (hanChars.length < 2 || hanChars.length > 4 || hanChars.length !== word.length) continue;
           if (!row.jyutping || !row.meaning || String(row.jyutping).includes('*')) continue;
           if (!grouped.has(word)) grouped.set(word, []);
           grouped.get(word).push(row);
         }
-        const out = [];
-        for (const candidates of grouped.values()) {
-          const best = pickBestDictMatch(candidates);
-          if (best) out.push(best);
-          if (out.length >= max) break;
+
+        const scored = [];
+        for (const [word, candidates] of grouped.entries()) {
+          const aligned = prefSyl
+            ? candidates.filter((c) => matchesCharReading(word, c.jyutping, ch, prefSyl))
+            : candidates;
+          const pool = aligned.length ? aligned : candidates;
+          const best = pickBestDictMatch(pool);
+          if (!best) continue;
+          scored.push({
+            entry: best,
+            readingMatched: prefSyl ? aligned.length > 0 : true,
+            charLen: word.length,
+          });
         }
-        return out;
+
+        scored.sort((a, b) => {
+          if (a.readingMatched !== b.readingMatched) return a.readingMatched ? -1 : 1;
+          const lenA = a.charLen === 2 ? 0 : 1;
+          const lenB = b.charLen === 2 ? 0 : 1;
+          if (lenA !== lenB) return lenA - lenB;
+          if (a.charLen !== b.charLen) return a.charLen - b.charLen;
+          return a.entry.hanzi.localeCompare(b.entry.hanzi);
+        });
+
+        return scored.slice(0, max).map((item) => item.entry);
       });
     },
 

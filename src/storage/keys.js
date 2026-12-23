@@ -10,7 +10,7 @@ export const SRS_STORAGE_KEY = 'canto_pocket_studio_srs_v2';
 export const PREFS_STORAGE_KEY = 'canto_pocket_studio_prefs_v2';
 
 export const IDB_NAME = 'canto_studio_db';
-export const IDB_VERSION = 3;
+export const IDB_VERSION = 4;
 
 export const IDB_STORES = Object.freeze({
   DICT_ENTRIES: 'dict_entries',

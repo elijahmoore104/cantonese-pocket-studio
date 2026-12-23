@@ -644,5 +644,9 @@ details.card summary::-webkit-details-marker { display: none; }
   overflow-wrap: anywhere;
   line-height: 1.35;
 }
-
-
+.pill-lesson {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 30%, transparent);
+  font-weight: 500;
+}
