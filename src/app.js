@@ -29,10 +29,24 @@ async function loadStarterCards() {
   }
 }
 
+async function loadBundledFrequencyPack() {
+  try {
+    const res = await fetch('./data/freq-hk-spoken.json');
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 async function main() {
-  const starterCards = await loadStarterCards();
+  const [starterCards, freqPack] = await Promise.all([
+    loadStarterCards(),
+    loadBundledFrequencyPack(),
+  ]);
   const store = createLocalStore();
   const plugins = createPluginRegistry();
+  await plugins.frequency.init(freqPack);
   const app = createAppState({ store, starterCards, plugins });
 
   const voiceBadge = document.getElementById('voiceBadge');

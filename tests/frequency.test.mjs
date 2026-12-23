@@ -312,3 +312,79 @@ test('dictStore.lookup supports freqTier filter and sortByFreq ordering', async 
   const coreOnly = await dict.lookup('', { freqTier: 'core500', sortByFreq: true, getFreqInfo });
   assert.deepEqual(coreOnly.map((r) => r.hanzi), ['食飯']);
 });
+
+test('taxonomyPills renders frequency tier pill first when frequency plugin has loaded words', async () => {
+  const { DOM_FIELD_RENDERERS } = await import('../src/templates/fields.js');
+  const makeNode = (tag) => {
+    const node = {
+      tagName: tag.toUpperCase(),
+      className: '',
+      textContent: '',
+      title: '',
+      style: {},
+      children: [],
+      append(...items) { this.children.push(...items); },
+    };
+    return node;
+  };
+  const doc = { createElement: makeNode, createTextNode: (t) => ({ textContent: t }) };
+  const pillWrap = DOM_FIELD_RENDERERS.taxonomyPills(
+    ['noun'],
+    { hanzi: '返工', unit: 'word', pos: ['verb'] },
+    {},
+    {
+      plugins: {
+        frequency: {
+          getMeta: () => ({ wordCount: 6000 }),
+          scoreCard: () => ({ rank: 423, tier: 'core500', matchedTerm: '返工', strategy: 'exact' }),
+        },
+      },
+    },
+    doc,
+  );
+  assert.equal(pillWrap.children[0].className, 'tag-pill pill-freq-core500');
+  assert.equal(pillWrap.children[0].textContent, 'Top 500');
+  assert.match(pillWrap.children[0].title, /#423/);
+  assert.equal(pillWrap.children[1].className, 'tag-pill pill-unit');
+});
+
+test('createDefaultPrefs persists highFreqFirst while stripping showPrivate, and createAppState tracks freq UI flags', async () => {
+  const { createDefaultPrefs } = await import('../src/schema/review.js');
+  const { createLocalStore } = await import('../src/storage/localStore.js');
+  const { createAppState } = await import('../src/ui/state.js');
+
+  const prefs = createDefaultPrefs({ highFreqFirst: false, showPrivate: true });
+  assert.equal(prefs.highFreqFirst, false);
+  assert.equal('showPrivate' in prefs, false);
+  assert.equal(createDefaultPrefs({}).highFreqFirst, true);
+
+  const mem = new Map();
+  const storage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
+  };
+  const store = createLocalStore(storage);
+  const app = createAppState({
+    store,
+    starterCards: [],
+    plugins: {
+      frequency: {
+        scoreCard: () => ({ rank: 10, tier: 'core500', matchedTerm: '嘅', strategy: 'exact' }),
+      },
+    },
+  });
+  app.setFreqTierFilter('core500');
+  assert.equal(app.getState().activeFreqTier, 'core500');
+  app.setFreqTierFilter('invalid');
+  assert.equal(app.getState().activeFreqTier, 'all');
+  app.toggleBrowseGroupByFreq();
+  assert.equal(app.getState().browseGroupByFreq, true);
+  assert.equal(app.getState().prefs.highFreqFirst, true);
+  app.toggleHighFreqFirst();
+  assert.equal(app.getState().prefs.highFreqFirst, false);
+  assert.equal(store.loadPrefs().highFreqFirst, false);
+  app.notifyFrequencyChanged();
+  assert.equal(app.getState().freqVersion, 1);
+  assert.equal(app.getCardFrequency({ hanzi: '嘅' }).tier, 'core500');
+});

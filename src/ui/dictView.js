@@ -1,7 +1,8 @@
-// Client-side raw dictionary loader and lookup/enrichment view (IndexedDB only).
+// Client-side raw dictionary loader, spoken frequency pack uploader, and lookup/enrichment view.
 
 import { detectDictionaryAdapterId } from '../plugins/dictAdapters.js';
 import { enrichRawEntryToCardDraft } from '../plugins/dictStore.js';
+import { FREQ_TIERS, FREQ_TIER_LABELS } from '../schema/frequency.js';
 import {
   CARD_POS_TAGS,
   CARD_UNITS,
@@ -49,13 +50,21 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
   const fileInput = document.getElementById('dictFileInput');
   const importStatus = document.getElementById('dictImportStatus');
   const clearBtn = document.getElementById('dictClearBtn');
+  const freqPackBadge = document.getElementById('freqPackBadge');
+  const freqPackMeta = document.getElementById('freqPackMeta');
+  const cifuFileInput = document.getElementById('cifuFileInput');
+  const cifuImportStatus = document.getElementById('cifuImportStatus');
+  const cifuResetBtn = document.getElementById('cifuResetBtn');
   const searchInput = document.getElementById('dictSearchInput');
   const unitFilter = document.getElementById('dictUnitFilter');
   const posFilter = document.getElementById('dictPosFilter');
+  const freqFilter = document.getElementById('dictFreqFilter');
+  const sortFreqBtn = document.getElementById('dictSortFreqToggle');
   const resultSummary = document.getElementById('dictResultSummary');
   const resultsWrap = document.getElementById('dictResults');
 
   const dictionary = plugins.dictionary;
+  const frequency = plugins.frequency;
   const adapters = dictionary.listAdapters();
   const adapterLabels = new Map(adapters.map((a) => [a.id, a.label]));
 
@@ -66,6 +75,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
   }
   populateSelect(unitFilter, CARD_UNITS, UNIT_LABELS, 'All units');
   populateSelect(posFilter, CARD_POS_TAGS, POS_LABELS, 'All POS');
+  populateSelect(freqFilter, FREQ_TIERS, FREQ_TIER_LABELS, 'All tiers');
 
   let metaLoaded = false;
   let searchTimer = null;
@@ -73,6 +83,8 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
   let lastResults = [];
   let lastAudioReady = null;
   let lastCardCount = -1;
+  let lastFreqVersion = -1;
+  let sortByFreq = true;
 
   function setImportStatus(msg, tone = 'muted') {
     importStatus.textContent = msg;
@@ -84,11 +96,44 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
           : 'text-xs muted';
   }
 
+  function setCifuStatus(msg, tone = 'muted') {
+    if (!cifuImportStatus) return;
+    cifuImportStatus.textContent = msg;
+    cifuImportStatus.className =
+      tone === 'warn'
+        ? 'lint-warn'
+        : tone === 'ok'
+          ? 'text-xs dict-status-ok'
+          : 'text-xs muted';
+  }
+
+  function refreshFreqMeta() {
+    if (!frequency || !freqPackBadge || !freqPackMeta) return;
+    const meta = frequency.getMeta();
+    const count = meta.wordCount || 0;
+    freqPackBadge.textContent = count ? `${count.toLocaleString('en-AU')} words` : 'Not loaded';
+    freqPackBadge.className = count ? 'badge ok' : 'badge';
+    const parts = [meta.label];
+    if (meta.customLoaded && meta.filename) parts.push(meta.filename);
+    const dateStr = meta.importedAt ? formatDateAu(meta.importedAt) : '';
+    if (dateStr) parts.push(`Loaded ${dateStr}`);
+    freqPackMeta.textContent = parts.filter(Boolean).join(' · ');
+    cifuResetBtn?.classList.toggle('hidden', !meta.customLoaded);
+  }
+
+  function getFreqInfo(entry) {
+    if (!frequency || typeof frequency.scoreEntry !== 'function') {
+      return { rank: null, tier: 'rare', matchedTerm: '', strategy: 'unranked' };
+    }
+    return frequency.scoreEntry(entry);
+  }
+
   function renderResults(entries, state) {
     resultsWrap.replaceChildren();
     if (!entries.length) return;
 
     const existingHanzi = new Set(state.cards.map((c) => c.hanzi));
+    const freqReady = Boolean(frequency && frequency.getMeta().wordCount > 0);
     const frag = document.createDocumentFragment();
 
     for (let i = 0; i < entries.length; i += 1) {
@@ -101,6 +146,15 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       const titleWrap = el('div', 'row wrap');
       titleWrap.style.gap = '6px';
       titleWrap.append(el('span', 'text-base font-semibold', entry.hanzi));
+
+      if (freqReady) {
+        const freq = getFreqInfo(entry);
+        const freqPill = el('span', `tag-pill pill-freq-${freq.tier}`, FREQ_TIER_LABELS[freq.tier]);
+        freqPill.title = freq.rank
+          ? `Spoken HK rank #${freq.rank} · ${FREQ_TIER_LABELS[freq.tier]}`
+          : 'Outside Top 3k spoken HK words';
+        titleWrap.append(freqPill);
+      }
 
       const unit = normaliseUnit(entry.unit || entry.register, entry.hanzi);
       const posList = normalisePosList(
@@ -160,6 +214,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
   }
 
   async function refreshMeta() {
+    refreshFreqMeta();
     if (!dictionary.isAvailable()) {
       statusBadge.textContent = 'IndexedDB unavailable';
       statusBadge.className = 'badge warn';
@@ -208,7 +263,8 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     const query = searchInput.value.trim();
     const unit = unitFilter?.value || 'all';
     const pos = posFilter?.value || 'all';
-    const hasFilter = unit !== 'all' || pos !== 'all';
+    const freqTier = freqFilter?.value || 'all';
+    const hasFilter = unit !== 'all' || pos !== 'all' || freqTier !== 'all';
     const seq = ++searchSeq;
 
     if (!query && !hasFilter) {
@@ -221,7 +277,14 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     if (!dictionary.isAvailable()) return;
 
     try {
-      const entries = await dictionary.lookup(query, { limit: 30, unit, pos });
+      const entries = await dictionary.lookup(query, {
+        limit: 30,
+        unit,
+        pos,
+        freqTier,
+        sortByFreq,
+        getFreqInfo,
+      });
       if (seq !== searchSeq) return;
       lastResults = entries;
       const scope = query
@@ -229,6 +292,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
         : [
             unit !== 'all' ? UNIT_LABELS[unit] : '',
             pos !== 'all' ? POS_LABELS[pos] : '',
+            freqTier !== 'all' ? FREQ_TIER_LABELS[freqTier] : '',
           ].filter(Boolean).join(' · ');
       resultSummary.textContent = entries.length
         ? `${entries.length} result${entries.length === 1 ? '' : 's'} ${scope}`
@@ -279,7 +343,12 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
           'ok',
         );
         await refreshMeta();
-        if (searchInput.value.trim() || unitFilter?.value !== 'all' || posFilter?.value !== 'all') {
+        if (
+          searchInput.value.trim() ||
+          unitFilter?.value !== 'all' ||
+          posFilter?.value !== 'all' ||
+          freqFilter?.value !== 'all'
+        ) {
           await runLookup();
         }
       }
@@ -291,12 +360,72 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
     }
   });
 
+  cifuFileInput?.addEventListener('change', async () => {
+    const file = cifuFileInput.files?.[0];
+    if (!file || !frequency) return;
+    if (!frequency.isAvailable()) {
+      setCifuStatus('Local frequency uploads require IndexedDB.', 'warn');
+      cifuFileInput.value = '';
+      return;
+    }
+
+    cifuFileInput.disabled = true;
+    setCifuStatus(`Reading ${file.name}…`);
+    try {
+      const text = await file.text();
+      const res = await frequency.importCifuText(text, {
+        filename: file.name,
+        onProgress: ({ processed, total }) => {
+          setCifuStatus(
+            `Imported ${processed.toLocaleString('en-AU')} / ${total.toLocaleString('en-AU')} words…`,
+          );
+        },
+      });
+      if (res.entryCount === 0) {
+        setCifuStatus('No valid spoken word counts found. Use Cifu-v1.txt or 2-column TSV/CSV.', 'warn');
+      } else {
+        setCifuStatus(
+          `Loaded ${res.entryCount.toLocaleString('en-AU')} words from ${file.name} (local only).`,
+          'ok',
+        );
+        refreshFreqMeta();
+        app.notifyFrequencyChanged();
+        if (lastResults.length || searchInput.value.trim()) await runLookup();
+      }
+    } catch (err) {
+      setCifuStatus(`Upload failed: ${err?.message || 'Check file format.'}`, 'warn');
+    } finally {
+      cifuFileInput.value = '';
+      cifuFileInput.disabled = false;
+    }
+  });
+
+  cifuResetBtn?.addEventListener('click', async () => {
+    if (!frequency) return;
+    try {
+      await frequency.clearCustomPack();
+      refreshFreqMeta();
+      setCifuStatus('Reverted to built-in CC BY 4.0 HKCanCor + Rime pack.');
+      app.notifyFrequencyChanged();
+      if (lastResults.length || searchInput.value.trim()) await runLookup();
+    } catch {
+      setCifuStatus('Could not reset local frequency pack.', 'warn');
+    }
+  });
+
   searchInput.addEventListener('input', () => {
     if (searchTimer) clearTimeout(searchTimer);
     searchTimer = setTimeout(runLookup, 120);
   });
   unitFilter?.addEventListener('change', runLookup);
   posFilter?.addEventListener('change', runLookup);
+  freqFilter?.addEventListener('change', runLookup);
+  sortFreqBtn?.addEventListener('click', () => {
+    sortByFreq = !sortByFreq;
+    sortFreqBtn.classList.toggle('active', sortByFreq);
+    sortFreqBtn.setAttribute('aria-pressed', String(sortByFreq));
+    runLookup();
+  });
 
   clearBtn.addEventListener('click', async () => {
     try {
@@ -305,6 +434,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       searchInput.value = '';
       if (unitFilter) unitFilter.value = 'all';
       if (posFilter) posFilter.value = 'all';
+      if (freqFilter) freqFilter.value = 'all';
       resultSummary.textContent = '';
       resultsWrap.replaceChildren();
       await refreshMeta();
@@ -343,16 +473,21 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
         searchInput.value = pending;
         if (unitFilter) unitFilter.value = 'all';
         if (posFilter) posFilter.value = 'all';
+        if (freqFilter) freqFilter.value = 'all';
         runLookup();
       }
       if (
         lastResults.length &&
-        (state.hkAudioReady !== lastAudioReady || state.cards.length !== lastCardCount)
+        (state.hkAudioReady !== lastAudioReady ||
+          state.cards.length !== lastCardCount ||
+          state.freqVersion !== lastFreqVersion)
       ) {
         renderResults(lastResults, state);
       }
+      if (state.freqVersion !== lastFreqVersion) refreshFreqMeta();
       lastAudioReady = state.hkAudioReady;
       lastCardCount = state.cards.length;
+      lastFreqVersion = state.freqVersion;
     },
   };
 }

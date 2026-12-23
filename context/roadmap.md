@@ -42,9 +42,9 @@
 - [x] **References, Credits & Learning Resources Index (PR 3.3b & PR 3.3c):**
   - Explicit transparency note stating Cantonese Pocket Studio was built using AI assistance and draws on existing open standards, packages, and datasets (devtools and work-environment items excluded from user-facing lists).
   - Centralised, licence-audited index in both [references.md](references.md) (registered in `README.md`) and the bundled **Resources** bottom-nav tab (`Tones · Learn · Credits` via `src/data/references.js`, `src/ui/referencesView.js`), leaving `More` focused on `Prompt & Sync` and `App & Updates`.
-- [ ] **Spoken Cantonese Frequency Distribution & High-Frequency-First Learning (PR 3.4 & PR 3.5):**
-  - Audited open-use boundary: compact bundled packs may use **HKCanCor** (`CC BY 4.0`, Luke & Wong 2015) and **Rime Cantonese** non-map lexicon (`CC BY 4.0`, CanCLID) with attribution; exclude `jyut6ping3.maps.dict.yaml` (`ODbL 1.0`), `CantoMap` (`GPL-3.0`), `Cifu` (`GPL-3.0` — optional local user upload only), `Words.hk` (`Non-Commercial Open Data 1.0`), `CC-Canto`/`CC-CEDICT` (`CC BY-SA`), and `CantoDict` (`All Rights Reserved`).
-  - Group words into frequency distribution tiers/bands (e.g. Top 500 / 1,000 / 3,000 / Rare) loaded cleanly within our client-side IndexedDB or compact-asset boundary.
-  - Group, filter, and prioritise `Dictionary`, `Phrases`, and `Flashcards` new-card queues by frequency tier so the most common everyday words are learned first.
+- [x] **Spoken Cantonese Frequency Distribution & High-Frequency-First Learning (PR 3.4 & PR 3.5):**
+  - Built reproducible compact `CC BY 4.0` pack (`scripts/build-freq-pack.py` → `data/freq-hk-spoken.json`, `6,000` words, `50.3 KiB`) from **HKCanCor** (`Luke & Wong 2015`) + **Rime Cantonese** non-map lexicon (`CanCLID`); excludes `ODbL` map data, `CantoMap`, and `Cifu` (optional local client-side IDB upload only).
+  - Grouped words into **Top 500 / Top 1k / Top 3k / Rare** tiers with rarest-word sentence scoring (`src/schema/frequency.js`) and IndexedDB v3 persistence (`src/plugins/frequencyStore.js`).
+  - Added tier pills, filters, **Group by tier** in `Phrases`, **Common first** sort & local Cifu upload in `Dictionary`, and persisted **New: Common first** queue ordering in `Flashcards`.
 
 *Last updated: 23 Dec 2026*

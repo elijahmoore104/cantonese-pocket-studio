@@ -105,11 +105,14 @@ export function createDefaultPrefs(overrides = {}) {
       ? src.activeTemplatePreset.trim()
       : 'default';
 
+  const highFreqFirst = typeof src.highFreqFirst === 'boolean' ? src.highFreqFirst : true;
+
   // Intentionally omit `showPrivate` and any unknown fields (Decision 2A).
   return {
     schemaVersion: PREFS_SCHEMA_VERSION,
     frontMode,
     speechRate,
     activeTemplatePreset: preset,
+    highFreqFirst,
   };
 }

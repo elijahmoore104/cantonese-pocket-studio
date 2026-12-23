@@ -46,6 +46,8 @@
       <div class="filter-row">
         <select id="unitFilterSelect" aria-label="Filter by unit"></select>
         <select id="posFilterSelect" aria-label="Filter by part of speech"></select>
+        <select id="freqFilterSelect" aria-label="Filter by frequency tier"></select>
+        <button id="groupFreqToggle" type="button" class="btn-sm" aria-pressed="false">Group by tier</button>
       </div>
 
       <form id="addForm" class="card col hidden">
@@ -153,6 +155,7 @@
             <option value="Custom">Custom / New</option>
           </select>
           <button id="toggleFrontMode" type="button" class="btn">Front: 漢字</button>
+          <button id="toggleHighFreqFirst" type="button" class="btn" aria-pressed="true">New: Common first</button>
           <button id="quizPrivacyToggle" type="button" class="visibility-toggle" aria-pressed="false">Private: Hidden</button>
         </div>
         <span id="quizProgress" class="text-xs muted tabular">0 / 0</span>
@@ -161,8 +164,9 @@
 
       <div id="flashcard" class="flashcard">
         <div class="row between">
-          <div class="row" style="gap:6px;">
+          <div class="row wrap" style="gap:6px; align-items:center;">
             <span id="fcCategory" class="badge"></span>
+            <span id="fcFreqBadge" class="tag-pill hidden"></span>
             <span id="fcPrivateBadge" class="badge private hidden">Private</span>
           </div>
           <div class="row" style="gap:6px;">
@@ -232,6 +236,27 @@
         </div>
       </div>
 
+      <details id="freqPackDetails" class="card">
+        <summary class="row between" style="align-items:center;">
+          <div>
+            <h2>Spoken Frequency Pack</h2>
+            <p class="text-xs muted" style="margin-top:2px;">Optional local Cifu Spoken upload (never bundled in git).</p>
+          </div>
+          <span id="freqPackBadge" class="badge">Built-in</span>
+        </summary>
+        <div class="col" style="gap:8px; margin-top:10px;">
+          <div id="freqPackMeta" class="note-box text-xs">HKCanCor + Rime Cantonese (CC BY 4.0)</div>
+          <div class="row wrap" style="gap:8px;">
+            <label class="btn" style="display:inline-flex; align-items:center; justify-content:center;">
+              Upload Cifu-v1.txt (local)
+              <input id="cifuFileInput" type="file" accept=".txt,.tsv,.csv" class="hidden" />
+            </label>
+            <button id="cifuResetBtn" type="button" class="btn-sm btn-danger muted hidden">Reset to built-in</button>
+          </div>
+          <p id="cifuImportStatus" class="text-xs muted" role="status">Using compact CC BY 4.0 HKCanCor + Rime pack (Top 6,000 spoken words).</p>
+        </div>
+      </details>
+
       <div class="card col">
         <div>
           <h2>Lookup &amp; Enrich</h2>
@@ -241,6 +266,8 @@
         <div class="filter-row">
           <select id="dictUnitFilter" aria-label="Filter dictionary by unit"></select>
           <select id="dictPosFilter" aria-label="Filter dictionary by part of speech"></select>
+          <select id="dictFreqFilter" aria-label="Filter dictionary by frequency tier"></select>
+          <button id="dictSortFreqToggle" type="button" class="btn-sm active" aria-pressed="true">Common first</button>
         </div>
         <p id="dictResultSummary" class="text-xs muted"></p>
         <div id="dictResults" class="col" style="gap:8px;"></div>
@@ -264,7 +291,7 @@
       <div class="card col" style="gap:8px;">
         <div class="row between" style="align-items:center;">
           <h2>App &amp; Updates</h2>
-          <span id="moreVersionBadge" class="badge mono">v2.12.0</span>
+          <span id="moreVersionBadge" class="badge mono">v2.13.0</span>
         </div>
         <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
         <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
@@ -357,7 +384,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.12.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.13.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>
