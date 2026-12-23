@@ -453,9 +453,25 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
         ? (rating ? REVIEW_RATINGS.GOOD : REVIEW_RATINGS.AGAIN)
         : rating;
       applyRating(cardId, numericRating);
-      state.quizIndex = state.quizCategory === 'Due'
-        ? 0
-        : (deckLength ? (state.quizIndex + 1) % deckLength : 0);
+      const len = Math.max(0, Number(deckLength) || 0);
+      const currentIdx = len > 0 ? state.quizIndex % len : 0;
+      if (state.quizCategory === 'Due') {
+        if (numericRating === REVIEW_RATINGS.AGAIN) {
+          state.quizIndex = len > 1 ? (currentIdx >= len - 1 ? 0 : currentIdx) : 0;
+        } else {
+          const nextLen = Math.max(0, len - 1);
+          state.quizIndex = nextLen > 0 && currentIdx < nextLen ? currentIdx : 0;
+        }
+      } else if (state.quizCategory === 'Review') {
+        if (numericRating !== REVIEW_RATINGS.AGAIN) {
+          const nextLen = Math.max(0, len - 1);
+          state.quizIndex = nextLen > 0 && currentIdx < nextLen ? currentIdx : 0;
+        } else {
+          state.quizIndex = len ? (currentIdx + 1) % len : 0;
+        }
+      } else {
+        state.quizIndex = len ? (currentIdx + 1) % len : 0;
+      }
       state.quizFlipped = false;
       emit();
     },

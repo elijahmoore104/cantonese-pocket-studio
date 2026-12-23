@@ -155,3 +155,92 @@ test('createAppState persists fsrs-lite engine without mutating card JSON', () =
   assert.equal(savedSrs.records.p1.intervalDays, 3);
   assert.equal(app.isMastered('p1'), true);
 });
+
+test('getDueQueue deferLearnAhead puts future learning cards last while overdue learning stays first', () => {
+  const sched = createFsrsLiteScheduler();
+  const cards = [
+    createCard({ id: 'new1', hanzi: '新', jyutping: 'san1', meaning: 'new' }, { now: T0 }),
+    createCard({ id: 'rev_due', hanzi: '到', jyutping: 'dou3', meaning: 'due' }, { now: T0 }),
+    createCard({ id: 'learn_soon', hanzi: '學', jyutping: 'hok6', meaning: 'soon' }, { now: T0 }),
+    createCard({ id: 'learn_now', hanzi: '做', jyutping: 'zou6', meaning: 'now' }, { now: T0 }),
+  ];
+  const records = {
+    rev_due: createReviewRecord('rev_due', {
+      state: 'review', stability: 3, difficulty: 5, intervalDays: 3, dueAt: addDays(T0, -1),
+    }),
+    learn_soon: createReviewRecord('learn_soon', {
+      state: 'learning',
+      stability: 0.4,
+      difficulty: 6,
+      intervalDays: 10 / 1440,
+      dueAt: new Date(Date.parse(T0) + 10 * 60000).toISOString(),
+    }),
+    learn_now: createReviewRecord('learn_now', {
+      state: 'learning',
+      stability: 0.4,
+      difficulty: 6,
+      intervalDays: 10 / 1440,
+      dueAt: new Date(Date.parse(T0) - 60000).toISOString(),
+    }),
+  };
+
+  assert.deepEqual(
+    sched.getDueQueue(cards, records, T0, { learnAheadMinutes: 20, deferLearnAhead: true }).map((c) => c.id),
+    ['learn_now', 'rev_due', 'new1', 'learn_soon'],
+  );
+
+  // Once 10 minutes elapse, learn_soon moves to the front ahead of due reviews and new cards.
+  const tPlus10 = new Date(Date.parse(T0) + 10 * 60000).toISOString();
+  assert.deepEqual(
+    sched.getDueQueue(cards, records, tPlus10, { learnAheadMinutes: 20, deferLearnAhead: true }).map((c) => c.id),
+    ['learn_now', 'learn_soon', 'rev_due', 'new1'],
+  );
+});
+
+test('rateQuiz preserves current slot in Due/Review modes and wraps cleanly at end of queue', () => {
+  const storage = makeMemoryStorage();
+  const store = createLocalStore(storage);
+  const starter = ['c1', 'c2', 'c3', 'c4', 'c5'].map((id) =>
+    createCard({ id, hanzi: id, jyutping: 'hou2', meaning: id, category: 'Core 500', source: 'starter' }, { now: T0 }),
+  );
+  const app = createAppState({
+    store,
+    starterCards: starter,
+    plugins: { srs: createFsrsLiteScheduler() },
+  });
+
+  // Due mode: skip to index 2 (of 5), Good leaves slot at 2 (next card shifts into index 2).
+  app.setQuizCategory('Due');
+  app.skipQuiz(5);
+  app.skipQuiz(5);
+  assert.equal(app.getState().quizIndex, 2);
+  app.rateQuiz('c3', REVIEW_RATINGS.GOOD, 5);
+  assert.equal(app.getState().quizIndex, 2);
+
+  // Again in Due mode (len 4, idx 2) keeps slot at 2 as deferred card moves to end.
+  app.rateQuiz('c4', REVIEW_RATINGS.AGAIN, 4);
+  assert.equal(app.getState().quizIndex, 2);
+
+  // Rating at the end of Due queue wraps to 0.
+  app.skipQuiz(4);
+  assert.equal(app.getState().quizIndex, 3);
+  app.rateQuiz('c5', REVIEW_RATINGS.GOOD, 4);
+  assert.equal(app.getState().quizIndex, 0);
+
+  // Review mode: Good removes card (keeps idx), Again advances.
+  app.setQuizCategory('Review');
+  app.skipQuiz(3);
+  assert.equal(app.getState().quizIndex, 1);
+  app.rateQuiz('c2', REVIEW_RATINGS.AGAIN, 3);
+  assert.equal(app.getState().quizIndex, 2);
+  app.rateQuiz('c4', REVIEW_RATINGS.GOOD, 3);
+  assert.equal(app.getState().quizIndex, 0);
+
+  // Fixed category mode: always advances mod len.
+  app.setQuizCategory('Core 500');
+  app.skipQuiz(5);
+  assert.equal(app.getState().quizIndex, 1);
+  app.rateQuiz('c2', REVIEW_RATINGS.EASY, 5);
+  assert.equal(app.getState().quizIndex, 2);
+});
+
