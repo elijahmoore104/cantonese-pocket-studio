@@ -8,6 +8,7 @@ import { FREQ_TIERS } from '../schema/frequency.js';
 import {
   createDefaultLessonProgress,
   recordLessonCompletion,
+  recordStudyActivity,
 } from '../schema/lessonProgress.js';
 import { reconcileProvenance } from '../schema/provenance.js';
 import { applyStudyGroupTagsToCard, computeStudyGroupTags } from '../schema/studyGroups.js';
@@ -224,12 +225,30 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       return nextRecord;
     },
 
+    setDailyGoal(goal) {
+      const nextPrefs = store.savePrefs({ ...state.prefs, dailyGoal: goal });
+      if (nextPrefs.dailyGoal === state.prefs.dailyGoal) return nextPrefs.dailyGoal;
+      state.prefs = nextPrefs;
+      emit();
+      return nextPrefs.dailyGoal;
+    },
+
+    recordBackupExport(nowIso = new Date().toISOString()) {
+      const nextPrefs = store.savePrefs({ ...state.prefs, lastBackupAt: nowIso });
+      state.prefs = nextPrefs;
+      emit();
+      return nextPrefs.lastBackupAt;
+    },
+
+    getStorageWriteError: () => store.getLastWriteError?.() || null,
+
     recordLessonAttempt(cardId, outcome, nowIso = new Date().toISOString()) {
       if (!cardId) return null;
       const before = getWordMastery(cardId, nowIso);
       const current = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
       const nextRecord = scheduler.review(current, outcome, nowIso);
       persistSrs({ ...state.srs.records, [cardId]: nextRecord });
+      persistLessonProgress(recordStudyActivity(state.lessonProgress, { drills: 1 }, nowIso));
       const after = getWordMasteryInfo(nextRecord, nowIso);
       emit();
       return { before, after, delta: after.score - before.score, record: nextRecord };
@@ -748,6 +767,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
         ? (rating ? REVIEW_RATINGS.GOOD : REVIEW_RATINGS.AGAIN)
         : rating;
       applyRating(cardId, numericRating);
+      persistLessonProgress(recordStudyActivity(state.lessonProgress, { reviews: 1 }));
       if (state.queuedPairingIds.length) {
         state.queuedPairingIds = state.queuedPairingIds.filter((q) => q.cardId !== cardId);
       }
@@ -813,6 +833,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       const res = store.importBundle(rawText);
       state.cards = res.cardsSnapshot.cards;
       state.srs = res.srsSnapshot;
+      state.lessonProgress = res.lessonProgress || store.loadLessonProgress();
       state.expandedId = null;
       state.quizIndex = 0;
       state.quizFlipped = false;

@@ -1,5 +1,6 @@
-// More menu hub view with Appearance & Pocket Pal controls and prominent Fetch updates.
+// More menu hub view with Appearance & Pocket Pal, Storage & Backup health, and Fetch updates.
 
+import { formatBytes, getBackupHealth } from '../storage/persistence.js';
 import { MASCOT_CATALOG, MASCOT_MOODS, createMascotSvg, getMascotMeta } from './mascot.js';
 import { normaliseThemeMode } from './theme.js';
 
@@ -10,7 +11,14 @@ const PREVIEW_CAPTIONS = Object.freeze({
   encourage: '唔緊要，再試多次!',
 });
 
-export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, onOpenTutorial }) {
+export function mountMoreView({
+  app,
+  appVersion,
+  onCheckUpdate,
+  onApplyUpdate,
+  onOpenTutorial,
+  onQuickBackup,
+}) {
   const section = document.getElementById('tab-more');
   const versionBadge = document.getElementById('moreVersionBadge');
   const swNote = document.getElementById('moreSwNote');
@@ -22,10 +30,15 @@ export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, o
   const themeButtons = Array.from(document.querySelectorAll('button[data-theme-mode]'));
   const mascotPreviewBtn = document.getElementById('moreMascotPreview');
   const mascotCatalogEl = document.getElementById('moreMascotCatalog');
+  const storageBadge = document.getElementById('moreStorageBadge');
+  const storageUsage = document.getElementById('moreStorageUsage');
+  const backupStatus = document.getElementById('moreBackupStatus');
+  const quickBackupBtn = document.getElementById('moreQuickBackupBtn');
 
   let previewMoodIdx = 0;
   let lastRenderedMascotId = null;
   let lastRenderedMood = null;
+  let backupFlashMsg = '';
 
   if (versionBadge && appVersion) versionBadge.textContent = `v${appVersion}`;
 
@@ -43,6 +56,22 @@ export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, o
       app.setThemeMode?.(btn.dataset.themeMode);
     });
   }
+
+  quickBackupBtn?.addEventListener('click', () => {
+    if (typeof onQuickBackup !== 'function') return;
+    const res = onQuickBackup();
+    if (res?.exportedCount !== undefined) {
+      backupFlashMsg = `Saved backup (${res.exportedCount} public card${res.exportedCount === 1 ? '' : 's'}).`;
+      if (backupStatus) {
+        backupStatus.textContent = backupFlashMsg;
+        backupStatus.className = 'text-xs dict-status-ok';
+      }
+      setTimeout(() => {
+        backupFlashMsg = '';
+        render(app.getState());
+      }, 4200);
+    }
+  });
 
   function renderMascotPreview(mascotId, mood) {
     if (!mascotPreviewBtn) return;
@@ -95,6 +124,29 @@ export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, o
     renderMascotPreview(state.prefs?.mascotId || 'lorikeet', MASCOT_MOODS[previewMoodIdx]);
   });
 
+  function setStorageInfo({ persisted = false, supported = false, usageBytes = 0, quotaBytes = 0, localBytes = 0 } = {}) {
+    if (storageBadge) {
+      if (persisted) {
+        storageBadge.textContent = 'Protected';
+        storageBadge.className = 'badge ok';
+      } else if (supported) {
+        storageBadge.textContent = 'Standard';
+        storageBadge.className = 'badge warn';
+      } else {
+        storageBadge.textContent = 'Local';
+        storageBadge.className = 'badge';
+      }
+    }
+    if (!storageUsage) return;
+    const parts = [];
+    if (localBytes > 0) parts.push(`Study data: ${formatBytes(localBytes)}`);
+    if (quotaBytes > 0) parts.push(`Device cache: ${formatBytes(usageBytes)} of ${formatBytes(quotaBytes)}`);
+    const protection = persisted
+      ? 'Persistent storage enabled.'
+      : 'Browser-managed storage — keep occasional JSON backups.';
+    storageUsage.textContent = parts.length ? `${parts.join(' · ')}. ${protection}` : protection;
+  }
+
   function render(state) {
     const activeTheme = normaliseThemeMode(state?.prefs?.themeMode);
     for (const btn of themeButtons) {
@@ -108,6 +160,25 @@ export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, o
       const catalogChanged = mascotId !== lastRenderedMascotId;
       renderMascotPreview(mascotId, mood);
       if (catalogChanged) renderCatalog(mascotId);
+    }
+
+    if (backupStatus && !backupFlashMsg) {
+      const lp = state?.lessonProgress || {};
+      const hasUserProgress = Boolean(
+        (lp.totalXp || 0) > 0 ||
+        Object.keys(lp.dailyActivity || {}).length > 0 ||
+        Object.keys(state?.srs?.records || {}).length > 0,
+      );
+      const health = getBackupHealth({
+        lastBackupAt: state?.prefs?.lastBackupAt || null,
+        hasUserProgress,
+      });
+      backupStatus.textContent = health.message;
+      backupStatus.className = health.needsReminder
+        ? 'lint-warn'
+        : health.status === 'ok'
+          ? 'text-xs dict-status-ok'
+          : 'text-xs muted';
     }
   }
 
@@ -164,6 +235,7 @@ export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, o
 
   return {
     render,
+    setStorageInfo,
     setActiveVersion,
     setUpdateReady,
   };

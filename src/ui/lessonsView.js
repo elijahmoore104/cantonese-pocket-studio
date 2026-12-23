@@ -8,7 +8,7 @@ import {
   evaluateExerciseAnswer,
 } from '../plugins/lessonEngine.js';
 import { formatCardGloss } from '../schema/gloss.js';
-import { toLocalDateKey } from '../schema/lessonProgress.js';
+import { getEffectiveStreak, toLocalDateKey } from '../schema/lessonProgress.js';
 import { DOM_FIELDS } from '../templates/fields.js';
 import { createMascotCallout, createMascotSvg } from './mascot.js';
 
@@ -251,8 +251,9 @@ export function mountLessonsView({ app, plugins, audio, onBlockedAudio }) {
     const masteredCount = app.getMasteredCount();
 
     const statsGrid = el('div', 'vocab-stats-grid');
+    const streak = getEffectiveStreak(lp);
     for (const s of [
-      { value: `${lp.dailyStreak || 0}d`, label: 'Streak' },
+      { value: `${streak.current}d`, label: 'Streak' },
       { value: `${todayXp}`, label: 'Today XP' },
       { value: `${learnedCount}`, label: 'Learned' },
       { value: `${masteredCount}`, label: 'Mastered' },

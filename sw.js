@@ -1,5 +1,5 @@
 // Split app-shell cache and persistent stroke cache (survives shell version bumps).
-const APP_CACHE = 'canto-studio-shell-v2.26.0';
+const APP_CACHE = 'canto-studio-shell-v2.27.0';
 const STROKE_CACHE = 'canto-studio-strokes-v1';
 const STROKE_CDN_PREFIX = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@';
 const KEEP_CACHES = new Set([APP_CACHE, STROKE_CACHE]);
@@ -28,10 +28,12 @@ const ASSETS = [
   './src/schema/card.js',
   './src/schema/review.js',
   './src/schema/lessonProgress.js',
+  './src/schema/progressStats.js',
   './src/schema/validate.js',
   './src/storage/keys.js',
   './src/storage/migrate.js',
   './src/storage/localStore.js',
+  './src/storage/persistence.js',
   './src/storage/idb.js',
   './src/storage/swUpdates.js',
   './src/templates/registry.js',

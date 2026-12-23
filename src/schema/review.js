@@ -161,6 +161,11 @@ export function createDefaultPrefs(overrides = {}) {
   const tutorialDismissed = Boolean(src.tutorialDismissed);
   const themeMode = THEME_MODES.includes(src.themeMode) ? src.themeMode : 'system';
   const mascotId = MASCOT_IDS.includes(src.mascotId) ? src.mascotId : 'lorikeet';
+  const rawGoal = Number(src.dailyGoal);
+  const dailyGoal = Number.isFinite(rawGoal)
+    ? Math.min(100, Math.max(5, Math.round(rawGoal)))
+    : 20;
+  const lastBackupAt = nullableIsoString(src.lastBackupAt);
 
   // Intentionally omit `showPrivate` and any unknown fields (Decision 2A).
   return {
@@ -173,5 +178,7 @@ export function createDefaultPrefs(overrides = {}) {
     tutorialDismissed,
     themeMode,
     mascotId,
+    dailyGoal,
+    lastBackupAt,
   };
 }

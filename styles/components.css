@@ -1061,3 +1061,74 @@ details.card summary::-webkit-details-marker { display: none; }
   }
 }
 
+.progress-goal-select {
+  width: auto;
+  padding: 5px 8px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.progress-fill-goal {
+  background: var(--primary);
+}
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.heat-cell {
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.heat-0 {
+  background: var(--bg);
+}
+.heat-1 {
+  background: color-mix(in srgb, var(--primary) 22%, var(--bg));
+  border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+  color: var(--fg);
+}
+.heat-2 {
+  background: color-mix(in srgb, var(--primary) 52%, var(--bg));
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  color: var(--primary-fg);
+}
+.heat-3 {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+  font-weight: 600;
+}
+.heat-today {
+  box-shadow: 0 0 0 1.5px var(--fg);
+}
+.core500-bar {
+  position: relative;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.core500-fill-learned,
+.core500-fill-mastered {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  transition: width 200ms ease;
+}
+.core500-fill-learned {
+  background: color-mix(in srgb, var(--primary) 55%, var(--bg));
+}
+.core500-fill-mastered {
+  background: var(--success);
+}
+
+

@@ -39,6 +39,8 @@
       <p class="muted" style="margin-top:4px;">Audio buttons are locked off so you never accidentally hear Mandarin. On Android (Samsung): <strong>Settings → General management → Text-to-speech output → Speech Services by Google → Install voice data → Chinese (Hong Kong)</strong>, or tap <strong>Words.hk</strong> on any card.</p>
     </div>
 
+    <div id="storageErrorBanner" class="warning-box hidden" role="alert"></div>
+
     <div id="tutorialBanner" class="tutorial-banner hidden" role="region" aria-label="Getting started guide">
       <div class="mascot-banner-body">
         <div id="tutorialBannerMascot" class="mascot-slot" aria-hidden="true"></div>
@@ -246,6 +248,7 @@
       </div>
 
       <div id="studyPanel-vocab" class="col hidden" style="gap:10px;">
+        <div id="vocabProgressCard" class="card col" style="gap:10px;"></div>
         <div class="card col" style="gap:10px;">
           <div id="vocabStatsCard" class="vocab-stats-grid"></div>
           <button id="vocabPracticeBtn" type="button" class="btn btn-primary" disabled>Practise my learned words</button>
@@ -388,8 +391,21 @@
 
       <div class="card col" style="gap:8px;">
         <div class="row between" style="align-items:center;">
+          <h2>Storage &amp; Backup</h2>
+          <span id="moreStorageBadge" class="badge">Checking…</span>
+        </div>
+        <p id="moreStorageUsage" class="text-xs muted">Checking device storage…</p>
+        <p id="moreBackupStatus" class="text-xs muted" role="status"></p>
+        <div class="row wrap" style="gap:8px;">
+          <button id="moreQuickBackupBtn" type="button" class="btn btn-primary">Backup JSON</button>
+          <button type="button" class="btn" data-open-tab="prompt">Restore / Private backup →</button>
+        </div>
+      </div>
+
+      <div class="card col" style="gap:8px;">
+        <div class="row between" style="align-items:center;">
           <h2>App &amp; Updates</h2>
-          <span id="moreVersionBadge" class="badge mono">v2.26.0</span>
+          <span id="moreVersionBadge" class="badge mono">v2.27.0</span>
         </div>
         <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
         <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
@@ -482,7 +498,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.26.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.27.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>
