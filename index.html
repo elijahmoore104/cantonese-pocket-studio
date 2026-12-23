@@ -258,6 +258,13 @@
             </span>
             <span class="menu-chevron" aria-hidden="true">›</span>
           </button>
+          <button type="button" class="menu-row" data-open-tab="refs">
+            <span class="menu-row-text">
+              <span class="text-sm font-medium">References &amp; Credits</span>
+              <span class="text-xs muted">AI-built note, packages, licences &amp; Cantonese training links</span>
+            </span>
+            <span class="menu-chevron" aria-hidden="true">›</span>
+          </button>
         </div>
       </div>
 
@@ -277,7 +284,7 @@
       <div class="card col" style="gap:8px;">
         <div class="row between" style="align-items:center;">
           <h2>App &amp; Updates</h2>
-          <span id="moreVersionBadge" class="badge mono">v2.8.0</span>
+          <span id="moreVersionBadge" class="badge mono">v2.9.0</span>
         </div>
         <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
         <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
@@ -285,6 +292,23 @@
           <button id="fetchUpdatesBtn" type="button" class="btn btn-primary">Fetch updates</button>
           <button id="moreReloadBtn" type="button" class="btn hidden">Reload now</button>
         </div>
+      </div>
+    </section>
+
+    <section id="tab-refs" class="col hidden" style="gap:10px;">
+      <div class="subview-bar">
+        <button type="button" class="link-plain back-link" data-back-tab="more">← More</button>
+      </div>
+      <div id="refsDisclosure" class="card col" style="gap:8px;"></div>
+      <div class="card col" style="gap:6px;">
+        <h2>Software, Packages &amp; Data Used</h2>
+        <p class="text-xs muted">Upstream tools, standards, dictionaries, and corpora used or planned for Cantonese Pocket Studio.</p>
+        <div id="refsCredits" class="ref-list"></div>
+      </div>
+      <div class="card col" style="gap:6px;">
+        <h2>Cantonese Learning &amp; Training Index</h2>
+        <p class="text-xs muted">Curated references, audio guides, offline data downloads, and companion docs.</p>
+        <div id="refsTraining" class="ref-list"></div>
       </div>
     </section>
 
@@ -352,7 +376,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.8.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.9.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>
