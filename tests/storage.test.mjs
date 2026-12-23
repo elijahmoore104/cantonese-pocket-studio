@@ -172,6 +172,7 @@ test('idb wrapper degrades cleanly in Node and initIdbSchema defines expected st
     { indexName: 'by_source', keyPath: 'source', indexOpts: { unique: false } },
     { indexName: 'by_unit', keyPath: 'unit', indexOpts: { unique: false } },
     { indexName: 'by_pos', keyPath: 'pos', indexOpts: { unique: false, multiEntry: true } },
+    { indexName: 'by_char', keyPath: 'chars', indexOpts: { unique: false, multiEntry: true } },
   ]);
 
   // Simulate upgrading an existing v1 database that already has dict_entries and 4 indexes.
@@ -196,5 +197,6 @@ test('idb wrapper degrades cleanly in Node and initIdbSchema defines expected st
   assert.deepEqual(addedOnUpgrade, [
     { indexName: 'by_unit', keyPath: 'unit', indexOpts: { unique: false } },
     { indexName: 'by_pos', keyPath: 'pos', indexOpts: { unique: false, multiEntry: true } },
+    { indexName: 'by_char', keyPath: 'chars', indexOpts: { unique: false, multiEntry: true } },
   ]);
 });

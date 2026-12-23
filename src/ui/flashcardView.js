@@ -1,7 +1,7 @@
 // Flashcards tab view with tag groups, FSRS-lite due queue, and Word → Common Pairings reinforcement.
 
 import {
-  extractSingleHanzi,
+  extractPairingTarget,
   findCommonPairings,
   renderPairingsShelf,
 } from '../plugins/pairings.js';
@@ -145,15 +145,16 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
     ) {
       return;
     }
-    const rootChar = extractSingleHanzi(card?.hanzi);
+    const rootChar = extractPairingTarget(card?.hanzi);
     if (!rootChar) return;
     const pairings = cachedPairingsCardId === card.id
       ? cachedPairings
       : await findCommonPairings(card.hanzi, {
+          rootJyutping: card.jyutping,
           frequency: state.plugins?.frequency,
           dictionary: state.plugins?.dictionary,
           deckCards: state.cards,
-          limit: 5,
+          limit: 6,
         });
     const visibleIds = new Set(app.getVisibleCards().map((c) => c.id));
     const toQueue = pairings
@@ -344,17 +345,18 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
       metaWrap.append(renderFlashcardFace(CARD_TEMPLATES.flashcardBack.meta, card, state));
       backEl.append(metaWrap);
 
-      if (state.quizFlipped && extractSingleHanzi(card.hanzi)) {
+      if (state.quizFlipped && extractPairingTarget(card.hanzi)) {
         const pairSlot = document.createElement('div');
         pairSlot.className = 'pairings-slot';
         backEl.append(pairSlot);
         const seq = ++pairingSeq;
-        const rootChar = extractSingleHanzi(card.hanzi);
+        const rootChar = extractPairingTarget(card.hanzi);
         findCommonPairings(card.hanzi, {
+          rootJyutping: card.jyutping,
           frequency: state.plugins?.frequency,
           dictionary: state.plugins?.dictionary,
           deckCards: state.cards,
-          limit: 5,
+          limit: 6,
         }).then((pairings) => {
           if (seq !== pairingSeq) return;
           cachedPairingsCardId = card.id;

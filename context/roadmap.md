@@ -61,10 +61,10 @@
 - [x] **Bug — Flashcard rating resets to start of list (PR 4.3):** Kept `quizIndex` at the current slot (clamped on wrap) when rating in `Due`/`Review` modes and deferred future `Again (10m)` learn-ahead cards behind remaining due/new cards (`deferLearnAhead: true`).
 - [x] **Digestible Tag Groups after ingestion (PR 4.4):** Split Core 500 into rank bands (`Top 1–50` … `Top 451–500`) and study-role tags (`glue`, `single-char`, `compound`), filterable in `Phrases` & `Cards`, with 1-tap retro-organisation for already-loaded decks.
 - [x] **Word → Common Pairings learning loop (PR 4.5):** Show top 3–5 offline spoken pairings on 1-character cards (`唔` → `唔係 · 唔好`, `個` → `一個 · 邊個 · 嗰個`) with `🔊` & `+ Add`, and auto-queue matching in-deck pairings right after mastering the root character.
+- [x] **Any-position, reading-matched & lesson-pattern pairings (PR 4.6):** Added IndexedDB v4 `by_char` multi-entry index + expanded probes, reading alignment (`ge3` ahead of `koi3`), and deterministic spoken HK mini-lesson patterns (`src/plugins/lessonPatterns.js` — `我有 / 我要 / 你有 / 佢哋有 / 唔要 / 要唔要 / 我嘅 / 你嘅 / 佢嘅 / 食咗`, honest `source: 'user'` provenance when added).
 
 ### Backlog — Next Up (Prioritised)
 
-- [ ] **Any-position & reading-matched pairings (High):** Expand offline pairings lookup (`by_char` multi-entry index on `dict_entries` / suffix & infix matching) so pairings containing a character anywhere surface automatically (e.g. `嘅 ge3` → `你嘅`, `我嘅`, `佢嘅`, not just `嘅話`; `咗` → `唔見咗`, `得咗`; `呀` → `係呀`, `好呀`), preferring entries whose Jyutping matches the card's primary reading (`ge3` over `koi3`).
 - [ ] **Cleaner, beginner-friendly card glosses (High):** Trim raw dictionary clutter (`Mandarin equivalent: …`, archaic notes, Yale/Pinyin `CL:` fragments) into a crisp primary gloss on Flashcards while keeping full upstream dictionary text expandable and provenance intact.
 - [ ] **Daily study controls & HK audio speed (High):** Add a `0.7× / 0.88× / 1.0×` `zh-HK` speech-rate toggle (`prefs.speechRate`), a daily review counter (`Reviewed today`), and an optional daily new-card cap for `Due today`.
 - [ ] **Tone minimal-pair / confusable-word callouts (Medium-High):** Auto-highlight near-identical same-syllable / different-tone cards already in the deck (e.g. `係 hai6` vs `喺 hai2`, `買 maai5` vs `賣 maai6`, `個 go3` vs `嗰 go2`) on flipped cards.

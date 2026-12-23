@@ -37,6 +37,7 @@ export function initIdbSchema(db, tx = null) {
     ensureIndex(dictStore, 'by_source', 'source', { unique: false });
     ensureIndex(dictStore, 'by_unit', 'unit', { unique: false });
     ensureIndex(dictStore, 'by_pos', 'pos', { unique: false, multiEntry: true });
+    ensureIndex(dictStore, 'by_char', 'chars', { unique: false, multiEntry: true });
   }
 
   if (!db.objectStoreNames.contains(IDB_STORES.DICT_META)) {

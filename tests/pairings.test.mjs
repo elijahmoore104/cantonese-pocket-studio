@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  getLessonPatterns,
+  hasLessonPatterns,
+  listAllLessonPatterns,
+} from '../src/plugins/lessonPatterns.js';
+import {
+  extractPairingTarget,
   extractSingleHanzi,
   findCommonPairings,
   formatPairingCue,
@@ -8,6 +14,7 @@ import {
   renderPairingsShelf,
 } from '../src/plugins/pairings.js';
 import { createDefaultPrefs } from '../src/schema/review.js';
+import { lintJyutping } from '../src/schema/tones.js';
 import { createLocalStore } from '../src/storage/localStore.js';
 import { createAppState } from '../src/ui/state.js';
 
@@ -51,14 +58,32 @@ function findNodes(root, pred, out = []) {
   return out;
 }
 
-test('extractSingleHanzi and isCleanJyutping filter multi-char and unvalidated readings', () => {
+test('extractSingleHanzi, extractPairingTarget, and isCleanJyutping filter targets cleanly', () => {
   assert.equal(extractSingleHanzi('唔'), '唔');
   assert.equal(extractSingleHanzi('個 (cl.)'), '個');
   assert.equal(extractSingleHanzi('唔好'), '');
   assert.equal(extractSingleHanzi('hello'), '');
+  assert.equal(extractPairingTarget('需要'), '需要');
+  assert.equal(extractPairingTarget('可以'), '可以');
+  assert.equal(extractPairingTarget('茶餐廳'), '');
+  assert.equal(hasLessonPatterns('需要'), true);
   assert.equal(isCleanJyutping('m4 hou2'), true);
   assert.equal(isCleanJyutping('*lei5'), false);
   assert.equal(isCleanJyutping(''), false);
+});
+
+test('every synthesized lesson pattern passes strict LSHK Jyutping lint and has glosses', () => {
+  const all = listAllLessonPatterns();
+  assert.ok(all.length >= 120);
+  for (const pat of all) {
+    assert.ok(pat.hanzi.length >= 2, `short pattern hanzi: ${pat.hanzi}`);
+    assert.ok(pat.meaning.trim().length > 0, `empty meaning for ${pat.hanzi}`);
+    assert.equal(pat.unit, 'phrase');
+    assert.equal(pat.isLessonPattern, true);
+    const lint = lintJyutping(pat.jyutping);
+    assert.deepEqual(lint.warnings, [], `Jyutping lint failed for ${pat.hanzi} (${pat.jyutping}): ${lint.warnings.join('; ')}`);
+  }
+  assert.ok(getLessonPatterns('呢', { rootJyutping: 'ne1' })[0].jyutping.includes('ne1'));
 });
 
 test('findCommonPairings combines deck, frequency, and dictionary compounds, skipping * readings', async () => {
@@ -93,27 +118,101 @@ test('findCommonPairings combines deck, frequency, and dictionary compounds, ski
   };
 
   const deckCards = [{ id: 'c_m4hai6', hanzi: '唔係', jyutping: 'm4 hai6', meaning: 'is not' }];
-  const m4Pairings = await findCommonPairings('唔', { frequency, dictionary, deckCards, limit: 5 });
+  const m4Pairings = await findCommonPairings('唔', {
+    rootJyutping: 'm4',
+    frequency,
+    dictionary,
+    deckCards,
+    limit: 5,
+    includeLessonPatterns: false,
+  });
   assert.deepEqual(m4Pairings.map((p) => p.hanzi), ['唔係', '唔好', '唔使']);
   assert.equal(m4Pairings[0].inDeck, true);
   assert.equal(m4Pairings[0].deckCardId, 'c_m4hai6');
   assert.equal(m4Pairings[1].inDeck, false);
   assert.equal(formatPairingCue(m4Pairings), 'e.g. 唔係 · 唔好 · 唔使');
 
-  const go3Pairings = await findCommonPairings('個', { frequency, dictionary, deckCards: [], limit: 5 });
+  const go3Pairings = await findCommonPairings('個', {
+    rootJyutping: 'go3',
+    frequency,
+    dictionary,
+    deckCards: [],
+    limit: 5,
+    includeLessonPatterns: false,
+  });
   assert.deepEqual(go3Pairings.map((p) => p.hanzi), ['一個', '邊個', '呢個', '嗰個']);
   assert.equal(go3Pairings.some((p) => p.hanzi === '哩個'), false);
 });
 
-test('renderPairingsShelf renders XSS-safe nodes with speak and + Add attributes', () => {
+test('findCommonPairings surfaces reading-matched any-position hits and lesson patterns', async () => {
+  const seenPreferred = [];
+  const dictionary = {
+    findCompoundsForChar: async (ch, opts = {}) => {
+      seenPreferred.push({ ch, preferred: opts.preferredCharJyutping });
+      if (ch === '嘅') {
+        return [
+          { id: 'cc-canto:你嘅:nei5 ge3', source: 'cc-canto', hanzi: '你嘅', jyutping: 'nei5 ge3', meaning: 'your', unit: 'word' },
+          { id: 'cc-canto:我嘅:ngo5 ge3', source: 'cc-canto', hanzi: '我嘅', jyutping: 'ngo5 ge3', meaning: 'my', unit: 'word' },
+          { id: 'cc-canto:咁啱嘅:gam2 ngaam1 koi3', source: 'cc-canto', hanzi: '咁啱嘅', jyutping: 'gam2 ngaam1 koi3', meaning: 'coincidence', unit: 'phrase' },
+          { id: 'cc-canto:嘅話:ge3 waa6', source: 'cc-canto', hanzi: '嘅話', jyutping: 'ge3 waa6', meaning: 'if', unit: 'word' },
+        ];
+      }
+      return [];
+    },
+  };
+
+  const ge3 = await findCommonPairings('嘅', { rootJyutping: 'ge3', dictionary, limit: 6 });
+  assert.deepEqual(seenPreferred[0], { ch: '嘅', preferred: 'ge3' });
+  assert.deepEqual(ge3.slice(0, 3).map((p) => p.hanzi), ['我嘅', '你嘅', '佢嘅']);
+  assert.equal(ge3[0].isLesson, false); // matched dictionary entry
+  assert.equal(ge3[0].lessonRole, 'Possessive');
+  assert.equal(ge3[2].isLesson, true); // synthesized when missing from dict
+  assert.equal(ge3.some((p) => p.hanzi === '嘅話'), true);
+  assert.equal(ge3.some((p) => p.hanzi === '咁啱嘅'), false);
+
+  const ge3DictOnly = await findCommonPairings('嘅', {
+    rootJyutping: 'ge3',
+    dictionary,
+    limit: 6,
+    includeLessonPatterns: false,
+  });
+  assert.equal(ge3DictOnly[ge3DictOnly.length - 1].hanzi, '咁啱嘅');
+
+  const jau5 = await findCommonPairings('有', { rootJyutping: 'jau5', limit: 6 });
+  assert.deepEqual(jau5.map((p) => p.hanzi), ['我有', '你有', '佢哋有', '有冇']);
+  assert.equal(jau5[0].meaning, 'I have');
+  assert.equal(jau5[2].meaning, 'they have');
+  assert.equal(jau5[3].lessonRole, 'Question');
+
+  const jiu3 = await findCommonPairings('要', { rootJyutping: 'jiu3', limit: 6 });
+  assert.ok(jiu3.some((p) => p.hanzi === '我要'));
+  assert.ok(jiu3.some((p) => p.hanzi === '你要'));
+  assert.ok(jiu3.some((p) => p.hanzi === '唔要'));
+  assert.ok(jiu3.some((p) => p.hanzi === '要唔要'));
+
+  const ngo5 = await findCommonPairings('我', { rootJyutping: 'ngo5', limit: 7 });
+  assert.ok(ngo5.some((p) => p.hanzi === '我有'));
+  assert.ok(ngo5.some((p) => p.hanzi === '我要'));
+  assert.ok(ngo5.some((p) => p.hanzi === '我係'));
+  assert.ok(ngo5.some((p) => p.hanzi === '我嘅'));
+
+  const seoi1Jiu3 = await findCommonPairings('需要', { rootJyutping: 'seoi1 jiu3', limit: 4 });
+  assert.deepEqual(seoi1Jiu3.map((p) => p.hanzi), ['我需要', '你需要', '佢哋需要', '唔需要']);
+});
+
+test('renderPairingsShelf renders XSS-safe nodes with lessonRole pills, speak, and + Add', () => {
   const doc = makeMockDoc();
   const shelf = renderPairingsShelf(
     [
-      { hanzi: '唔係', jyutping: 'm4 hai6', meaning: 'is not <script>', rank: 29, inDeck: true },
-      { hanzi: '唔好', jyutping: 'm4 hou2', meaning: "don't", rank: 102, inDeck: false },
+      { hanzi: '唔係', jyutping: 'm4 hai6', meaning: 'is not <script>', rank: 29, inDeck: true, lessonRole: 'Negative', isLesson: false },
+      { hanzi: '我有', jyutping: 'ngo5 jau5', meaning: 'I have', rank: null, inDeck: false, lessonRole: 'Statement', isLesson: true },
     ],
     { rootChar: '唔', hkAudioReady: true, doc },
   );
+  const head = findNodes(shelf, (n) => n.className?.includes('pairing-cue'));
+  assert.equal(head[0].textContent, 'Common pairings & patterns for 唔');
+  const lessonPills = findNodes(shelf, (n) => n.className === 'tag-pill pill-lesson');
+  assert.deepEqual(lessonPills.map((n) => n.textContent), ['Negative', 'Statement']);
   const speakBtns = findNodes(shelf, (n) => n.dataset?.pairingAction === 'speak');
   const addBtns = findNodes(shelf, (n) => n.dataset?.pairingAction === 'add');
   const badges = findNodes(shelf, (n) => n.className === 'badge ok');
@@ -123,7 +222,7 @@ test('renderPairingsShelf renders XSS-safe nodes with speak and + Add attributes
   assert.equal(badges[0].textContent, 'In deck');
 });
 
-test('state manages pairingsNext pref, queuePairings, consume on rate/skip, and addPairingCard deduplication', () => {
+test('state manages pairingsNext pref, queuePairings, and honest provenance on addPairingCard', () => {
   assert.equal(createDefaultPrefs({}).pairingsNext, true);
   assert.equal(createDefaultPrefs({ pairingsNext: false }).pairingsNext, false);
 
@@ -150,14 +249,24 @@ test('state manages pairingsNext pref, queuePairings, consume on rate/skip, and 
     { category: 'Core 500' },
   );
   assert.equal(added.hanzi, '唔好');
+  assert.equal(added.source, 'dictionary');
   assert.ok(added.tags.includes('core-101-150'));
   assert.ok(added.tags.includes('compound'));
   assert.equal(added.provenance.upstream, 'cc-canto');
 
+  const lessonAdded = app.addPairingCard(
+    { hanzi: '我有', jyutping: 'ngo5 jau5', meaning: 'I have', unit: 'phrase', notes: 'Lesson pattern', source: 'user', isLessonPattern: true },
+    { category: 'Core 500' },
+  );
+  assert.equal(lessonAdded.source, 'user');
+  assert.equal(lessonAdded.provenance, undefined);
+  assert.ok(lessonAdded.tags.includes('lesson-pattern'));
+  assert.ok(lessonAdded.tags.includes('compound'));
+
   // Re-adding existing pairing returns same card without duplicating.
   const dup = app.addPairingCard({ hanzi: '唔好', jyutping: 'm4 hou2', meaning: "don't" });
   assert.equal(dup.id, added.id);
-  assert.equal(app.getState().cards.length, 2);
+  assert.equal(app.getState().cards.length, 3);
 
   app.queuePairings([
     { cardId: added.id, fromHanzi: '唔' },

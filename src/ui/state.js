@@ -226,7 +226,22 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       if (!hanzi) return null;
       const existing = state.cards.find((c) => c.hanzi === hanzi);
       if (existing) return existing;
-      const baseCard = enrichRawEntryToCardDraft(entry, { category, visibility: 'public' });
+      const isUserLesson = Boolean(entry?.isLessonPattern || entry?.source === 'user');
+      const baseCard = isUserLesson
+        ? createCard({
+            hanzi,
+            jyutping: entry.jyutping,
+            meaning: entry.meaning,
+            literal: entry.literal || '',
+            notes: entry.notes || 'Lesson pattern',
+            unit: entry.unit || 'phrase',
+            pos: Array.isArray(entry.pos) ? entry.pos : [],
+            tags: ['lesson-pattern'],
+            category,
+            visibility: 'public',
+            source: 'user',
+          })
+        : enrichRawEntryToCardDraft(entry, { category, visibility: 'public' });
       const rank = plugins.frequency?.scoreCard?.(baseCard)?.rank ?? null;
       const groupTags = computeStudyGroupTags(baseCard, rank);
       const mergedTags = Array.from(new Set([...(baseCard.tags || []), ...groupTags]));

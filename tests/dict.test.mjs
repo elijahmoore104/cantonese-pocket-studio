@@ -69,6 +69,9 @@ function makeMockDb() {
                     if (indexName === 'by_pos') {
                       return Array.isArray(row.pos) && row.pos.includes(query);
                     }
+                    if (indexName === 'by_char') {
+                      return Array.isArray(row.chars) && row.chars.includes(query);
+                    }
                     return false;
                   });
                   let idx = 0;
@@ -461,3 +464,31 @@ test('importFromRemote fetches primary pack, falls back across mirrors, and pres
   assert.equal((await manager.getMeta()).entryCount, 1);
 });
 
+test('findCompoundsForChar finds any-position compounds via by_char and prefers matching reading', async () => {
+  const db = makeMockDb();
+  const manager = createDictionaryManager({
+    adapters: [createCcCantoAdapter()],
+    openDatabase: async () => db,
+  });
+  const sample = [
+    '你嘅 你嘅 {nei5 ge3} /your; yours/',
+    '我嘅 我嘅 {ngo5 ge3} /my; mine/',
+    '佢嘅 佢嘅 {keoi5 ge3} /his; her; its/',
+    '邊個嘅 邊個嘅 {bin1 go3 ge3} /whose/',
+    '咁啱嘅 咁啱嘅 {gam2 ngaam1 koi3} /what a coincidence (homograph reading)/',
+    '嘅話 嘅話 {ge3 waa6} /if; in case/',
+    '嘅 嘅 {koi3} /alternative reading/',
+    '嘅 嘅 {ge3} /possessive particle/',
+  ].join('\n');
+
+  await manager.importFromText('cc-canto', sample, { now: NOW });
+  const hits = await manager.findCompoundsForChar('嘅', { limit: 10, preferredCharJyutping: 'ge3' });
+  const words = hits.map((h) => h.hanzi);
+  assert.ok(words.includes('你嘅'));
+  assert.ok(words.includes('我嘅'));
+  assert.ok(words.includes('佢嘅'));
+  assert.ok(words.includes('邊個嘅'));
+  assert.ok(words.includes('嘅話'));
+  assert.equal(hits[hits.length - 1].hanzi, '咁啱嘅');
+  assert.equal(words.indexOf('邊個嘅') < words.indexOf('咁啱嘅'), true);
+});

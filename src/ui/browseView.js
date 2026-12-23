@@ -1,7 +1,7 @@
 // Browse tab view rendering category chips, taxonomy/frequency/tag filters, grouping, and pairings shelf.
 
 import {
-  extractSingleHanzi,
+  extractPairingTarget,
   findCommonPairings,
   renderPairingsShelf,
 } from '../plugins/pairings.js';
@@ -189,7 +189,7 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   }
 
   function hydratePairingsSlot(card, article, state, seq) {
-    const rootChar = extractSingleHanzi(card.hanzi);
+    const rootChar = extractPairingTarget(card.hanzi);
     if (!rootChar) return;
     const details = article.querySelector('.phrase-details');
     if (!details) return;
@@ -200,10 +200,11 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
     else details.append(slot);
 
     findCommonPairings(card.hanzi, {
+      rootJyutping: card.jyutping,
       frequency: state.plugins?.frequency,
       dictionary: state.plugins?.dictionary,
       deckCards: state.cards,
-      limit: 5,
+      limit: 6,
     }).then((pairings) => {
       if (seq !== pairingSeq) return;
       activePairings = pairings;
@@ -227,7 +228,7 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
       dictReady: state.dictReady,
       plugins: state.plugins,
     });
-    if (state.expandedId === card.id && extractSingleHanzi(card.hanzi)) {
+    if (state.expandedId === card.id && extractPairingTarget(card.hanzi)) {
       hydratePairingsSlot(card, node, state, seq);
     }
     return node;
