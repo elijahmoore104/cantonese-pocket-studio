@@ -1,10 +1,16 @@
 // Primary bottom-nav tab definitions and sub-tab active-state resolution.
 
-export const PRIMARY_TABS = Object.freeze(['browse', 'quiz', 'dict', 'more']);
-export const MORE_SUBTABS = Object.freeze(['tones', 'prompt', 'refs']);
+export const PRIMARY_TABS = Object.freeze(['browse', 'quiz', 'dict', 'resources', 'more']);
+export const MORE_SUBTABS = Object.freeze(['prompt']);
+export const RESOURCE_SUBTABS = Object.freeze(['tones', 'learn', 'credits']);
 
 export function resolveActiveNavTab(activeTab) {
   if (activeTab === 'more' || MORE_SUBTABS.includes(activeTab)) return 'more';
+  if (activeTab === 'resources' || activeTab === 'tones' || activeTab === 'refs') return 'resources';
   if (PRIMARY_TABS.includes(activeTab)) return activeTab;
   return 'browse';
+}
+
+export function resolveResourceSubtab(subtab) {
+  return RESOURCE_SUBTABS.includes(subtab) ? subtab : 'tones';
 }

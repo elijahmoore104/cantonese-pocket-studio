@@ -249,26 +249,6 @@
 
     <section id="tab-more" class="col hidden" style="gap:10px;">
       <div class="card col" style="gap:6px;">
-        <h2>Study &amp; Reference</h2>
-        <div class="menu-list" style="padding:0;">
-          <button type="button" class="menu-row" data-open-tab="tones">
-            <span class="menu-row-text">
-              <span class="text-sm font-medium">Tone Guide</span>
-              <span class="text-xs muted">6-tone Chao pitch chart (55–21) &amp; audio</span>
-            </span>
-            <span class="menu-chevron" aria-hidden="true">›</span>
-          </button>
-          <button type="button" class="menu-row" data-open-tab="refs">
-            <span class="menu-row-text">
-              <span class="text-sm font-medium">References &amp; Credits</span>
-              <span class="text-xs muted">AI-built note, packages, licences &amp; Cantonese training links</span>
-            </span>
-            <span class="menu-chevron" aria-hidden="true">›</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="card col" style="gap:6px;">
         <h2>Tools &amp; Data</h2>
         <div class="menu-list" style="padding:0;">
           <button type="button" class="menu-row" data-open-tab="prompt">
@@ -284,7 +264,7 @@
       <div class="card col" style="gap:8px;">
         <div class="row between" style="align-items:center;">
           <h2>App &amp; Updates</h2>
-          <span id="moreVersionBadge" class="badge mono">v2.9.0</span>
+          <span id="moreVersionBadge" class="badge mono">v2.10.0</span>
         </div>
         <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
         <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
@@ -295,41 +275,42 @@
       </div>
     </section>
 
-    <section id="tab-refs" class="col hidden" style="gap:10px;">
-      <div class="subview-bar">
-        <button type="button" class="link-plain back-link" data-back-tab="more">← More</button>
+    <section id="tab-resources" class="col hidden" style="gap:10px;">
+      <div class="seg-tabs" role="tablist" aria-label="Resources sections">
+        <button type="button" class="seg-tab-btn active" role="tab" aria-selected="true" data-res-tab="tones">Tones</button>
+        <button type="button" class="seg-tab-btn" role="tab" aria-selected="false" data-res-tab="learn">Learn</button>
+        <button type="button" class="seg-tab-btn" role="tab" aria-selected="false" data-res-tab="credits">Credits</button>
       </div>
-      <div id="refsDisclosure" class="card col" style="gap:8px;"></div>
-      <div class="card col" style="gap:6px;">
-        <h2>Software, Packages &amp; Data Used</h2>
-        <p class="text-xs muted">Upstream tools, standards, dictionaries, and corpora used or planned for Cantonese Pocket Studio.</p>
-        <div id="refsCredits" class="ref-list"></div>
-      </div>
-      <div class="card col" style="gap:6px;">
-        <h2>Cantonese Learning &amp; Training Index</h2>
-        <p class="text-xs muted">Curated references, audio guides, offline data downloads, and companion docs.</p>
-        <div id="refsTraining" class="ref-list"></div>
-      </div>
-    </section>
 
-    <section id="tab-tones" class="col hidden" style="gap:10px;">
-      <div class="subview-bar">
-        <button type="button" class="link-plain back-link" data-back-tab="more">← More</button>
-      </div>
-      <div class="card col">
-        <div>
-          <h2>Cantonese 6-Tone Pitch Contours (Chao Numbers)</h2>
-          <p class="text-xs muted" style="margin-top:2px;">Scale runs from <strong>5</strong> (highest) to <strong>1</strong> (lowest). First digit = start pitch, second digit = end pitch.</p>
+      <div id="resPanel-tones" class="col" role="tabpanel" style="gap:10px;">
+        <div class="card col">
+          <div>
+            <h2>Cantonese 6-Tone Pitch Contours (Chao Numbers)</h2>
+            <p class="text-xs muted" style="margin-top:2px;">Scale runs from <strong>5</strong> (highest) to <strong>1</strong> (lowest). First digit = start pitch, second digit = end pitch.</p>
+          </div>
+          <svg id="toneChart" viewBox="0 0 360 175" style="width:100%; height:auto;" aria-label="Cantonese six tone pitch contour chart"></svg>
         </div>
-        <svg id="toneChart" viewBox="0 0 360 175" style="width:100%; height:auto;" aria-label="Cantonese six tone pitch contour chart"></svg>
+
+        <div id="toneCards" class="grid-2"></div>
+
+        <div class="card col text-xs">
+          <h3>Entering Tones (-p, -t, -k) &amp; Lazy Sounds (懶音)</h3>
+          <p class="muted"><strong>Short checked syllables</strong> ending in <code>-p, -t, -k</code> share pitch height with Tones 1, 3, and 6 (just clipped short — e.g. <code>fuk1</code> 福, <code>baat3</code> 八, <code>juk6</code> 肉).</p>
+          <p class="muted"><strong>Common HK lazy sounds:</strong> <code>n- → l-</code> (你 <code>nei5</code> sounds like <em>lei5</em>), dropped initial <code>ng-</code> (我 <code>ngo5</code> → <em>o5</em>), and <code>gw-/kw- → g-/k-</code> before <code>o</code> (國 <code>gwok3</code> → <em>gok3</em>).</p>
+        </div>
       </div>
 
-      <div id="toneCards" class="grid-2"></div>
+      <div id="resPanel-learn" class="col hidden" role="tabpanel" style="gap:10px;">
+        <div id="refsTraining" class="col" style="gap:10px;"></div>
+      </div>
 
-      <div class="card col text-xs">
-        <h3>Entering Tones (-p, -t, -k) &amp; Lazy Sounds (懶音)</h3>
-        <p class="muted"><strong>Short checked syllables</strong> ending in <code>-p, -t, -k</code> share pitch height with Tones 1, 3, and 6 (just clipped short — e.g. <code>fuk1</code> 福, <code>baat3</code> 八, <code>juk6</code> 肉).</p>
-        <p class="muted"><strong>Common HK lazy sounds:</strong> <code>n- → l-</code> (你 <code>nei5</code> sounds like <em>lei5</em>), dropped initial <code>ng-</code> (我 <code>ngo5</code> → <em>o5</em>), and <code>gw-/kw- → g-/k-</code> before <code>o</code> (國 <code>gwok3</code> → <em>gok3</em>).</p>
+      <div id="resPanel-credits" class="col hidden" role="tabpanel" style="gap:10px;">
+        <div id="refsDisclosure" class="card col" style="gap:8px;"></div>
+        <div class="card col" style="gap:6px;">
+          <h2>Open Packages, Standards &amp; Data</h2>
+          <p class="text-xs muted">Open standards, dictionaries, and planned spoken corpora powering Cantonese Pocket Studio.</p>
+          <div id="refsCredits" class="ref-list"></div>
+        </div>
       </div>
     </section>
 
@@ -376,7 +357,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.9.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.10.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>
@@ -437,6 +418,12 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </span>
         <span>Dict</span>
+      </button>
+      <button type="button" data-tab="resources" role="tab" aria-selected="false" class="bottom-nav-btn">
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </span>
+        <span>Resources</span>
       </button>
       <button type="button" data-tab="more" role="tab" aria-selected="false" class="bottom-nav-btn">
         <span class="nav-icon-wrap" aria-hidden="true">
