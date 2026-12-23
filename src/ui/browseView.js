@@ -1,6 +1,11 @@
-// Browse tab view rendering category chips, taxonomy filters, visibility toggle, and template-driven cards.
+// Browse tab view rendering category chips, taxonomy/frequency filters, grouping, and template-driven cards.
 
 import { DEFAULT_CATEGORIES } from '../schema/card.js';
+import {
+  FREQ_TIERS,
+  FREQ_TIER_LABELS,
+  compareFreqRank,
+} from '../schema/frequency.js';
 import {
   CARD_POS_TAGS,
   CARD_UNITS,
@@ -35,6 +40,8 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const chipsWrap = document.getElementById('categoryChips');
   const unitSelect = document.getElementById('unitFilterSelect');
   const posSelect = document.getElementById('posFilterSelect');
+  const freqSelect = document.getElementById('freqFilterSelect');
+  const groupFreqBtn = document.getElementById('groupFreqToggle');
   const phraseCountEl = document.getElementById('phraseCount');
   const masteredCountEl = document.getElementById('masteredCount');
   const privacyBtn = document.getElementById('browsePrivacyToggle');
@@ -43,10 +50,13 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
 
   populateSelect(unitSelect, CARD_UNITS, UNIT_LABELS, 'All units');
   populateSelect(posSelect, CARD_POS_TAGS, POS_LABELS, 'All POS');
+  populateSelect(freqSelect, FREQ_TIERS, FREQ_TIER_LABELS, 'All tiers');
 
   searchInput.addEventListener('input', () => app.setSearch(searchInput.value));
   unitSelect?.addEventListener('change', () => app.setUnitFilter(unitSelect.value));
   posSelect?.addEventListener('change', () => app.setPosFilter(posSelect.value));
+  freqSelect?.addEventListener('change', () => app.setFreqTierFilter(freqSelect.value));
+  groupFreqBtn?.addEventListener('click', () => app.toggleBrowseGroupByFreq());
   togglePasteBtn?.addEventListener('click', () => app.togglePaste());
   toggleAddBtn.addEventListener('click', () => {
     if (app.getState().formOpen && !app.getState().editingId) app.closeForm();
@@ -110,6 +120,9 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
       ) {
         return false;
       }
+      if (state.activeFreqTier && state.activeFreqTier !== 'all') {
+        if (app.getCardFrequency(card).tier !== state.activeFreqTier) return false;
+      }
       if (!q) return true;
       const fields = [
         card.hanzi,
@@ -126,6 +139,16 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
     });
   }
 
+  function renderCard(card, state) {
+    return renderBrowseCard(card, {
+      isExpanded: state.expandedId === card.id,
+      isMastered: app.isMastered(card.id),
+      hkAudioReady: state.hkAudioReady,
+      dictReady: state.dictReady,
+      plugins: state.plugins,
+    });
+  }
+
   return {
     render(state) {
       const visible = app.getVisibleCards();
@@ -133,6 +156,13 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
 
       if (unitSelect && unitSelect.value !== state.activeUnit) unitSelect.value = state.activeUnit;
       if (posSelect && posSelect.value !== state.activePos) posSelect.value = state.activePos;
+      if (freqSelect && freqSelect.value !== state.activeFreqTier) {
+        freqSelect.value = state.activeFreqTier;
+      }
+      if (groupFreqBtn) {
+        groupFreqBtn.classList.toggle('active', Boolean(state.browseGroupByFreq));
+        groupFreqBtn.setAttribute('aria-pressed', String(Boolean(state.browseGroupByFreq)));
+      }
 
       chipsWrap.replaceChildren();
       for (const cat of CHIP_CATEGORIES) {
@@ -178,16 +208,32 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
       }
 
       const frag = document.createDocumentFragment();
-      for (const card of filtered) {
-        frag.append(
-          renderBrowseCard(card, {
-            isExpanded: state.expandedId === card.id,
-            isMastered: app.isMastered(card.id),
-            hkAudioReady: state.hkAudioReady,
-            dictReady: state.dictReady,
-            plugins: state.plugins,
-          }),
-        );
+      if (state.browseGroupByFreq) {
+        const buckets = new Map(FREQ_TIERS.map((tier) => [tier, []]));
+        for (const card of filtered) {
+          const info = app.getCardFrequency(card);
+          buckets.get(FREQ_TIERS.includes(info.tier) ? info.tier : 'rare').push({
+            card,
+            rank: info.rank,
+          });
+        }
+        for (const tier of FREQ_TIERS) {
+          const items = buckets.get(tier);
+          if (!items.length) continue;
+          items.sort((a, b) => compareFreqRank(a.rank, b.rank));
+          const head = document.createElement('div');
+          head.className = 'freq-group-head';
+          const label = document.createElement('span');
+          label.textContent = FREQ_TIER_LABELS[tier];
+          const count = document.createElement('span');
+          count.className = 'tabular';
+          count.textContent = String(items.length);
+          head.append(label, count);
+          frag.append(head);
+          for (const item of items) frag.append(renderCard(item.card, state));
+        }
+      } else {
+        for (const card of filtered) frag.append(renderCard(card, state));
       }
       listEl.append(frag);
     },

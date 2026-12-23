@@ -1,6 +1,7 @@
 // Atomic DOM renderers (textContent-safe) and pure text/HTML export field renderers.
 
 import { extractBreakdownTerms } from '../plugins/segmenter.js';
+import { FREQ_TIER_LABELS } from '../schema/frequency.js';
 import { POS_LABELS, UNIT_LABELS } from '../schema/taxonomy.js';
 import { TONE_MAP, extractContours } from '../schema/tones.js';
 import { escapeHtml, getPrimaryTerm } from './registry.js';
@@ -50,12 +51,24 @@ export const DOM_FIELD_RENDERERS = Object.freeze({
   contourPills: (value, _card, spec, _ctx, doc) =>
     buildContourPills(value, spec.limit, doc),
 
-  taxonomyPills: (_value, card, _spec, _ctx, doc) => {
+  taxonomyPills: (_value, card, _spec, ctx, doc) => {
     const unit = card?.unit;
     const posList = Array.isArray(card?.pos) ? card.pos : [];
-    if (!unit && !posList.length) return null;
+    const freqPlugin = ctx?.plugins?.frequency;
+    const freqReady =
+      typeof freqPlugin?.scoreCard === 'function' &&
+      (typeof freqPlugin.getMeta !== 'function' || freqPlugin.getMeta()?.wordCount > 0);
+    const freq = freqReady ? freqPlugin.scoreCard(card) : null;
+    if (!freq && !unit && !posList.length) return null;
     const wrap = el(doc, 'div', 'row wrap');
     wrap.style.gap = '4px';
+    if (freq && FREQ_TIER_LABELS[freq.tier]) {
+      const freqPill = el(doc, 'span', `tag-pill pill-freq-${freq.tier}`, FREQ_TIER_LABELS[freq.tier]);
+      freqPill.title = freq.rank
+        ? `Spoken HK rank #${freq.rank} · ${FREQ_TIER_LABELS[freq.tier]}`
+        : 'Outside Top 3k spoken HK words';
+      wrap.append(freqPill);
+    }
     if (unit && UNIT_LABELS[unit]) {
       wrap.append(el(doc, 'span', 'tag-pill pill-unit', UNIT_LABELS[unit]));
     }

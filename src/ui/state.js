@@ -2,6 +2,7 @@
 
 import { createLegacyMasteryScheduler } from '../plugins/srsLegacy.js';
 import { createCard } from '../schema/card.js';
+import { FREQ_TIERS } from '../schema/frequency.js';
 import { REVIEW_RATINGS, createReviewRecord } from '../schema/review.js';
 import { isPublicCard } from '../schema/validate.js';
 
@@ -19,6 +20,9 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     activeCategory: 'All',
     activeUnit: 'all',
     activePos: 'all',
+    activeFreqTier: 'all',
+    browseGroupByFreq: false,
+    freqVersion: 0,
     searchQuery: '',
     expandedId: null,
     formOpen: false,
@@ -133,6 +137,40 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
 
     setPosFilter(pos) {
       state.activePos = pos || 'all';
+      emit();
+    },
+
+    setFreqTierFilter(tier) {
+      state.activeFreqTier = tier === 'all' || FREQ_TIERS.includes(tier) ? tier : 'all';
+      emit();
+    },
+
+    toggleBrowseGroupByFreq() {
+      state.browseGroupByFreq = !state.browseGroupByFreq;
+      emit();
+    },
+
+    toggleHighFreqFirst() {
+      const next = !Boolean(state.prefs.highFreqFirst);
+      state.prefs = store.savePrefs({ ...state.prefs, highFreqFirst: next });
+      state.quizIndex = 0;
+      state.quizFlipped = false;
+      emit();
+    },
+
+    getCardFrequency(card) {
+      return (
+        plugins.frequency?.scoreCard?.(card) || {
+          rank: null,
+          tier: 'rare',
+          matchedTerm: '',
+          strategy: 'unranked',
+        }
+      );
+    },
+
+    notifyFrequencyChanged() {
+      state.freqVersion += 1;
       emit();
     },
 

@@ -1,6 +1,7 @@
-// Flashcards tab view driven by CARD_TEMPLATES and FSRS-lite due scheduling.
+// Flashcards tab view driven by CARD_TEMPLATES, FSRS-lite due scheduling, and high-freq-first new-card ordering.
 
 import { formatInterval } from '../plugins/srsFsrs.js';
+import { FREQ_TIER_LABELS, compareFreqRank } from '../schema/frequency.js';
 import { REVIEW_RATINGS } from '../schema/review.js';
 import { CARD_TEMPLATES } from '../templates/registry.js';
 import { renderFlashcardFace } from '../templates/renderer.js';
@@ -11,11 +12,13 @@ const LEARN_AHEAD_MINUTES = 20;
 export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const categorySelect = document.getElementById('quizCategory');
   const toggleFrontBtn = document.getElementById('toggleFrontMode');
+  const toggleHighFreqBtn = document.getElementById('toggleHighFreqFirst');
   const privacyBtn = document.getElementById('quizPrivacyToggle');
   const progressEl = document.getElementById('quizProgress');
   const summaryEl = document.getElementById('quizSrsSummary');
   const cardEl = document.getElementById('flashcard');
   const catBadge = document.getElementById('fcCategory');
+  const freqBadge = document.getElementById('fcFreqBadge');
   const privateBadge = document.getElementById('fcPrivateBadge');
   const strokeBtn = document.getElementById('fcStrokeBtn');
   const speakBtn = document.getElementById('fcSpeakBtn');
@@ -36,14 +39,28 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
     easy: document.getElementById('fcRateEasy'),
   };
 
+  function sortByFreq(cards) {
+    return cards
+      .map((card, idx) => ({ card, idx, rank: app.getCardFrequency(card).rank }))
+      .sort((a, b) => compareFreqRank(a.rank, b.rank) || a.idx - b.idx)
+      .map((item) => item.card);
+  }
+
   function getDeck(state) {
     const visible = app.getVisibleCards();
+    const highFreqFirst = state.prefs.highFreqFirst !== false;
     if (state.quizCategory === 'Due') {
-      return app.getDueQueue(visible, { learnAheadMinutes: LEARN_AHEAD_MINUTES });
+      return app.getDueQueue(visible, {
+        learnAheadMinutes: LEARN_AHEAD_MINUTES,
+        newCardOrder: highFreqFirst ? 'freq-asc' : 'default',
+        getCardFreqRank: (c) => app.getCardFrequency(c)?.rank ?? null,
+      });
     }
-    if (state.quizCategory === 'All') return visible;
-    if (state.quizCategory === 'Review') return visible.filter((c) => !app.isMastered(c.id));
-    return visible.filter((c) => c.category === state.quizCategory);
+    let filtered;
+    if (state.quizCategory === 'All') filtered = visible;
+    else if (state.quizCategory === 'Review') filtered = visible.filter((c) => !app.isMastered(c.id));
+    else filtered = visible.filter((c) => c.category === state.quizCategory);
+    return highFreqFirst ? sortByFreq(filtered) : filtered;
   }
 
   function currentCard(state) {
@@ -60,6 +77,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
 
   categorySelect.addEventListener('change', () => app.setQuizCategory(categorySelect.value));
   toggleFrontBtn.addEventListener('click', () => app.toggleFrontMode());
+  toggleHighFreqBtn?.addEventListener('click', () => app.toggleHighFreqFirst());
   privacyBtn.addEventListener('click', () => app.toggleShowPrivate());
   studyAllBtn.addEventListener('click', () => app.setQuizCategory('All'));
 
@@ -107,11 +125,17 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
   return {
     render(state) {
       const frontMode = state.prefs.frontMode === 'meaning' ? 'meaning' : 'hanzi';
+      const highFreqFirst = state.prefs.highFreqFirst !== false;
       const visible = app.getVisibleCards();
       const stats = app.getDueStats(visible);
 
       categorySelect.value = state.quizCategory;
       toggleFrontBtn.textContent = frontMode === 'hanzi' ? 'Front: 漢字' : 'Front: English';
+      if (toggleHighFreqBtn) {
+        toggleHighFreqBtn.textContent = highFreqFirst ? 'New: Common first' : 'New: Default order';
+        toggleHighFreqBtn.classList.toggle('active', highFreqFirst);
+        toggleHighFreqBtn.setAttribute('aria-pressed', String(highFreqFirst));
+      }
       renderVisibilityButton(privacyBtn, {
         showPrivate: state.showPrivate,
         privateCount: app.getPrivateCount(),
@@ -128,6 +152,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
       if (!card) {
         progressEl.textContent = '0 / 0';
         catBadge.textContent = 'Done!';
+        freqBadge?.classList.add('hidden');
         privateBadge.classList.add('hidden');
         strokeBtn.classList.add('hidden');
         preFlipWrap.classList.add('hidden');
@@ -135,9 +160,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
 
         const main = document.createElement('div');
         main.className = 'fc-main';
-        main.textContent = state.quizCategory === 'Due'
-          ? 'All caught up for today 🎉'
-          : 'All caught up 🎉';
+        main.textContent = 'All caught up 🎉';
         frontEl.append(main);
 
         if (state.quizCategory === 'Due' && stats.nextDueInDays !== null) {
@@ -155,6 +178,21 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
       studyAllBtn.classList.add('hidden');
       progressEl.textContent = `${idx + 1} / ${deck.length}`;
       catBadge.textContent = card.category;
+      if (freqBadge) {
+        const freqReady = Boolean(
+          state.plugins?.frequency && state.plugins.frequency.getMeta?.().wordCount > 0,
+        );
+        if (freqReady) {
+          const freq = app.getCardFrequency(card);
+          freqBadge.textContent = FREQ_TIER_LABELS[freq.tier];
+          freqBadge.className = `tag-pill pill-freq-${freq.tier}`;
+          freqBadge.title = freq.rank
+            ? `Spoken HK rank #${freq.rank} · ${FREQ_TIER_LABELS[freq.tier]}`
+            : 'Outside Top 3k spoken HK words';
+        } else {
+          freqBadge.classList.add('hidden');
+        }
+      }
       privateBadge.classList.toggle('hidden', card.visibility !== 'private');
       const hasStrokes = Boolean(state.plugins?.strokes?.enabled && card.strokes?.chars?.length);
       strokeBtn.classList.toggle('hidden', !hasStrokes);
