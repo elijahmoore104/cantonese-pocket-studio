@@ -288,7 +288,7 @@ test('references data excludes devtools, verifies audited licences, and groups l
     assert.ok(licences.has(expectedLicence), `missing audited licence: ${expectedLicence}`);
   }
 
-  assert.ok(LEARNING_GROUPS.length === 3);
+  assert.deepEqual(LEARNING_GROUPS, ['Used in This App', 'Additional Resources']);
   assert.ok(TRAINING_AND_LEARNING_LINKS.length >= 6);
   const trainingIds = new Set();
   for (const item of TRAINING_AND_LEARNING_LINKS) {
@@ -298,4 +298,111 @@ test('references data excludes devtools, verifies audited licences, and groups l
     assert.ok(item.name && item.topic && item.note);
     assert.match(item.url, /^https:\/\/.+/);
   }
+});
+
+test('createSwController registers immediately when complete, retries after error, and triggers SKIP_WAITING', async () => {
+  const { createSwController } = await import('../src/storage/swUpdates.js');
+
+  function makeEmitter() {
+    const map = new Map();
+    return {
+      addEventListener(type, fn) {
+        if (!map.has(type)) map.set(type, []);
+        map.get(type).push(fn);
+      },
+      removeEventListener(type, fn) {
+        if (!map.has(type)) return;
+        map.set(type, map.get(type).filter((f) => f !== fn));
+      },
+      emit(type) {
+        for (const fn of [...(map.get(type) || [])]) fn();
+      },
+    };
+  }
+
+  // (a) readyState: 'complete' registers immediately without waiting for window.load.
+  let registerCalls = 0;
+  let updateCalls = 0;
+  const posted = [];
+  const waitingWorker = {
+    state: 'installed',
+    postMessage: (msg) => posted.push(msg),
+  };
+  const reg = {
+    ...makeEmitter(),
+    active: null,
+    waiting: null,
+    installing: null,
+    update: async () => {
+      updateCalls += 1;
+      reg.waiting = waitingWorker;
+    },
+  };
+  const swA = {
+    ...makeEmitter(),
+    controller: null,
+    register: async () => {
+      registerCalls += 1;
+      return reg;
+    },
+  };
+  const ctrlA = createSwController({
+    serviceWorker: swA,
+    doc: { ...makeEmitter(), readyState: 'complete', visibilityState: 'visible' },
+    win: { ...makeEmitter(), location: { reload: () => {} } },
+    appVersion: '2.11.0',
+    appCacheName: 'canto-studio-shell-v2.11.0',
+  });
+  await ctrlA.ensureRegistration();
+  assert.equal(registerCalls, 1);
+  // (d) reg.waiting returns update-ready and applyUpdate posts SKIP_WAITING.
+  assert.equal(await ctrlA.checkForUpdates(), 'update-ready');
+  assert.equal(updateCalls, 1);
+  ctrlA.applyUpdate();
+  assert.deepEqual(posted, [{ type: 'SKIP_WAITING' }]);
+
+  // (b) readyState: 'loading' defers until load, or registers on demand when checkForUpdates() is tapped.
+  let loadRegCalls = 0;
+  const winB = makeEmitter();
+  winB.location = { reload: () => {} };
+  const swB = {
+    ...makeEmitter(),
+    controller: null,
+    register: async () => {
+      loadRegCalls += 1;
+      return { ...makeEmitter(), update: async () => {} };
+    },
+  };
+  const ctrlB = createSwController({
+    serviceWorker: swB,
+    doc: { ...makeEmitter(), readyState: 'loading', visibilityState: 'visible' },
+    win: winB,
+    appVersion: '2.11.0',
+    appCacheName: 'canto-studio-shell-v2.11.0',
+  });
+  assert.equal(loadRegCalls, 0);
+  assert.equal(await ctrlB.checkForUpdates(), 'up-to-date');
+  assert.equal(loadRegCalls, 1);
+
+  // (c) failed registration clears cached promise so retry succeeds.
+  let failAttempts = 0;
+  const swC = {
+    ...makeEmitter(),
+    controller: null,
+    register: async () => {
+      failAttempts += 1;
+      if (failAttempts === 1) throw new Error('offline');
+      return { ...makeEmitter(), update: async () => {} };
+    },
+  };
+  const ctrlC = createSwController({
+    serviceWorker: swC,
+    doc: { ...makeEmitter(), readyState: 'complete', visibilityState: 'visible' },
+    win: { ...makeEmitter(), location: { reload: () => {} } },
+    appVersion: '2.11.0',
+    appCacheName: 'canto-studio-shell-v2.11.0',
+  });
+  assert.equal(await ctrlC.ensureRegistration(), null);
+  assert.equal(await ctrlC.checkForUpdates(), 'up-to-date');
+  assert.equal(failAttempts, 2);
 });

@@ -29,6 +29,7 @@
 - [x] **Bug — Dictionary `🔊` warning false positive (`src/ui/dictView.js`):** `audio.speak()` in `src/audio/ttsHk.js` returns a boolean (`true`/`false`), not `{ ok }`, so tapping `🔊` on a Dictionary result plays `zh-HK` audio without falsely showing the "No HK Voice" warning banner.
 - [x] **UX — Strokes discoverability (`src/templates/renderer.js`):** Updated collapsed card hint (`"Tap for strokes, notes & links ▾"`) and added a compact `Strokes` button directly on collapsed `Phrases` cards.
 - [x] **PWA — Build version indicator & smoother SW updates (`src/app.js`, `sw.js`, `src/version.js`):** Displays the active app-shell version in `Prompt & Sync` with a manual check button and triggers debounced `registration.update()` on resume.
+- [x] **Bug — Fetch updates false "GitHub Pages unavailable" (PR 3.3d):** `registerServiceWorker()` waited on `window.load` after async boot, leaving `registration` null when `load` had already fired. Extracted `src/storage/swUpdates.js` to register immediately when `readyState !== 'loading'` and ensure registration on manual Fetch updates.
 
 ## Phase 3 Features
 

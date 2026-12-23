@@ -36,14 +36,14 @@ Cantonese Pocket Studio was designed and built with **AI assistance** as a perso
 
 | Resource | Group | Focus | Notes | Link |
 | :--- | :--- | :--- | :--- | :--- |
-| Jyutping.org | Pronunciation & Tones | Pronunciation & Tones | Open-source CanCLID interactive HK Jyutping & 6-tone audio guide (MIT) | [jyutping.org/en](https://jyutping.org/en/) |
-| LSHK Jyutping Scheme | Pronunciation & Tones | Pronunciation & Tones | Official syllable, initial, final, and tone specification | [lshk.org](https://lshk.org/jyutping-scheme/) |
-| Words.hk (粵典) | Dictionaries & Offline Data | Dictionaries | Colloquial HK Cantonese dictionary with spoken examples & Jyutping | [words.hk](https://words.hk/) |
-| Words.hk Open Data | Dictionaries & Offline Data | Offline Data | Non-Commercial Open Data 1.0 local download compatible with the Dictionary loader | [words.hk/base/hoifong](https://words.hk/base/hoifong/) |
-| CC-Canto Downloads | Dictionaries & Offline Data | Offline Data | CC-Canto (CC BY-SA 3.0) and CC-CEDICT (CC BY-SA 4.0) downloads for offline import | [cantonese.org/download](https://cantonese.org/download.html) |
-| CantoDict | Dictionaries & Offline Data | Dictionaries | External web reference for character stroke/radical lookups (link only) | [cantonese.sheik.co.uk](https://www.cantonese.sheik.co.uk/dictionary/) |
-| PyCantonese & HKCanCor | Spaced Repetition & Corpora | Spoken Corpora | Open spoken HK Cantonese corpus documentation & NLP reference | [pycantonese.org](https://pycantonese.org/) |
-| FSRS Algorithm Guide | Spaced Repetition & Corpora | Spaced Repetition | Stability, difficulty, and retrievability behind the Flashcards scheduler | [FSRS Wiki](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm) |
-| AnkiDroid User Manual | Spaced Repetition & Corpora | Flashcards & Sync | Importing `.tsv` files and configuring `zh_HK` TTS voices on Android | [docs.ankidroid.org](https://docs.ankidroid.org/) |
+| Words.hk (粵典) | Used in This App | Dictionaries | Colloquial Hong Kong Cantonese dictionary linked from word and phrase cards | [words.hk](https://words.hk/) |
+| Words.hk Open Data | Used in This App | Offline Data | Non-Commercial Open Data 1.0 local download compatible with the Dictionary loader | [words.hk/base/hoifong](https://words.hk/base/hoifong/) |
+| CC-Canto Downloads | Used in This App | Offline Data | CC-Canto (CC BY-SA 3.0) and CC-CEDICT (CC BY-SA 4.0) downloads for offline import | [cantonese.org/download](https://cantonese.org/download.html) |
+| CantoDict | Used in This App | Dictionaries | External web reference linked from cards for character lookups (link only) | [cantonese.sheik.co.uk](https://www.cantonese.sheik.co.uk/dictionary/) |
+| AnkiDroid User Manual | Used in This App | Flashcards & Sync | Guide for importing `.tsv` exports and configuring `zh_HK` TTS voices on Android | [docs.ankidroid.org](https://docs.ankidroid.org/) |
+| Jyutping.org | Additional Resources | Pronunciation & Tones | Open-source CanCLID interactive HK Jyutping & 6-tone audio guide (MIT) | [jyutping.org/en](https://jyutping.org/en/) |
+| LSHK Jyutping Scheme | Additional Resources | Pronunciation & Tones | Official syllable, initial, final, and tone specification | [lshk.org](https://lshk.org/jyutping-scheme/) |
+| PyCantonese & HKCanCor | Additional Resources | Spoken Corpora | Open spoken HK Cantonese corpus documentation & NLP reference | [pycantonese.org](https://pycantonese.org/) |
+| FSRS Algorithm Guide | Additional Resources | Spaced Repetition | Stability, difficulty, and retrievability behind the Flashcards scheduler | [FSRS Wiki](https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm) |
 
 *Last updated: 23 Dec 2026*
