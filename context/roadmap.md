@@ -63,6 +63,7 @@
 - [x] **Word → Common Pairings learning loop (PR 4.5):** Show top 3–5 offline spoken pairings on 1-character cards (`唔` → `唔係 · 唔好`, `個` → `一個 · 邊個 · 嗰個`) with `🔊` & `+ Add`, and auto-queue matching in-deck pairings right after mastering the root character.
 - [x] **Any-position, reading-matched & lesson-pattern pairings (PR 4.6):** Added IndexedDB v4 `by_char` multi-entry index + expanded probes, reading alignment (`ge3` ahead of `koi3`), and deterministic spoken HK mini-lesson patterns (`src/plugins/lessonPatterns.js` — `我有 / 我要 / 你有 / 佢哋有 / 唔要 / 要唔要 / 我嘅 / 你嘅 / 佢嘅 / 食咗`, honest `source: 'user'` provenance when added).
 - [x] **Cleaner, beginner-friendly card glosses (PR 4.7):** Added non-destructive `src/schema/gloss.js` (curated core HK spoken glosses + algorithmic cleaner stripping `Mandarin equivalent:`, `CL:`, `M:`, surnames, archaic/off-topic senses, and `(verb) 1.` noise) across `Phrases`, `Cards`, `Dict`, `Pairings`, and Anki export while keeping raw `card.meaning` verbatim behind an expandable `Full dictionary gloss` toggle.
+- [x] **Hard-to-master word scoring & Study tab (PR 4.8):** Replaced the 4-tier manual Flashcard rating buttons with `mastery-v1` (`src/plugins/wordMastery.js` — `0–100` score, `24 pt/day` anti-cramming cap, `>= 5` recalls / `>= 3` days / `>= 3` streak gate for Mastered, `-14 pt` penalty + `4h` cooldown, overdue decay, balanced `2 weak : 1 strong` scheduling), bundled `Study` (`Lessons · Flashcards · Vocab`), and added `vocabView.js` + `lessonProgress.js`.
 
 ### Backlog — Next Up (Prioritised)
 

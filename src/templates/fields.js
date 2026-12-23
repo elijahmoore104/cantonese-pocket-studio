@@ -63,9 +63,15 @@ export const DOM_FIELD_RENDERERS = Object.freeze({
       typeof freqPlugin?.scoreCard === 'function' &&
       (typeof freqPlugin.getMeta !== 'function' || freqPlugin.getMeta()?.wordCount > 0);
     const freq = freqReady ? freqPlugin.scoreCard(card) : null;
-    if (!freq && !unit && !posList.length) return null;
+    const mastery = ctx?.wordMastery?.learned ? ctx.wordMastery : null;
+    if (!freq && !unit && !posList.length && !mastery) return null;
     const wrap = el(doc, 'div', 'row wrap');
     wrap.style.gap = '4px';
+    if (mastery) {
+      const scorePill = el(doc, 'span', `tag-pill mastery-tier-${mastery.tier} tabular`, `${mastery.score}/100`);
+      scorePill.title = `${mastery.label} · ${mastery.distinctDaysCount}/3 days · ${mastery.reps}/5 recalls`;
+      wrap.append(scorePill);
+    }
     if (freq && FREQ_TIER_LABELS[freq.tier]) {
       const freqPill = el(doc, 'span', `tag-pill pill-freq-${freq.tier}`, FREQ_TIER_LABELS[freq.tier]);
       freqPill.title = freq.rank
@@ -262,7 +268,7 @@ export const DOM_ACTION_RENDERERS = Object.freeze({
       doc,
       'toggleMastered',
       card.id,
-      ctx?.isMastered ? 'Unmark mastered' : 'Mark mastered',
+      ctx?.isMastered ? 'Unmark mastered' : ctx?.isLearned ? 'Reset score' : '+ Add to vocab',
     ),
 
   toggleVisibility: (card, _spec, _ctx, doc) =>

@@ -224,6 +224,8 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
     const node = renderBrowseCard(card, {
       isExpanded: state.expandedId === card.id,
       isMastered: app.isMastered(card.id),
+      isLearned: app.isLearned(card.id),
+      wordMastery: app.getWordMastery(card.id),
       hkAudioReady: state.hkAudioReady,
       dictReady: state.dictReady,
       plugins: state.plugins,

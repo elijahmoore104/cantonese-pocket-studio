@@ -227,14 +227,21 @@ test('nav helper maps primary tabs, Resources sub-tabs, More sub-tabs, and unkno
     MORE_SUBTABS,
     PRIMARY_TABS,
     RESOURCE_SUBTABS,
+    STUDY_SUBTABS,
     resolveActiveNavTab,
     resolveResourceSubtab,
+    resolveStudySubtab,
   } = await import('../src/ui/nav.js');
   assert.deepEqual(PRIMARY_TABS, ['browse', 'quiz', 'dict', 'resources', 'more']);
   assert.deepEqual(MORE_SUBTABS, ['prompt']);
   assert.deepEqual(RESOURCE_SUBTABS, ['tones', 'learn', 'credits']);
+  assert.deepEqual(STUDY_SUBTABS, ['lessons', 'flashcards', 'vocab']);
   assert.equal(resolveActiveNavTab('browse'), 'browse');
   assert.equal(resolveActiveNavTab('quiz'), 'quiz');
+  assert.equal(resolveActiveNavTab('study'), 'quiz');
+  assert.equal(resolveActiveNavTab('lessons'), 'quiz');
+  assert.equal(resolveActiveNavTab('flashcards'), 'quiz');
+  assert.equal(resolveActiveNavTab('vocab'), 'quiz');
   assert.equal(resolveActiveNavTab('dict'), 'dict');
   assert.equal(resolveActiveNavTab('resources'), 'resources');
   assert.equal(resolveActiveNavTab('tones'), 'resources');
@@ -246,6 +253,10 @@ test('nav helper maps primary tabs, Resources sub-tabs, More sub-tabs, and unkno
   assert.equal(resolveResourceSubtab('learn'), 'learn');
   assert.equal(resolveResourceSubtab('credits'), 'credits');
   assert.equal(resolveResourceSubtab('invalid'), 'tones');
+  assert.equal(resolveStudySubtab('lessons'), 'lessons');
+  assert.equal(resolveStudySubtab('flashcards'), 'flashcards');
+  assert.equal(resolveStudySubtab('vocab'), 'vocab');
+  assert.equal(resolveStudySubtab('invalid'), 'lessons');
 });
 
 test('references data excludes devtools, verifies audited licences, and groups learning links', async () => {

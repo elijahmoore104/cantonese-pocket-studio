@@ -16,6 +16,7 @@ import { createAppState } from './ui/state.js';
 import { mountStrokeModal } from './ui/strokeModal.js';
 import { mountSyncView } from './ui/syncView.js';
 import { mountToneGuideView } from './ui/toneGuideView.js';
+import { mountVocabView } from './ui/vocabView.js';
 import { APP_CACHE_NAME, APP_VERSION } from './version.js';
 
 async function loadStarterCards() {
@@ -89,6 +90,15 @@ async function main() {
     onBlockedAudio: showBlockedAudio,
     onOpenStrokes: openStrokes,
   });
+  const vocabView = mountVocabView({
+    app,
+    audio,
+    onBlockedAudio: showBlockedAudio,
+    onStartPractice: () => {
+      app.setStudySubtab('lessons');
+      app.setTab('quiz');
+    },
+  });
   const toneGuideView = mountToneGuideView({ audio, onBlockedAudio: showBlockedAudio });
   const referencesView = mountReferencesView({
     onSelectSubtab: (subtab) => {
@@ -116,11 +126,20 @@ async function main() {
   const navButtons = Array.from(document.querySelectorAll('.bottom-nav-btn[data-tab]'));
   const backButtons = Array.from(document.querySelectorAll('[data-back-tab]'));
   const tabSections = Array.from(document.querySelectorAll('section[id^="tab-"]'));
+  const studyTabs = Array.from(document.querySelectorAll('.seg-tab-btn[data-study-tab]'));
+  const studyPanels = {
+    lessons: document.getElementById('studyPanel-lessons'),
+    flashcards: document.getElementById('studyPanel-flashcards'),
+    vocab: document.getElementById('studyPanel-vocab'),
+  };
   for (const btn of navButtons) {
     btn.addEventListener('click', () => app.setTab(btn.dataset.tab));
   }
   for (const btn of backButtons) {
     btn.addEventListener('click', () => app.setTab(btn.dataset.backTab));
+  }
+  for (const btn of studyTabs) {
+    btn.addEventListener('click', () => app.setStudySubtab(btn.dataset.studyTab));
   }
 
   function render(state) {
@@ -133,11 +152,22 @@ async function main() {
       btn.classList.toggle('active', isActive);
       btn.setAttribute('aria-selected', String(isActive));
     }
+    for (const btn of studyTabs) {
+      const isActive = btn.dataset.studyTab === state.studySubtab;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+    }
+    for (const [key, panel] of Object.entries(studyPanels)) {
+      panel?.classList.toggle('hidden', key !== state.studySubtab);
+    }
     cardForm.render(state);
     geminiPastePanel.render(state);
     browseView.render(state);
     if (state.activeTab === 'dict') dictView.render(state);
-    if (state.activeTab === 'quiz') flashcardView.render(state);
+    if (state.activeTab === 'quiz') {
+      if (state.studySubtab === 'flashcards') flashcardView.render(state);
+      if (state.studySubtab === 'vocab') vocabView.render(state);
+    }
     if (state.activeTab === 'resources') referencesView.render();
     syncView.render(state);
   }

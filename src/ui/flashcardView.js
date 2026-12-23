@@ -39,13 +39,12 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
   const revealBtn = document.getElementById('fcRevealBtn');
   const skipBtn = document.getElementById('fcSkipBtn');
   const ratingWrap = document.getElementById('fcRatingActions');
+  const scoreBarEl = document.getElementById('fcScoreBar');
   const studyAllBtn = document.getElementById('fcStudyAllBtn');
 
   const rateButtons = {
-    again: document.getElementById('fcRateAgain'),
-    hard: document.getElementById('fcRateHard'),
-    good: document.getElementById('fcRateGood'),
-    easy: document.getElementById('fcRateEasy'),
+    miss: document.getElementById('fcRateMiss'),
+    got: document.getElementById('fcRateGot'),
   };
 
   let pairingSeq = 0;
@@ -216,10 +215,8 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
   });
 
   const ratingEntries = [
-    ['again', REVIEW_RATINGS.AGAIN],
-    ['hard', REVIEW_RATINGS.HARD],
-    ['good', REVIEW_RATINGS.GOOD],
-    ['easy', REVIEW_RATINGS.EASY],
+    ['miss', REVIEW_RATINGS.AGAIN],
+    ['got', REVIEW_RATINGS.GOOD],
   ];
   for (const [key, rating] of ratingEntries) {
     rateButtons[key]?.addEventListener('click', () => {
@@ -276,6 +273,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
         strokeBtn.classList.add('hidden');
         preFlipWrap.classList.add('hidden');
         ratingWrap.classList.add('hidden');
+        scoreBarEl?.classList.add('hidden');
 
         const main = document.createElement('div');
         main.className = 'fc-main';
@@ -378,11 +376,40 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
         ? 'Tap card to hide'
         : 'Tap anywhere on card to flip';
 
-      const previews = app.previewCardIntervals(card.id);
-      setRatePreview('again', previews.again);
-      setRatePreview('hard', previews.hard);
-      setRatePreview('good', previews.good);
-      setRatePreview('easy', previews.easy);
+      const mastery = app.getWordMastery(card.id);
+      const preview = app.previewScoreChange(card.id, { mode: 'flashcard', assisted: false });
+      const missDeltaText = preview.missDelta < 0 ? `${preview.missDelta} pts` : '0 pts';
+      const passDeltaText = preview.passDelta > 0 ? `+${preview.passDelta} pts` : 'Daily cap';
+      setRatePreview('miss', `${missDeltaText} · ${preview.missNext}`);
+      setRatePreview('got', `${passDeltaText} · ${preview.passNext}`);
+
+      if (scoreBarEl) {
+        scoreBarEl.replaceChildren();
+        const head = document.createElement('div');
+        head.className = 'row between wrap';
+        head.style.gap = '6px';
+        const left = document.createElement('span');
+        left.className = 'text-xs font-medium tabular';
+        left.textContent = `Word mastery: ${mastery.score} / 100`;
+        const pill = document.createElement('span');
+        pill.className = `tag-pill mastery-tier-${mastery.tier}`;
+        pill.textContent = mastery.label;
+        head.append(left, pill);
+
+        const track = document.createElement('div');
+        track.className = 'mastery-bar';
+        const fill = document.createElement('div');
+        fill.className = `mastery-fill mastery-fill-${mastery.tier}`;
+        fill.style.width = `${mastery.score}%`;
+        track.append(fill);
+
+        const sub = document.createElement('span');
+        sub.className = 'text-xs muted tabular';
+        const baseMeta = `${mastery.distinctDaysCount}/3 days · ${mastery.reps}/5 recalls · ${mastery.streak} streak`;
+        sub.textContent = mastery.gateHint ? `${baseMeta} · ${mastery.gateHint}` : baseMeta;
+        scoreBarEl.append(head, track, sub);
+        scoreBarEl.classList.toggle('hidden', !state.quizFlipped);
+      }
 
       preFlipWrap.classList.toggle('hidden', state.quizFlipped);
       ratingWrap.classList.toggle('hidden', !state.quizFlipped);
