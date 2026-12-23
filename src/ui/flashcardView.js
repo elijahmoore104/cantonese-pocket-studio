@@ -3,6 +3,7 @@
 import { formatInterval } from '../plugins/srsFsrs.js';
 import { FREQ_TIER_LABELS, compareFreqRank } from '../schema/frequency.js';
 import { REVIEW_RATINGS } from '../schema/review.js';
+import { listDeckTagGroups } from '../schema/studyGroups.js';
 import { CARD_TEMPLATES } from '../templates/registry.js';
 import { renderFlashcardFace } from '../templates/renderer.js';
 import { renderVisibilityButton } from './visibilityToggle.js';
@@ -11,6 +12,7 @@ const LEARN_AHEAD_MINUTES = 20;
 
 export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const categorySelect = document.getElementById('quizCategory');
+  const tagSelect = document.getElementById('quizTagFilter');
   const toggleFrontBtn = document.getElementById('toggleFrontMode');
   const toggleHighFreqBtn = document.getElementById('toggleHighFreqFirst');
   const privacyBtn = document.getElementById('quizPrivacyToggle');
@@ -46,8 +48,32 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
       .map((item) => item.card);
   }
 
+  function filterByQuizTag(cards, quizTag) {
+    if (!quizTag || quizTag === 'all') return cards;
+    return cards.filter((c) => Array.isArray(c.tags) && c.tags.includes(quizTag));
+  }
+
+  function syncTagOptions(select, cards, selectedTag) {
+    if (!select) return 'all';
+    const groups = listDeckTagGroups(cards);
+    const active = selectedTag && groups.some((g) => g.tag === selectedTag) ? selectedTag : 'all';
+    select.replaceChildren();
+    const allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = 'All groups';
+    select.append(allOpt);
+    for (const group of groups) {
+      const opt = document.createElement('option');
+      opt.value = group.tag;
+      opt.textContent = `${group.label} (${group.count})`;
+      select.append(opt);
+    }
+    select.value = active;
+    return active;
+  }
+
   function getDeck(state) {
-    const visible = app.getVisibleCards();
+    const visible = filterByQuizTag(app.getVisibleCards(), state.quizTag);
     const highFreqFirst = state.prefs.highFreqFirst !== false;
     if (state.quizCategory === 'Due') {
       return app.getDueQueue(visible, {
@@ -77,6 +103,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
   }
 
   categorySelect.addEventListener('change', () => app.setQuizCategory(categorySelect.value));
+  tagSelect?.addEventListener('change', () => app.setQuizTag(tagSelect.value));
   toggleFrontBtn.addEventListener('click', () => app.toggleFrontMode());
   toggleHighFreqBtn?.addEventListener('click', () => app.toggleHighFreqFirst());
   privacyBtn.addEventListener('click', () => app.toggleShowPrivate());
@@ -127,7 +154,9 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
     render(state) {
       const frontMode = state.prefs.frontMode === 'meaning' ? 'meaning' : 'hanzi';
       const highFreqFirst = state.prefs.highFreqFirst !== false;
-      const visible = app.getVisibleCards();
+      const allVisible = app.getVisibleCards();
+      const activeQuizTag = syncTagOptions(tagSelect, allVisible, state.quizTag);
+      const visible = filterByQuizTag(allVisible, activeQuizTag);
       const stats = app.getDueStats(visible);
 
       categorySelect.value = state.quizCategory;
