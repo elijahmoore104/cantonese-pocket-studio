@@ -27,7 +27,7 @@ Native browser ES modules (`<script type="module" src="./src/app.js">`) and spli
 
 ## Offline Caching (`sw.js`)
 
-- `APP_CACHE` (`canto-studio-shell-v2.16.0`, synced with `src/version.js`) precaches the shell, CSS, starter vocab, compact CC BY 4.0 spoken frequency pack (`data/freq-hk-spoken.json`), and every JS module (`updateViaCache: 'none'` on registration, plus debounced `registration.update()` on resume and manual **Fetch updates** in `More`).
+- `APP_CACHE` (`canto-studio-shell-v2.17.0`, synced with `src/version.js`) precaches the shell, CSS, starter vocab, compact CC BY 4.0 spoken frequency pack (`data/freq-hk-spoken.json`), and every JS module (`updateViaCache: 'none'` on registration, plus debounced `registration.update()` on resume and manual **Fetch updates** in `More`).
 - `STROKE_CACHE` (`canto-studio-strokes-v1`) caches on-demand `hanzi-writer-data@2.0.1` JSON offline (mirrored in IndexedDB `strokes`) and survives app-shell version bumps.
 - `node scripts/verify-sw-assets.mjs` runs in `.githooks/pre-commit` and CI to catch missing, duplicate, stale precache entries, or `APP_CACHE` / `src/version.js` drift.
 - Updates use a controlled `"Update ready"` banner and `More → Reload now` triggering `SKIP_WAITING` so cached ES modules stay version-consistent.

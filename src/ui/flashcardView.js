@@ -52,6 +52,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
     if (state.quizCategory === 'Due') {
       return app.getDueQueue(visible, {
         learnAheadMinutes: LEARN_AHEAD_MINUTES,
+        deferLearnAhead: true,
         newCardOrder: highFreqFirst ? 'freq-asc' : 'default',
         getCardFreqRank: (c) => app.getCardFrequency(c)?.rank ?? null,
       });

@@ -219,7 +219,9 @@ export function createFsrsLiteScheduler({
     nowIso = new Date().toISOString(),
     options = {},
   ) {
-    const learning = [];
+    const nowMs = parseMs(nowIso, Date.now());
+    const learningDueNow = [];
+    const learningAhead = [];
     const dueReview = [];
     const fresh = [];
 
@@ -232,14 +234,17 @@ export function createFsrsLiteScheduler({
         continue;
       }
       if (!isCardDue(rec, nowIso, options)) continue;
+      const dueMs = parseMs(rec.dueAt, 0);
       if (rec.state === 'learning' || rec.state === 'relearning') {
-        learning.push({ card, dueMs: parseMs(rec.dueAt, 0) });
+        if (dueMs <= nowMs) learningDueNow.push({ card, dueMs });
+        else learningAhead.push({ card, dueMs });
       } else {
-        dueReview.push({ card, dueMs: parseMs(rec.dueAt, 0) });
+        dueReview.push({ card, dueMs });
       }
     }
 
-    learning.sort((a, b) => a.dueMs - b.dueMs);
+    learningDueNow.sort((a, b) => a.dueMs - b.dueMs);
+    learningAhead.sort((a, b) => a.dueMs - b.dueMs);
     dueReview.sort((a, b) => a.dueMs - b.dueMs);
     if (options.newCardOrder === 'freq-asc' && typeof options.getCardFreqRank === 'function') {
       fresh.sort((a, b) => {
@@ -250,8 +255,19 @@ export function createFsrsLiteScheduler({
         return ra - rb || a.idx - b.idx;
       });
     }
+    const nowCards = learningDueNow.map((x) => x.card);
+    const aheadCards = learningAhead.map((x) => x.card);
+    if (options.deferLearnAhead) {
+      return [
+        ...nowCards,
+        ...dueReview.map((x) => x.card),
+        ...fresh.map((x) => x.card),
+        ...aheadCards,
+      ];
+    }
     return [
-      ...learning.map((x) => x.card),
+      ...nowCards,
+      ...aheadCards,
       ...dueReview.map((x) => x.card),
       ...fresh.map((x) => x.card),
     ];
