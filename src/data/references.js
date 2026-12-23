@@ -111,40 +111,23 @@ export const SOFTWARE_AND_DATA_CREDITS = Object.freeze([
 ]);
 
 export const LEARNING_GROUPS = Object.freeze([
-  'Pronunciation & Tones',
-  'Dictionaries & Offline Data',
-  'Spaced Repetition & Corpora',
+  'Used in This App',
+  'Additional Resources',
 ]);
 
 export const TRAINING_AND_LEARNING_LINKS = Object.freeze([
   Object.freeze({
-    id: 'jyutping-org',
-    name: 'Jyutping.org',
-    group: 'Pronunciation & Tones',
-    topic: 'Pronunciation & Tones',
-    url: 'https://jyutping.org/en/',
-    note: 'Open-source CanCLID interactive HK Jyutping and 6-tone audio guide (MIT).',
-  }),
-  Object.freeze({
-    id: 'lshk-guide',
-    name: 'LSHK Jyutping Scheme',
-    group: 'Pronunciation & Tones',
-    topic: 'Pronunciation & Tones',
-    url: 'https://lshk.org/jyutping-scheme/',
-    note: 'Official LSHK syllable, initial, final, and tone specification.',
-  }),
-  Object.freeze({
     id: 'words-hk-learn',
     name: 'Words.hk (粵典)',
-    group: 'Dictionaries & Offline Data',
+    group: 'Used in This App',
     topic: 'Dictionaries',
     url: 'https://words.hk/',
-    note: 'Colloquial Hong Kong Cantonese dictionary with spoken examples and Jyutping.',
+    note: 'Colloquial Hong Kong Cantonese dictionary linked from word and phrase cards.',
   }),
   Object.freeze({
     id: 'words-hk-open-data',
     name: 'Words.hk Open Data',
-    group: 'Dictionaries & Offline Data',
+    group: 'Used in This App',
     topic: 'Offline Data',
     url: 'https://words.hk/base/hoifong/',
     note: 'Non-Commercial Open Data 1.0 local download compatible with the Dictionary loader.',
@@ -152,7 +135,7 @@ export const TRAINING_AND_LEARNING_LINKS = Object.freeze([
   Object.freeze({
     id: 'cc-canto-download',
     name: 'CC-Canto Downloads',
-    group: 'Dictionaries & Offline Data',
+    group: 'Used in This App',
     topic: 'Offline Data',
     url: 'https://cantonese.org/download.html',
     note: 'CC-Canto (CC BY-SA 3.0) and CC-CEDICT (CC BY-SA 4.0) downloads for offline import.',
@@ -160,15 +143,39 @@ export const TRAINING_AND_LEARNING_LINKS = Object.freeze([
   Object.freeze({
     id: 'cantodict-learn',
     name: 'CantoDict',
-    group: 'Dictionaries & Offline Data',
+    group: 'Used in This App',
     topic: 'Dictionaries',
     url: 'https://www.cantonese.sheik.co.uk/dictionary/',
-    note: 'External web reference for character stroke/radical lookups (link only).',
+    note: 'External web reference linked from cards for character lookups (link only).',
+  }),
+  Object.freeze({
+    id: 'ankidroid-manual',
+    name: 'AnkiDroid User Manual',
+    group: 'Used in This App',
+    topic: 'Flashcards & Sync',
+    url: 'https://docs.ankidroid.org/',
+    note: 'Guide for importing .tsv exports and configuring zh_HK TTS voices on Android.',
+  }),
+  Object.freeze({
+    id: 'jyutping-org',
+    name: 'Jyutping.org',
+    group: 'Additional Resources',
+    topic: 'Pronunciation & Tones',
+    url: 'https://jyutping.org/en/',
+    note: 'Open-source CanCLID interactive HK Jyutping and 6-tone audio guide (MIT).',
+  }),
+  Object.freeze({
+    id: 'lshk-guide',
+    name: 'LSHK Jyutping Scheme',
+    group: 'Additional Resources',
+    topic: 'Pronunciation & Tones',
+    url: 'https://lshk.org/jyutping-scheme/',
+    note: 'Official LSHK syllable, initial, final, and tone specification.',
   }),
   Object.freeze({
     id: 'pycantonese-learn',
     name: 'PyCantonese & HKCanCor',
-    group: 'Spaced Repetition & Corpora',
+    group: 'Additional Resources',
     topic: 'Spoken Corpora',
     url: 'https://pycantonese.org/',
     note: 'Open spoken Hong Kong Cantonese corpus documentation and NLP reference.',
@@ -176,17 +183,9 @@ export const TRAINING_AND_LEARNING_LINKS = Object.freeze([
   Object.freeze({
     id: 'fsrs-algorithm',
     name: 'FSRS Algorithm Guide',
-    group: 'Spaced Repetition & Corpora',
+    group: 'Additional Resources',
     topic: 'Spaced Repetition',
     url: 'https://github.com/open-spaced-repetition/fsrs4anki/wiki/The-Algorithm',
     note: 'Overview of stability, difficulty, and retrievability behind the Flashcards scheduler.',
-  }),
-  Object.freeze({
-    id: 'ankidroid-manual',
-    name: 'AnkiDroid User Manual',
-    group: 'Spaced Repetition & Corpora',
-    topic: 'Flashcards & Sync',
-    url: 'https://docs.ankidroid.org/',
-    note: 'Guide for importing .tsv files and configuring zh_HK TTS voices on Android.',
   }),
 ]);
