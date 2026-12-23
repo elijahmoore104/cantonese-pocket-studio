@@ -1,10 +1,12 @@
-// Lazy-rendered References, Credits & Learning Resources view (safe DOM nodes only).
+// Bundled Resources tab (Tones · Learn · Credits) rendered with safe DOM nodes only.
 
 import {
   BUILD_DISCLOSURE,
+  LEARNING_GROUPS,
   SOFTWARE_AND_DATA_CREDITS,
   TRAINING_AND_LEARNING_LINKS,
 } from '../data/references.js';
+import { resolveResourceSubtab } from './nav.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -21,15 +23,60 @@ function externalLink(href, label) {
   return a;
 }
 
-export function mountReferencesView() {
+export function mountReferencesView({ onSelectSubtab } = {}) {
+  const section = document.getElementById('tab-resources');
+  const segTabs = section ? Array.from(section.querySelectorAll('.seg-tab-btn[data-res-tab]')) : [];
+  const panels = {
+    tones: document.getElementById('resPanel-tones'),
+    learn: document.getElementById('resPanel-learn'),
+    credits: document.getElementById('resPanel-credits'),
+  };
   const disclosureWrap = document.getElementById('refsDisclosure');
   const creditsWrap = document.getElementById('refsCredits');
   const trainingWrap = document.getElementById('refsTraining');
-  let rendered = false;
 
-  function draw() {
-    if (rendered) return;
-    rendered = true;
+  let activeSubtab = 'tones';
+  let learnRendered = false;
+  let creditsRendered = false;
+
+  function renderLearn() {
+    if (learnRendered || !trainingWrap) return;
+    learnRendered = true;
+    trainingWrap.replaceChildren();
+    for (const group of LEARNING_GROUPS) {
+      const items = TRAINING_AND_LEARNING_LINKS.filter((item) => item.group === group);
+      if (!items.length) continue;
+      const card = el('div', 'card col');
+      card.style.gap = '6px';
+      card.append(el('h2', '', group));
+
+      const list = el('div', 'ref-list');
+      for (const item of items) {
+        const row = el('div', 'ref-item col');
+        const head = el('div', 'row between wrap');
+        head.style.alignItems = 'flex-start';
+
+        const titleWrap = el('div', 'col');
+        titleWrap.style.gap = '4px';
+        titleWrap.style.minWidth = '0';
+        titleWrap.style.flex = '1';
+        titleWrap.append(el('span', 'text-sm font-medium', item.name));
+        const topicPill = el('span', 'tag-pill', item.topic);
+        topicPill.style.alignSelf = 'flex-start';
+        titleWrap.append(topicPill);
+
+        head.append(titleWrap, externalLink(item.url, 'Open ↗'));
+        row.append(head, el('p', 'text-xs muted', item.note));
+        list.append(row);
+      }
+      card.append(list);
+      trainingWrap.append(card);
+    }
+  }
+
+  function renderCredits() {
+    if (creditsRendered) return;
+    creditsRendered = true;
 
     if (disclosureWrap) {
       disclosureWrap.replaceChildren();
@@ -70,28 +117,31 @@ export function mountReferencesView() {
         creditsWrap.append(row);
       }
     }
-
-    if (trainingWrap) {
-      trainingWrap.replaceChildren();
-      for (const item of TRAINING_AND_LEARNING_LINKS) {
-        const row = el('div', 'ref-item col');
-        const head = el('div', 'row between wrap');
-        head.style.alignItems = 'flex-start';
-
-        const titleWrap = el('div', 'col');
-        titleWrap.style.gap = '4px';
-        titleWrap.style.minWidth = '0';
-        titleWrap.style.flex = '1';
-        titleWrap.append(el('span', 'text-sm font-medium', item.name));
-        titleWrap.append(el('span', 'tag-pill', item.topic));
-        titleWrap.lastChild.style.alignSelf = 'flex-start';
-
-        head.append(titleWrap, externalLink(item.url, 'Open ↗'));
-        row.append(head, el('p', 'text-xs muted', item.note));
-        trainingWrap.append(row);
-      }
-    }
   }
 
-  return { render: draw };
+  function applySubtab(subtab) {
+    activeSubtab = resolveResourceSubtab(subtab);
+    for (const btn of segTabs) {
+      const isActive = btn.dataset.resTab === activeSubtab;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-selected', String(isActive));
+    }
+    for (const [key, panel] of Object.entries(panels)) {
+      panel?.classList.toggle('hidden', key !== activeSubtab);
+    }
+    if (activeSubtab === 'learn') renderLearn();
+    if (activeSubtab === 'credits') renderCredits();
+    onSelectSubtab?.(activeSubtab);
+  }
+
+  section?.querySelector('.seg-tabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-res-tab]');
+    if (btn) applySubtab(btn.dataset.resTab);
+  });
+
+  function draw() {
+    applySubtab(activeSubtab);
+  }
+
+  return { render: draw, setSubtab: applySubtab };
 }

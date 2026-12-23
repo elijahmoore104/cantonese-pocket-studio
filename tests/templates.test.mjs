@@ -222,45 +222,79 @@ test('expanded templates gate external links for sentence cards and render safe 
   assert.equal(unitPills[0].textContent, 'Sentence');
 });
 
-test('nav helper maps primary tabs, More sub-tabs, and unknown values cleanly', async () => {
-  const { MORE_SUBTABS, PRIMARY_TABS, resolveActiveNavTab } = await import('../src/ui/nav.js');
-  assert.deepEqual(PRIMARY_TABS, ['browse', 'quiz', 'dict', 'more']);
-  assert.deepEqual(MORE_SUBTABS, ['tones', 'prompt', 'refs']);
+test('nav helper maps primary tabs, Resources sub-tabs, More sub-tabs, and unknown values cleanly', async () => {
+  const {
+    MORE_SUBTABS,
+    PRIMARY_TABS,
+    RESOURCE_SUBTABS,
+    resolveActiveNavTab,
+    resolveResourceSubtab,
+  } = await import('../src/ui/nav.js');
+  assert.deepEqual(PRIMARY_TABS, ['browse', 'quiz', 'dict', 'resources', 'more']);
+  assert.deepEqual(MORE_SUBTABS, ['prompt']);
+  assert.deepEqual(RESOURCE_SUBTABS, ['tones', 'learn', 'credits']);
   assert.equal(resolveActiveNavTab('browse'), 'browse');
   assert.equal(resolveActiveNavTab('quiz'), 'quiz');
   assert.equal(resolveActiveNavTab('dict'), 'dict');
+  assert.equal(resolveActiveNavTab('resources'), 'resources');
+  assert.equal(resolveActiveNavTab('tones'), 'resources');
+  assert.equal(resolveActiveNavTab('refs'), 'resources');
   assert.equal(resolveActiveNavTab('more'), 'more');
-  assert.equal(resolveActiveNavTab('tones'), 'more');
   assert.equal(resolveActiveNavTab('prompt'), 'more');
-  assert.equal(resolveActiveNavTab('refs'), 'more');
   assert.equal(resolveActiveNavTab('unknown-tab'), 'browse');
+  assert.equal(resolveResourceSubtab('tones'), 'tones');
+  assert.equal(resolveResourceSubtab('learn'), 'learn');
+  assert.equal(resolveResourceSubtab('credits'), 'credits');
+  assert.equal(resolveResourceSubtab('invalid'), 'tones');
 });
 
-test('references data includes AI disclosure, unique ids, valid https URLs, and licences', async () => {
+test('references data excludes devtools, verifies audited licences, and groups learning links', async () => {
   const {
     BUILD_DISCLOSURE,
+    LEARNING_GROUPS,
     SOFTWARE_AND_DATA_CREDITS,
     TRAINING_AND_LEARNING_LINKS,
   } = await import('../src/data/references.js');
 
   assert.match(BUILD_DISCLOSURE.summary, /\bAI\b/i);
   assert.match(BUILD_DISCLOSURE.summary, /open-source/i);
-  assert.ok(Array.isArray(BUILD_DISCLOSURE.points) && BUILD_DISCLOSURE.points.length >= 2);
+  assert.ok(Array.isArray(BUILD_DISCLOSURE.points) && BUILD_DISCLOSURE.points.length === 3);
+  for (const point of BUILD_DISCLOSURE.points) {
+    assert.doesNotMatch(point, /privacy-check|gitleaks|verify-sw-assets/i);
+  }
 
-  assert.ok(SOFTWARE_AND_DATA_CREDITS.length >= 12);
+  assert.equal(SOFTWARE_AND_DATA_CREDITS.length, 12);
   const creditIds = new Set();
+  const licences = new Set();
   for (const item of SOFTWARE_AND_DATA_CREDITS) {
     assert.ok(item.id && !creditIds.has(item.id), `duplicate/empty credit id: ${item.id}`);
     creditIds.add(item.id);
     assert.ok(item.name && item.category && item.licence && item.role);
     assert.match(item.url, /^https:\/\/.+/);
+    licences.add(item.licence);
+  }
+  for (const removedId of ['gitleaks', 'web-platform', 'google-gemini']) {
+    assert.ok(!creditIds.has(removedId), `devtools/work-env entry should be excluded: ${removedId}`);
+  }
+  for (const expectedLicence of [
+    'Arphic Public License',
+    'Non-Commercial Open Data 1.0',
+    'CC BY-SA 3.0 / 4.0',
+    'All Rights Reserved (Link only)',
+    'CC BY 4.0 / MIT',
+    'CC BY 4.0 (excl. maps)',
+    'GPL-3.0',
+  ]) {
+    assert.ok(licences.has(expectedLicence), `missing audited licence: ${expectedLicence}`);
   }
 
+  assert.ok(LEARNING_GROUPS.length === 3);
   assert.ok(TRAINING_AND_LEARNING_LINKS.length >= 6);
   const trainingIds = new Set();
   for (const item of TRAINING_AND_LEARNING_LINKS) {
     assert.ok(item.id && !trainingIds.has(item.id), `duplicate/empty training id: ${item.id}`);
     trainingIds.add(item.id);
+    assert.ok(LEARNING_GROUPS.includes(item.group), `invalid group: ${item.group}`);
     assert.ok(item.name && item.topic && item.note);
     assert.match(item.url, /^https:\/\/.+/);
   }

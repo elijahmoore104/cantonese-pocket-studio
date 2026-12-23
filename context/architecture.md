@@ -14,8 +14,8 @@ Native browser ES modules (`<script type="module" src="./src/app.js">`) and spli
 - **`src/audio/ttsHk.js`** — strict `zh-HK` / `yue` voice lock; explicitly rejects Mandarin (`zh-CN`, `cmn`, `zh-TW`, `zh-SG`) voices.
 - **`src/exporters/`** — fail-closed AnkiDroid `.tsv` (includes `category`, `unit`, `pos`, `tags`), Gemini tutor prompt + compact list, and JSON backup exporters.
 - **`src/plugins/`** — `contracts.js` registry (wires live `strokeProvider.js` + `strokeMatcher.js`, `srsFsrs.js` FSRS-lite scheduler, `segmenter.js` longest-match HK Cantonese segmenter, and default `dictAdapters.js` parsers), `srsLegacy.js` (retained legacy mastery fallback), `geminiImporter.js` (1-line parser tied to `CARD_TEMPLATES.geminiLine`), and `dictStore.js` (IndexedDB raw dictionary loader boundary, taxonomy filtering, & `CardV2` enricher).
-- **`src/data/`** — frozen `references.js` containing AI-build disclosure, upstream credits/licences, and curated Cantonese learning links (mirrored in `context/references.md`).
-- **`src/ui/`** — lightweight pub/sub state store, `nav.js` bottom-nav routing (`Phrases · Cards · Dict · More`), and focused tab/form/modal views (`moreView.js` hub & Fetch updates, `referencesView.js` credits & training links, `dictView.js` offline dictionary loader, taxonomy filtering & enrichment, `geminiPastePanel.js` quick-paste importer, `strokeModal.js` SVG animator & trace pad) using delegated card actions.
+- **`src/data/`** — frozen `references.js` containing AI-build disclosure, audited upstream credits/licences, and grouped Cantonese learning links (mirrored in `context/references.md`).
+- **`src/ui/`** — lightweight pub/sub state store, `nav.js` bottom-nav routing (`Phrases · Cards · Dict · Resources · More`), and focused tab/form/modal views (`referencesView.js` bundled `Tones · Learn · Credits` switcher, `moreView.js` `Prompt & Sync` & Fetch updates, `dictView.js` offline dictionary loader, taxonomy filtering & enrichment, `geminiPastePanel.js` quick-paste importer, `strokeModal.js` SVG animator & trace pad) using delegated card actions.
 
 ## Privacy & Visibility Boundary
 
@@ -27,7 +27,7 @@ Native browser ES modules (`<script type="module" src="./src/app.js">`) and spli
 
 ## Offline Caching (`sw.js`)
 
-- `APP_CACHE` (`canto-studio-shell-v2.9.0`, synced with `src/version.js`) precaches the shell, CSS, starter vocab, and every JS module (`updateViaCache: 'none'` on registration, plus debounced `registration.update()` on resume and manual **Fetch updates** in `More`).
+- `APP_CACHE` (`canto-studio-shell-v2.10.0`, synced with `src/version.js`) precaches the shell, CSS, starter vocab, and every JS module (`updateViaCache: 'none'` on registration, plus debounced `registration.update()` on resume and manual **Fetch updates** in `More`).
 - `STROKE_CACHE` (`canto-studio-strokes-v1`) caches on-demand `hanzi-writer-data@2.0.1` JSON offline (mirrored in IndexedDB `strokes`) and survives app-shell version bumps.
 - `node scripts/verify-sw-assets.mjs` runs in `.githooks/pre-commit` and CI to catch missing, duplicate, stale precache entries, or `APP_CACHE` / `src/version.js` drift.
 - Updates use a controlled `"Update ready"` banner and `More → Reload now` triggering `SKIP_WAITING` so cached ES modules stay version-consistent.

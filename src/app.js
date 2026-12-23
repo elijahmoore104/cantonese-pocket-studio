@@ -219,7 +219,11 @@ async function main() {
     onOpenStrokes: openStrokes,
   });
   const toneGuideView = mountToneGuideView({ audio, onBlockedAudio: showBlockedAudio });
-  const referencesView = mountReferencesView();
+  const referencesView = mountReferencesView({
+    onSelectSubtab: (subtab) => {
+      if (subtab === 'tones') toneGuideView.render();
+    },
+  });
   let swController = {
     checkForUpdates: async () => 'unavailable',
     applyUpdate: () => {},
@@ -263,8 +267,7 @@ async function main() {
     browseView.render(state);
     if (state.activeTab === 'dict') dictView.render(state);
     if (state.activeTab === 'quiz') flashcardView.render(state);
-    if (state.activeTab === 'tones') toneGuideView.render();
-    if (state.activeTab === 'refs') referencesView.render();
+    if (state.activeTab === 'resources') referencesView.render();
     syncView.render(state);
   }
 

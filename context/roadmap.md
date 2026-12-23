@@ -38,11 +38,11 @@
 - [x] **Mobile App Menu Redesign & Fetch Updates (PR 3.3a):**
   - Replaced top scrolling tab strip with a fixed 4-item bottom navigation bar (`Phrases`, `Cards`, `Dict`, `More`) with safe-area padding for Samsung S26 Ultra.
   - Added a clean `More` menu hub grouping `Tone Guide`, `Prompt & Sync`, and an **App & Updates** card with active shell version, prominent **Fetch updates** button, update indicator dot, and **Reload now** action.
-- [x] **References, Credits & Learning Resources Index (PR 3.3b):**
-  - Explicit transparency note stating Cantonese Pocket Studio was built using AI assistance and runs on existing open standards, packages, datasets, and browser APIs.
-  - Centralised, linked index in both [references.md](references.md) (registered in `README.md`) and the in-app **More → References & Credits** view (`src/data/references.js`, `src/ui/referencesView.js`) covering upstream packages, datasets, algorithms, tools, licences, planned spoken corpora, and curated Cantonese training links.
+- [x] **References, Credits & Learning Resources Index (PR 3.3b & PR 3.3c):**
+  - Explicit transparency note stating Cantonese Pocket Studio was built using AI assistance and draws on existing open standards, packages, and datasets (devtools and work-environment items excluded from user-facing lists).
+  - Centralised, licence-audited index in both [references.md](references.md) (registered in `README.md`) and the bundled **Resources** bottom-nav tab (`Tones · Learn · Credits` via `src/data/references.js`, `src/ui/referencesView.js`), leaving `More` focused on `Prompt & Sync` and `App & Updates`.
 - [ ] **Spoken Cantonese Frequency Distribution & High-Frequency-First Learning (PR 3.4 & PR 3.5):**
-  - Evaluate free, open spoken Hong Kong Cantonese frequency sources (e.g. **HKCanCor / PyCantonese** and HK Cantonese subtitle corpora — avoiding Standard Written Chinese/Mandarin lists that under-rank colloquial staples like 係/冇/嘅/嘢).
+  - Audited open-use boundary: compact bundled packs may use **HKCanCor** (`CC BY 4.0`, Luke & Wong 2015) and **Rime Cantonese** non-map lexicon (`CC BY 4.0`, CanCLID) with attribution; exclude `jyut6ping3.maps.dict.yaml` (`ODbL 1.0`), `CantoMap` (`GPL-3.0`), `Cifu` (`GPL-3.0` — optional local user upload only), `Words.hk` (`Non-Commercial Open Data 1.0`), `CC-Canto`/`CC-CEDICT` (`CC BY-SA`), and `CantoDict` (`All Rights Reserved`).
   - Group words into frequency distribution tiers/bands (e.g. Top 500 / 1,000 / 3,000 / Rare) loaded cleanly within our client-side IndexedDB or compact-asset boundary.
   - Group, filter, and prioritise `Dictionary`, `Phrases`, and `Flashcards` new-card queues by frequency tier so the most common everyday words are learned first.
 
