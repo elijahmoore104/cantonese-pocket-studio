@@ -1,5 +1,10 @@
-// Browse tab view rendering category chips, taxonomy/frequency filters, grouping, and template-driven cards.
+// Browse tab view rendering category chips, taxonomy/frequency/tag filters, grouping, and pairings shelf.
 
+import {
+  extractSingleHanzi,
+  findCommonPairings,
+  renderPairingsShelf,
+} from '../plugins/pairings.js';
 import { DEFAULT_CATEGORIES } from '../schema/card.js';
 import {
   FREQ_TIERS,
@@ -50,6 +55,11 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const noticeEl = document.getElementById('browseStatus');
   const listEl = document.getElementById('phraseList');
 
+  let pairingSeq = 0;
+  let activePairings = [];
+  let activePairingRoot = '';
+  let activePairingCardCategory = 'Core 500';
+
   populateSelect(unitSelect, CARD_UNITS, UNIT_LABELS, 'All units');
   populateSelect(posSelect, CARD_POS_TAGS, POS_LABELS, 'All POS');
   populateSelect(freqSelect, FREQ_TIERS, FREQ_TIER_LABELS, 'All tiers');
@@ -74,6 +84,20 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
 
   // Single delegated handler covers all card actions without per-card listeners.
   listEl.addEventListener('click', (e) => {
+    const pairBtn = e.target.closest('button[data-pairing-action]');
+    if (pairBtn) {
+      e.stopPropagation();
+      const item = activePairings[Number(pairBtn.dataset.pairingIndex)];
+      if (!item) return;
+      if (pairBtn.dataset.pairingAction === 'speak') {
+        const played = audio.speak(item.hanzi);
+        if (!played && typeof onBlockedAudio === 'function') onBlockedAudio();
+      } else if (pairBtn.dataset.pairingAction === 'add') {
+        app.addPairingCard(item.entry, { category: activePairingCardCategory || 'Core 500' });
+      }
+      return;
+    }
+
     const wordLink = e.target.closest('a[data-action="lookupWord"][data-term]');
     if (wordLink) {
       if (app.getState().dictReady) {
@@ -164,20 +188,58 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
     return active;
   }
 
-  function renderCard(card, state) {
-    return renderBrowseCard(card, {
+  function hydratePairingsSlot(card, article, state, seq) {
+    const rootChar = extractSingleHanzi(card.hanzi);
+    if (!rootChar) return;
+    const details = article.querySelector('.phrase-details');
+    if (!details) return;
+    const slot = document.createElement('div');
+    slot.className = 'pairings-slot';
+    const actionsRow = details.lastElementChild;
+    if (actionsRow) details.insertBefore(slot, actionsRow);
+    else details.append(slot);
+
+    findCommonPairings(card.hanzi, {
+      frequency: state.plugins?.frequency,
+      dictionary: state.plugins?.dictionary,
+      deckCards: state.cards,
+      limit: 5,
+    }).then((pairings) => {
+      if (seq !== pairingSeq) return;
+      activePairings = pairings;
+      activePairingRoot = rootChar;
+      activePairingCardCategory = card.category || 'Core 500';
+      slot.replaceChildren();
+      const shelf = renderPairingsShelf(pairings, {
+        rootChar: activePairingRoot,
+        hkAudioReady: state.hkAudioReady,
+        doc: document,
+      });
+      if (shelf) slot.append(shelf);
+    });
+  }
+
+  function renderCard(card, state, seq) {
+    const node = renderBrowseCard(card, {
       isExpanded: state.expandedId === card.id,
       isMastered: app.isMastered(card.id),
       hkAudioReady: state.hkAudioReady,
       dictReady: state.dictReady,
       plugins: state.plugins,
     });
+    if (state.expandedId === card.id && extractSingleHanzi(card.hanzi)) {
+      hydratePairingsSlot(card, node, state, seq);
+    }
+    return node;
   }
 
   return {
     render(state) {
       const visible = app.getVisibleCards();
       const filtered = filterCards(visible, state);
+      const seq = ++pairingSeq;
+      activePairings = [];
+      activePairingRoot = '';
 
       if (unitSelect && unitSelect.value !== state.activeUnit) unitSelect.value = state.activeUnit;
       if (posSelect && posSelect.value !== state.activePos) posSelect.value = state.activePos;
@@ -256,10 +318,10 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
           count.textContent = String(items.length);
           head.append(label, count);
           frag.append(head);
-          for (const item of items) frag.append(renderCard(item.card, state));
+          for (const item of items) frag.append(renderCard(item.card, state, seq));
         }
       } else {
-        for (const card of filtered) frag.append(renderCard(card, state));
+        for (const card of filtered) frag.append(renderCard(card, state, seq));
       }
       listEl.append(frag);
     },

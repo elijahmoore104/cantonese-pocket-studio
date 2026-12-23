@@ -559,6 +559,63 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
       });
     },
 
+    async findCompoundsForChar(char, { limit = 16 } = {}) {
+      const ch = String(char ?? '').trim();
+      if (!ch || ch.length !== 1) return [];
+      if (openDatabase !== openDb && !openDatabase) return [];
+      if (openDatabase === openDb && !isIndexedDbAvailable()) return [];
+      const affixes = [
+        '嗰', '呢', '依', '邊', '一', '兩', '幾', '每', '好', '唔',
+        '冇', '有', '去', '嚟', '返', '上', '落', '出', '入', '大',
+        '細', '多', '少', '真', '即', '但', '難', '最', '差', '成',
+      ];
+      const probes = [];
+      for (const a of affixes) {
+        if (a === ch) continue;
+        probes.push(`${a}${ch}`, `${ch}${a}`);
+      }
+      const max = Math.max(1, Number(limit) || 16);
+
+      return withDb(async (db) => {
+        const byProbe = await queryBatchByIndex(db, IDB_STORES.DICT_ENTRIES, 'by_hanzi', probes, 4);
+        const rawRows = [];
+        for (const list of byProbe.values()) rawRows.push(...list);
+
+        if (typeof globalThis.IDBKeyRange?.bound === 'function') {
+          try {
+            const prefix = await queryByIndex(
+              db,
+              IDB_STORES.DICT_ENTRIES,
+              'by_hanzi',
+              globalThis.IDBKeyRange.bound(ch, `${ch}\uffff`),
+              max * 2,
+            );
+            rawRows.push(...prefix);
+          } catch {
+            // Probe hits are enough if range scan is unsupported.
+          }
+        }
+
+        const grouped = new Map();
+        for (const row of rawRows) {
+          const word = String(row?.hanzi ?? '').trim();
+          if (!word || word === ch || !word.includes(ch)) continue;
+          const hanChars = word.match(/\p{Script=Han}/gu) || [];
+          if (hanChars.length < 2 || hanChars.length > 4 || hanChars.length !== word.length) continue;
+          if (!row.jyutping || !row.meaning || String(row.jyutping).includes('*')) continue;
+          if (!grouped.has(word)) grouped.set(word, []);
+          grouped.get(word).push(row);
+        }
+        const out = [];
+        for (const candidates of grouped.values()) {
+          const best = pickBestDictMatch(candidates);
+          if (best) out.push(best);
+          if (out.length >= max) break;
+        }
+        return out;
+      });
+    },
+
     getMeta: () => withDb((db) => getRecord(db, IDB_STORES.DICT_META, 'active')),
 
     clearDictionary: () =>
