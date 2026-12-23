@@ -33,6 +33,7 @@ export const CARD_TEMPLATES = Object.freeze({
 
   browseExpanded: {
     sections: [
+      { field: 'meaning', as: 'fullGloss' },
       { field: 'phonetic', as: 'labeledEm', label: 'Sounds like' },
       { field: 'literal', as: 'labeledText', label: 'Literal' },
       { field: 'notes', as: 'noteBox' },
@@ -69,6 +70,7 @@ export const CARD_TEMPLATES = Object.freeze({
       { field: 'phonetic', as: 'italicLine' },
       { field: 'literal', as: 'labeledLine', label: 'Literal' },
       { field: 'notes', as: 'plainLine' },
+      { field: 'meaning', as: 'fullGloss' },
     ],
   },
 

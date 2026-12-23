@@ -62,10 +62,10 @@
 - [x] **Digestible Tag Groups after ingestion (PR 4.4):** Split Core 500 into rank bands (`Top 1–50` … `Top 451–500`) and study-role tags (`glue`, `single-char`, `compound`), filterable in `Phrases` & `Cards`, with 1-tap retro-organisation for already-loaded decks.
 - [x] **Word → Common Pairings learning loop (PR 4.5):** Show top 3–5 offline spoken pairings on 1-character cards (`唔` → `唔係 · 唔好`, `個` → `一個 · 邊個 · 嗰個`) with `🔊` & `+ Add`, and auto-queue matching in-deck pairings right after mastering the root character.
 - [x] **Any-position, reading-matched & lesson-pattern pairings (PR 4.6):** Added IndexedDB v4 `by_char` multi-entry index + expanded probes, reading alignment (`ge3` ahead of `koi3`), and deterministic spoken HK mini-lesson patterns (`src/plugins/lessonPatterns.js` — `我有 / 我要 / 你有 / 佢哋有 / 唔要 / 要唔要 / 我嘅 / 你嘅 / 佢嘅 / 食咗`, honest `source: 'user'` provenance when added).
+- [x] **Cleaner, beginner-friendly card glosses (PR 4.7):** Added non-destructive `src/schema/gloss.js` (curated core HK spoken glosses + algorithmic cleaner stripping `Mandarin equivalent:`, `CL:`, `M:`, surnames, archaic/off-topic senses, and `(verb) 1.` noise) across `Phrases`, `Cards`, `Dict`, `Pairings`, and Anki export while keeping raw `card.meaning` verbatim behind an expandable `Full dictionary gloss` toggle.
 
 ### Backlog — Next Up (Prioritised)
 
-- [ ] **Cleaner, beginner-friendly card glosses (High):** Trim raw dictionary clutter (`Mandarin equivalent: …`, archaic notes, Yale/Pinyin `CL:` fragments) into a crisp primary gloss on Flashcards while keeping full upstream dictionary text expandable and provenance intact.
 - [ ] **Daily study controls & HK audio speed (High):** Add a `0.7× / 0.88× / 1.0×` `zh-HK` speech-rate toggle (`prefs.speechRate`), a daily review counter (`Reviewed today`), and an optional daily new-card cap for `Due today`.
 - [ ] **Tone minimal-pair / confusable-word callouts (Medium-High):** Auto-highlight near-identical same-syllable / different-tone cards already in the deck (e.g. `係 hai6` vs `喺 hai2`, `買 maai5` vs `賣 maai6`, `個 go3` vs `嗰 go2`) on flipped cards.
 - [ ] **Quick Edit from Flashcards back (Medium):** Add a compact `Edit` action directly on flipped flashcards to add `phonetic`, `literal`, or `notes` mid-review without leaving `Cards`.

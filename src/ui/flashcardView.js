@@ -188,7 +188,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
       }
       return;
     }
-    if (e.target.closest('#fcSpeakBtn, #fcStrokeBtn, .pairings-box')) return;
+    if (e.target.closest('#fcSpeakBtn, #fcStrokeBtn, .pairings-box, .full-gloss')) return;
     app.flipQuiz();
   });
 
