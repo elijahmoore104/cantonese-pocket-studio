@@ -608,4 +608,41 @@ details.card summary::-webkit-details-marker { display: none; }
   font-size: 12px;
   line-height: 1.4;
 }
+.pairings-box {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  gap: 6px;
+  text-align: left;
+}
+.pairing-cue {
+  font-weight: 600;
+  color: var(--muted);
+}
+.pairing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.pairing-row:first-of-type {
+  padding-top: 2px;
+  border-top: none;
+}
+.pairing-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pairing-gloss {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
 

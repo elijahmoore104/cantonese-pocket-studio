@@ -1,10 +1,11 @@
 // Central in-memory app state with pub/sub; showPrivate stays ephemeral (Decision 2A).
 
+import { enrichRawEntryToCardDraft } from '../plugins/dictStore.js';
 import { createLegacyMasteryScheduler } from '../plugins/srsLegacy.js';
 import { createCard } from '../schema/card.js';
 import { FREQ_TIERS } from '../schema/frequency.js';
 import { reconcileProvenance } from '../schema/provenance.js';
-import { applyStudyGroupTagsToCard } from '../schema/studyGroups.js';
+import { applyStudyGroupTagsToCard, computeStudyGroupTags } from '../schema/studyGroups.js';
 import { REVIEW_RATINGS, createReviewRecord } from '../schema/review.js';
 import { isPublicCard } from '../schema/validate.js';
 
@@ -40,6 +41,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     quizTag: 'all',
     quizIndex: 0,
     quizFlipped: false,
+    queuedPairingIds: [],
     hkAudioReady: false,
     browseNotice: '',
     syncStatus: '',
@@ -190,6 +192,49 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       state.quizIndex = 0;
       state.quizFlipped = false;
       emit();
+    },
+
+    togglePairingsNext() {
+      const next = state.prefs.pairingsNext === false;
+      state.prefs = store.savePrefs({ ...state.prefs, pairingsNext: next });
+      if (!next) state.queuedPairingIds = [];
+      emit();
+    },
+
+    queuePairings(items = []) {
+      if (state.prefs.pairingsNext === false) return;
+      const seen = new Set(state.queuedPairingIds.map((q) => q.cardId));
+      const additions = [];
+      for (const item of Array.isArray(items) ? items : []) {
+        if (!item?.cardId || seen.has(item.cardId)) continue;
+        seen.add(item.cardId);
+        additions.push({ cardId: item.cardId, fromHanzi: String(item.fromHanzi || '') });
+        if (additions.length >= 2) break;
+      }
+      if (!additions.length) return;
+      state.queuedPairingIds = [...additions, ...state.queuedPairingIds].slice(0, 6);
+      emit();
+    },
+
+    consumeQueuedPairing(cardId) {
+      if (!cardId || !state.queuedPairingIds.length) return;
+      state.queuedPairingIds = state.queuedPairingIds.filter((q) => q.cardId !== cardId);
+    },
+
+    addPairingCard(entry, { category = 'Core 500' } = {}) {
+      const hanzi = String(entry?.hanzi ?? '').trim();
+      if (!hanzi) return null;
+      const existing = state.cards.find((c) => c.hanzi === hanzi);
+      if (existing) return existing;
+      const baseCard = enrichRawEntryToCardDraft(entry, { category, visibility: 'public' });
+      const rank = plugins.frequency?.scoreCard?.(baseCard)?.rank ?? null;
+      const groupTags = computeStudyGroupTags(baseCard, rank);
+      const mergedTags = Array.from(new Set([...(baseCard.tags || []), ...groupTags]));
+      const card = mergedTags.length ? { ...baseCard, tags: mergedTags } : baseCard;
+      persistCards([card, ...state.cards]);
+      state.browseNotice = `Added pairing ${card.hanzi} to ${card.category}.`;
+      emit();
+      return card;
     },
 
     getCardFrequency(card) {
@@ -486,6 +531,9 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
         ? (rating ? REVIEW_RATINGS.GOOD : REVIEW_RATINGS.AGAIN)
         : rating;
       applyRating(cardId, numericRating);
+      if (state.queuedPairingIds.length) {
+        state.queuedPairingIds = state.queuedPairingIds.filter((q) => q.cardId !== cardId);
+      }
       const len = Math.max(0, Number(deckLength) || 0);
       const currentIdx = len > 0 ? state.quizIndex % len : 0;
       if (state.quizCategory === 'Due') {
@@ -509,7 +557,10 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       emit();
     },
 
-    skipQuiz(deckLength) {
+    skipQuiz(deckLength, cardId = null) {
+      if (cardId && state.queuedPairingIds.length) {
+        state.queuedPairingIds = state.queuedPairingIds.filter((q) => q.cardId !== cardId);
+      }
       if (deckLength) state.quizIndex = (state.quizIndex + 1) % deckLength;
       state.quizFlipped = false;
       emit();

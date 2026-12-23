@@ -106,6 +106,7 @@ export function createDefaultPrefs(overrides = {}) {
       : 'default';
 
   const highFreqFirst = typeof src.highFreqFirst === 'boolean' ? src.highFreqFirst : true;
+  const pairingsNext = typeof src.pairingsNext === 'boolean' ? src.pairingsNext : true;
 
   // Intentionally omit `showPrivate` and any unknown fields (Decision 2A).
   return {
@@ -114,5 +115,6 @@ export function createDefaultPrefs(overrides = {}) {
     speechRate,
     activeTemplatePreset: preset,
     highFreqFirst,
+    pairingsNext,
   };
 }

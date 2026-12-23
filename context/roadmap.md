@@ -60,6 +60,6 @@
   - Added single-transaction `queryBatchByIndex()`, `joinRankedWords()` (aligning readings with Cifu spoken Jyutping + Cifu fallback for ~120 CC-Canto gaps), fixed rank-ordered tier browsing in `Dict`, and added the **Core 500** category + batch **Top 500 Study Deck** seeder with honest field-level provenance (`CC-Canto` / `Words.hk` / `Cifu Spoken`).
 - [x] **Bug — Flashcard rating resets to start of list (PR 4.3):** Kept `quizIndex` at the current slot (clamped on wrap) when rating in `Due`/`Review` modes and deferred future `Again (10m)` learn-ahead cards behind remaining due/new cards (`deferLearnAhead: true`).
 - [x] **Digestible Tag Groups after ingestion (PR 4.4):** Split Core 500 into rank bands (`Top 1–50` … `Top 451–500`) and study-role tags (`glue`, `single-char`, `compound`), filterable in `Phrases` & `Cards`, with 1-tap retro-organisation for already-loaded decks.
-- [ ] **Word → Common Pairings learning loop (PR 4.5):** Show top 3–5 offline spoken pairings on 1-character cards (`唔` → `唔係 · 唔好`, `個` → `一個 · 邊個 · 嗰個`) with `🔊` & `+ Add`, and auto-queue matching in-deck pairings right after mastering the root character.
+- [x] **Word → Common Pairings learning loop (PR 4.5):** Show top 3–5 offline spoken pairings on 1-character cards (`唔` → `唔係 · 唔好`, `個` → `一個 · 邊個 · 嗰個`) with `🔊` & `+ Add`, and auto-queue matching in-deck pairings right after mastering the root character.
 
 *Last updated: 23 Dec 2026*

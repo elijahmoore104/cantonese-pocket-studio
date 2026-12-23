@@ -1,5 +1,10 @@
-// Flashcards tab view driven by CARD_TEMPLATES, FSRS-lite due scheduling, and high-freq-first new-card ordering.
+// Flashcards tab view with tag groups, FSRS-lite due queue, and Word → Common Pairings reinforcement.
 
+import {
+  extractSingleHanzi,
+  findCommonPairings,
+  renderPairingsShelf,
+} from '../plugins/pairings.js';
 import { formatInterval } from '../plugins/srsFsrs.js';
 import { FREQ_TIER_LABELS, compareFreqRank } from '../schema/frequency.js';
 import { REVIEW_RATINGS } from '../schema/review.js';
@@ -15,12 +20,14 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
   const tagSelect = document.getElementById('quizTagFilter');
   const toggleFrontBtn = document.getElementById('toggleFrontMode');
   const toggleHighFreqBtn = document.getElementById('toggleHighFreqFirst');
+  const togglePairingsBtn = document.getElementById('togglePairingsNext');
   const privacyBtn = document.getElementById('quizPrivacyToggle');
   const progressEl = document.getElementById('quizProgress');
   const summaryEl = document.getElementById('quizSrsSummary');
   const cardEl = document.getElementById('flashcard');
   const catBadge = document.getElementById('fcCategory');
   const freqBadge = document.getElementById('fcFreqBadge');
+  const pairSourceBadge = document.getElementById('fcPairSourceBadge');
   const privateBadge = document.getElementById('fcPrivateBadge');
   const strokeBtn = document.getElementById('fcStrokeBtn');
   const speakBtn = document.getElementById('fcSpeakBtn');
@@ -40,6 +47,10 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
     good: document.getElementById('fcRateGood'),
     easy: document.getElementById('fcRateEasy'),
   };
+
+  let pairingSeq = 0;
+  let cachedPairingsCardId = null;
+  let cachedPairings = [];
 
   function sortByFreq(cards) {
     return cards
@@ -72,22 +83,47 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
     return active;
   }
 
+  function applyQueuedPairings(deck, state) {
+    if (state.prefs.pairingsNext === false) return deck;
+    const queued = Array.isArray(state.queuedPairingIds) ? state.queuedPairingIds : [];
+    if (!queued.length || deck.length <= 1) return deck;
+    const byId = new Map(deck.map((card) => [card.id, card]));
+    const promoted = [];
+    const promotedIds = new Set();
+    for (const item of queued) {
+      const hit = byId.get(item.cardId);
+      if (hit && !promotedIds.has(hit.id)) {
+        promoted.push(hit);
+        promotedIds.add(hit.id);
+      }
+    }
+    if (!promoted.length) return deck;
+    const insertAt = Math.min(state.quizIndex % deck.length, deck.length - promoted.length);
+    const rest = deck.filter((c) => !promotedIds.has(c.id));
+    return [...rest.slice(0, insertAt), ...promoted, ...rest.slice(insertAt)];
+  }
+
   function getDeck(state) {
     const visible = filterByQuizTag(app.getVisibleCards(), state.quizTag);
     const highFreqFirst = state.prefs.highFreqFirst !== false;
+    let base;
     if (state.quizCategory === 'Due') {
-      return app.getDueQueue(visible, {
+      base = app.getDueQueue(visible, {
         learnAheadMinutes: LEARN_AHEAD_MINUTES,
         deferLearnAhead: true,
         newCardOrder: highFreqFirst ? 'freq-asc' : 'default',
         getCardFreqRank: (c) => app.getCardFrequency(c)?.rank ?? null,
       });
+    } else if (state.quizCategory === 'All') {
+      base = highFreqFirst ? sortByFreq(visible) : visible;
+    } else if (state.quizCategory === 'Review') {
+      const needs = visible.filter((c) => !app.isMastered(c.id));
+      base = highFreqFirst ? sortByFreq(needs) : needs;
+    } else {
+      const inCat = visible.filter((c) => c.category === state.quizCategory);
+      base = highFreqFirst ? sortByFreq(inCat) : inCat;
     }
-    let filtered;
-    if (state.quizCategory === 'All') filtered = visible;
-    else if (state.quizCategory === 'Review') filtered = visible.filter((c) => !app.isMastered(c.id));
-    else filtered = visible.filter((c) => c.category === state.quizCategory);
-    return highFreqFirst ? sortByFreq(filtered) : filtered;
+    return applyQueuedPairings(base, state);
   }
 
   function currentCard(state) {
@@ -102,15 +138,56 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
     if (span) span.textContent = label || '';
   }
 
+  async function queueNextPairingsFor(card, rating, state) {
+    if (
+      state.prefs.pairingsNext === false ||
+      (rating !== REVIEW_RATINGS.GOOD && rating !== REVIEW_RATINGS.EASY)
+    ) {
+      return;
+    }
+    const rootChar = extractSingleHanzi(card?.hanzi);
+    if (!rootChar) return;
+    const pairings = cachedPairingsCardId === card.id
+      ? cachedPairings
+      : await findCommonPairings(card.hanzi, {
+          frequency: state.plugins?.frequency,
+          dictionary: state.plugins?.dictionary,
+          deckCards: state.cards,
+          limit: 5,
+        });
+    const visibleIds = new Set(app.getVisibleCards().map((c) => c.id));
+    const toQueue = pairings
+      .filter((p) => p.inDeck && p.deckCardId && p.deckCardId !== card.id && visibleIds.has(p.deckCardId))
+      .filter((p) => !app.isMastered(p.deckCardId))
+      .slice(0, 2)
+      .map((p) => ({ cardId: p.deckCardId, fromHanzi: rootChar }));
+    if (toQueue.length) app.queuePairings(toQueue);
+  }
+
   categorySelect.addEventListener('change', () => app.setQuizCategory(categorySelect.value));
   tagSelect?.addEventListener('change', () => app.setQuizTag(tagSelect.value));
   toggleFrontBtn.addEventListener('click', () => app.toggleFrontMode());
   toggleHighFreqBtn?.addEventListener('click', () => app.toggleHighFreqFirst());
+  togglePairingsBtn?.addEventListener('click', () => app.togglePairingsNext());
   privacyBtn.addEventListener('click', () => app.toggleShowPrivate());
   studyAllBtn.addEventListener('click', () => app.setQuizCategory('All'));
 
   cardEl.addEventListener('click', (e) => {
-    if (e.target.closest('#fcSpeakBtn, #fcStrokeBtn')) return;
+    const pairBtn = e.target.closest('button[data-pairing-action]');
+    if (pairBtn) {
+      e.stopPropagation();
+      const item = cachedPairings[Number(pairBtn.dataset.pairingIndex)];
+      if (!item) return;
+      if (pairBtn.dataset.pairingAction === 'speak') {
+        const played = audio.speak(item.hanzi);
+        if (!played && typeof onBlockedAudio === 'function') onBlockedAudio();
+      } else if (pairBtn.dataset.pairingAction === 'add') {
+        const { card } = currentCard(app.getState());
+        app.addPairingCard(item.entry, { category: card?.category || 'Core 500' });
+      }
+      return;
+    }
+    if (e.target.closest('#fcSpeakBtn, #fcStrokeBtn, .pairings-box')) return;
     app.flipQuiz();
   });
 
@@ -133,8 +210,8 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
   });
 
   skipBtn.addEventListener('click', () => {
-    const { deck } = currentCard(app.getState());
-    app.skipQuiz(deck.length);
+    const { deck, card } = currentCard(app.getState());
+    app.skipQuiz(deck.length, card?.id);
   });
 
   const ratingEntries = [
@@ -145,8 +222,12 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
   ];
   for (const [key, rating] of ratingEntries) {
     rateButtons[key]?.addEventListener('click', () => {
-      const { deck, card } = currentCard(app.getState());
-      if (card) app.rateQuiz(card.id, rating, deck.length);
+      const snapState = app.getState();
+      const { deck, card } = currentCard(snapState);
+      if (!card) return;
+      const rootPromise = queueNextPairingsFor(card, rating, snapState);
+      app.rateQuiz(card.id, rating, deck.length);
+      void rootPromise;
     });
   }
 
@@ -154,6 +235,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
     render(state) {
       const frontMode = state.prefs.frontMode === 'meaning' ? 'meaning' : 'hanzi';
       const highFreqFirst = state.prefs.highFreqFirst !== false;
+      const pairingsOn = state.prefs.pairingsNext !== false;
       const allVisible = app.getVisibleCards();
       const activeQuizTag = syncTagOptions(tagSelect, allVisible, state.quizTag);
       const visible = filterByQuizTag(allVisible, activeQuizTag);
@@ -165,6 +247,11 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
         toggleHighFreqBtn.textContent = highFreqFirst ? 'New: Common first' : 'New: Default order';
         toggleHighFreqBtn.classList.toggle('active', highFreqFirst);
         toggleHighFreqBtn.setAttribute('aria-pressed', String(highFreqFirst));
+      }
+      if (togglePairingsBtn) {
+        togglePairingsBtn.textContent = pairingsOn ? 'Pairings: On' : 'Pairings: Off';
+        togglePairingsBtn.classList.toggle('active', pairingsOn);
+        togglePairingsBtn.setAttribute('aria-pressed', String(pairingsOn));
       }
       renderVisibilityButton(privacyBtn, {
         showPrivate: state.showPrivate,
@@ -183,6 +270,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
         progressEl.textContent = '0 / 0';
         catBadge.textContent = 'Done!';
         freqBadge?.classList.add('hidden');
+        pairSourceBadge?.classList.add('hidden');
         privateBadge.classList.add('hidden');
         strokeBtn.classList.add('hidden');
         preFlipWrap.classList.add('hidden');
@@ -223,6 +311,17 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
           freqBadge.classList.add('hidden');
         }
       }
+      if (pairSourceBadge) {
+        const queuedMatch = pairingsOn
+          ? (state.queuedPairingIds || []).find((item) => item.cardId === card.id)
+          : null;
+        if (queuedMatch) {
+          pairSourceBadge.textContent = `Paired from ${queuedMatch.fromHanzi}`;
+          pairSourceBadge.classList.remove('hidden');
+        } else {
+          pairSourceBadge.classList.add('hidden');
+        }
+      }
       privateBadge.classList.toggle('hidden', card.visibility !== 'private');
       const hasStrokes = Boolean(state.plugins?.strokes?.enabled && card.strokes?.chars?.length);
       strokeBtn.classList.toggle('hidden', !hasStrokes);
@@ -244,6 +343,33 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
       metaWrap.style.gap = '4px';
       metaWrap.append(renderFlashcardFace(CARD_TEMPLATES.flashcardBack.meta, card, state));
       backEl.append(metaWrap);
+
+      if (state.quizFlipped && extractSingleHanzi(card.hanzi)) {
+        const pairSlot = document.createElement('div');
+        pairSlot.className = 'pairings-slot';
+        backEl.append(pairSlot);
+        const seq = ++pairingSeq;
+        const rootChar = extractSingleHanzi(card.hanzi);
+        findCommonPairings(card.hanzi, {
+          frequency: state.plugins?.frequency,
+          dictionary: state.plugins?.dictionary,
+          deckCards: state.cards,
+          limit: 5,
+        }).then((pairings) => {
+          if (seq !== pairingSeq) return;
+          cachedPairingsCardId = card.id;
+          cachedPairings = pairings;
+          pairSlot.replaceChildren();
+          const shelf = renderPairingsShelf(pairings, {
+            rootChar,
+            hkAudioReady: state.hkAudioReady,
+            doc: document,
+          });
+          if (shelf) pairSlot.append(shelf);
+        });
+      } else {
+        pairingSeq += 1;
+      }
 
       backEl.classList.toggle('hidden', !state.quizFlipped);
       flipLabel.textContent = state.quizFlipped
