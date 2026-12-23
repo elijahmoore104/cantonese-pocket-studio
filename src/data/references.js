@@ -102,11 +102,11 @@ export const SOFTWARE_AND_DATA_CREDITS = Object.freeze([
   }),
   Object.freeze({
     id: 'cifu-spoken',
-    name: 'Cifu Spoken (Optional local upload)',
+    name: 'Cifu Spoken (Optional local fetch)',
     category: 'Spoken Corpus',
     licence: 'GPL-3.0',
     url: 'https://github.com/gwinterstein/Cifu',
-    role: 'Optional client-side IndexedDB frequency-list upload (Lai & Winterstein 2020; never bundled in git).',
+    role: 'Optional client-side IndexedDB frequency list, Jyutping, and fallback glosses loaded via 1-tap jsDelivr fetch or local upload (Lai & Winterstein 2020; never bundled in git).',
   }),
 ]);
 

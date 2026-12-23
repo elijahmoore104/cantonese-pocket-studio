@@ -3,8 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createDictionaryManager } from '../src/plugins/dictStore.js';
-import { createFrequencyManager, parseCifuSpokenText } from '../src/plugins/frequencyStore.js';
+import {
+  buildSeedCardsFromJoin,
+  createDictionaryManager,
+} from '../src/plugins/dictStore.js';
+import {
+  REMOTE_FREQUENCY_PACKS,
+  createFrequencyManager,
+  normaliseCifuDefinition,
+  normaliseCifuJyutping,
+  parseCifuSpokenText,
+} from '../src/plugins/frequencyStore.js';
 import { createFsrsLiteScheduler } from '../src/plugins/srsFsrs.js';
 import {
   FREQ_TIER_LABELS,
@@ -13,6 +22,7 @@ import {
   scoreTermFrequency,
 } from '../src/schema/frequency.js';
 import { createReviewRecord } from '../src/schema/review.js';
+import { validateCard } from '../src/schema/validate.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PACK_PATH = path.join(ROOT, 'data', 'freq-hk-spoken.json');
@@ -388,3 +398,135 @@ test('createDefaultPrefs persists highFreqFirst while stripping showPrivate, and
   assert.equal(app.getState().freqVersion, 1);
   assert.equal(app.getCardFrequency({ hanzi: '嘅' }).tier, 'core500');
 });
+
+test('normaliseCifuJyutping, normaliseCifuDefinition, and remote Cifu fetch persist readings and glosses', async () => {
+  assert.equal(normaliseCifuJyutping('zik1hai6'), 'zik1 hai6');
+  assert.equal(normaliseCifuJyutping('gam3|gam2'), 'gam3');
+  assert.equal(normaliseCifuJyutping('dai6jat1'), 'dai6 jat1');
+  assert.equal(normaliseCifuJyutping('NA'), '');
+  assert.equal(normaliseCifuDefinition('good/well/Good|to be fond of'), 'good / well');
+  assert.equal(normaliseCifuDefinition('null'), '');
+
+  const cifuTsv = [
+    'Word\tJyutPing\tSpokenAdult\tDefinition',
+    '係\thai6\t15318\tto be/to connect',
+    '嘅\tge3\t7809\tpossessive marker',
+    '喺\thai2\t3704\tlocated at/in',
+    '即係\tzik1hai6\t2930\tthat is/namely',
+  ].join('\n');
+
+  const parsed = parseCifuSpokenText(cifuTsv);
+  assert.equal(parsed[3].word, '即係');
+  assert.equal(parsed[3].jyutping, 'zik1 hai6');
+  assert.equal(parsed[3].meaning, 'that is / namely');
+
+  const db = makeKeyedMockDb();
+  const freq = createFrequencyManager({ openDatabase: async () => db });
+  const pack = REMOTE_FREQUENCY_PACKS.cifu;
+  assert.equal(freq.listRemotePacks().length, 1);
+
+  const seenUrls = [];
+  const res = await freq.importFromRemote('cifu', {
+    now: '2026-12-23T08:00:00Z',
+    fetchImpl: async (url) => {
+      seenUrls.push(url);
+      if (url === pack.urls[0]) return { ok: false, status: 503, text: async () => '' };
+      return { ok: true, text: async () => cifuTsv };
+    },
+  });
+  assert.deepEqual(seenUrls, pack.urls);
+  assert.equal(res.entryCount, 4);
+  assert.equal(res.licence, 'GPL-3.0');
+  assert.equal(freq.getEntry('即係').jyutping, 'zik1 hai6');
+
+  // Fresh manager restores ranked entries + glosses from IndexedDB.
+  const freqReloaded = createFrequencyManager({ openDatabase: async () => db });
+  await freqReloaded.init({ words: [] });
+  const core = freqReloaded.getRankedEntries({ tier: 'core500', limit: 10 });
+  assert.deepEqual(core.map((r) => r.word), ['係', '嘅', '喺', '即係']);
+  assert.equal(core[2].meaning, 'located at / in');
+});
+
+test('joinRankedWords left-joins dictionary readings, falls back to Cifu, fixes tier browse, and seeds Core 500 cards', async () => {
+  const { createCcCantoAdapter } = await import('../src/plugins/dictAdapters.js');
+  const { createLocalStore } = await import('../src/storage/localStore.js');
+  const { createAppState } = await import('../src/ui/state.js');
+
+  const db = makeKeyedMockDb();
+  const dict = createDictionaryManager({
+    openDatabase: async () => db,
+    adapters: [createCcCantoAdapter()],
+  });
+  // Insert >300 dummy alphabetical entries before target ranked words to prove lookup uses by_hanzi.
+  const fillers = Array.from({ length: 320 }, (_, i) => `一丁${i} 一丁${i} {jat1 ding1} /filler ${i}/`);
+  const ccSample = [
+    ...fillers,
+    '係 系 [xi4] {hai6} /(verb) to be/',
+    '嘅 慨 [kai3] {koi3} /indignant/',
+    '嘅 嘅 [kai3] {ge3} /(final particle) possessive marker/',
+    '即係 即系 [ji2 xi4] {zik1 hai6} /meaning; that is to say/',
+  ].join('\n');
+  await dict.importFromText('cc-canto', ccSample, { filename: 'cccanto-webdist.txt', now: '2026-12-23T08:00:00Z' });
+
+  const ranked = [
+    { word: '係', rank: 1, jyutping: 'hai6', meaning: 'to be' },
+    { word: '嘅', rank: 2, jyutping: 'ge3', meaning: 'possessive marker' },
+    { word: '喺', rank: 3, jyutping: 'hai2', meaning: 'located at / in' },
+    { word: '即係', rank: 4, jyutping: 'zik1 hai6', meaning: 'namely' },
+    { word: '冇字', rank: 5, jyutping: '', meaning: '' },
+  ];
+
+  const join = await dict.joinRankedWords(ranked, { includeFallback: true, limit: 500 });
+  assert.equal(join.dictMatchedCount, 3);
+  assert.equal(join.fallbackMatchedCount, 1);
+  assert.equal(join.unmatchedCount, 1);
+  // Picks CC-Canto ge3 reading matching Cifu rather than earlier koi3 reading.
+  assert.equal(join.rows[1].entry.jyutping, 'ge3');
+  assert.equal(join.rows[1].matchedFrom, 'dictionary');
+  // Falls back cleanly to Cifu for missing words.
+  assert.equal(join.rows[2].matchedFrom, 'cifu');
+  assert.equal(join.rows[2].entry.source, 'cifu');
+
+  // Empty-query Top 500 browse returns strict spoken-rank order despite 320 earlier alphabetical rows.
+  const browsed = await dict.lookup('', { freqTier: 'core500', rankedEntries: ranked, limit: 10 });
+  assert.deepEqual(browsed.map((e) => e.hanzi), ['係', '嘅', '喺', '即係']);
+
+  // Seed Core 500 skipping duplicates and preserving honest field-level provenance.
+  const batch = buildSeedCardsFromJoin(join, {
+    existingCards: [{ hanzi: '係' }],
+    limit: 50,
+    category: 'Core 500',
+    now: '2026-12-23T08:00:00Z',
+  });
+  assert.equal(batch.skippedExistingCount, 1);
+  assert.equal(batch.remainingCount, 3);
+  assert.deepEqual(batch.cards.map((c) => c.hanzi), ['嘅', '喺', '即係']);
+  assert.equal(batch.cards[0].provenance.upstream, 'cc-canto');
+  assert.equal(batch.cards[0].provenance.licence, 'CC BY-SA 3.0');
+  assert.equal(batch.cards[1].provenance.upstream, 'cifu');
+  assert.equal(batch.cards[1].provenance.licence, 'GPL-3.0');
+  for (const card of batch.cards) {
+    assert.equal(card.category, 'Core 500');
+    assert.deepEqual(card.provenance.editedFields, []);
+    assert.deepEqual(card.provenance.addedFields, []);
+    assert.equal(validateCard(card).ok, true);
+  }
+
+  const mem = new Map();
+  const store = createLocalStore({
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: (k) => mem.delete(k),
+  });
+  const app = createAppState({ store, starterCards: [] });
+  app.addCards(batch.cards, {
+    activeCategory: 'Core 500',
+    expandFirst: false,
+    notice: 'Added 3 Core 500 words.',
+  });
+  assert.equal(app.getState().activeCategory, 'Core 500');
+  assert.equal(app.getState().expandedId, null);
+  assert.equal(app.getState().browseNotice, 'Added 3 Core 500 words.');
+  assert.equal(app.getState().cards.length, 3);
+});
+

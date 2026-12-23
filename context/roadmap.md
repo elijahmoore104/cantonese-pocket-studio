@@ -55,5 +55,8 @@
 - [x] **CC-Canto Parser Fix & 1-Tap Client-Side Fetch (PR 4.1):**
   - Fixed `createCcCantoAdapter` to handle trailing `# adapted from cc-cedict` comments (`8,882` previously skipped lines including `冇` and `嘅`), extract inline POS markers, and merge duplicate `(hanzi, jyutping)` glosses (`34,335` lines → `33,316` unique entries).
   - Added `REMOTE_DICTIONARY_PACKS` + `importFromRemote()` (`src/plugins/dictStore.js`) and a **Fetch CC-Canto (~1 MB)** button in `Dict` fetching the pinned `2017-02-02` `CC BY-SA 3.0` release via CORS-enabled jsDelivr (with `raw.githubusercontent.com` fallback) directly into device-local IndexedDB — zero dictionary data committed to git.
+- [x] **Cifu 1-Tap Fetch, Indexed Frequency Left Join & Top 500 Study Deck Builder (PR 4.2):**
+  - Added 1-tap **Fetch Cifu Spoken (~1.5 MB)** (`REMOTE_FREQUENCY_PACKS`, pinned `Cifu-v1.txt` `GPL-3.0` over jsDelivr, zero bytes in git) storing normalised spaced Jyutping & English glosses in IndexedDB `freq_entries`.
+  - Added single-transaction `queryBatchByIndex()`, `joinRankedWords()` (aligning readings with Cifu spoken Jyutping + Cifu fallback for ~120 CC-Canto gaps), fixed rank-ordered tier browsing in `Dict`, and added the **Core 500** category + batch **Top 500 Study Deck** seeder with honest field-level provenance (`CC-Canto` / `Words.hk` / `Cifu Spoken`).
 
 *Last updated: 23 Dec 2026*

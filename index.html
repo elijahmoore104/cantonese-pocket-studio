@@ -63,6 +63,7 @@
           <input id="fLiteral" class="input" placeholder="Direct translation" />
           <input id="fPhonetic" class="input" placeholder="Phonetic approx (e.g. sik fahn may ah)" />
           <select id="fCategory" aria-label="Category">
+            <option value="Core 500">Core 500</option>
             <option value="Affectionate">Affectionate &amp; Social</option>
             <option value="Actions">Actions &amp; States</option>
             <option value="Gaming">Playful &amp; Gaming</option>
@@ -101,6 +102,7 @@
         <textarea id="geminiPasteInput" class="input textarea" placeholder="食飯未呀？ | sik6 faan6 mei6 aa3? | Have you eaten yet? | eat-rice not-yet? | Everyday greeting"></textarea>
         <div class="grid-2">
           <select id="geminiCategory" aria-label="Import category">
+            <option value="Core 500">Core 500</option>
             <option value="Affectionate">Affectionate &amp; Social</option>
             <option value="Actions">Actions &amp; States</option>
             <option value="Gaming">Playful &amp; Gaming</option>
@@ -149,6 +151,7 @@
             <option value="Due" selected>Due today</option>
             <option value="All">All categories</option>
             <option value="Review">Needs review</option>
+            <option value="Core 500">Core 500</option>
             <option value="Affectionate">Affectionate &amp; Social</option>
             <option value="Actions">Actions &amp; States</option>
             <option value="Gaming">Playful &amp; Gaming</option>
@@ -245,13 +248,14 @@
         <summary class="row between" style="align-items:center;">
           <div>
             <h2>Spoken Frequency Pack</h2>
-            <p class="text-xs muted" style="margin-top:2px;">Optional local Cifu Spoken upload (never bundled in git).</p>
+            <p class="text-xs muted" style="margin-top:2px;">Fetch Cifu Spoken (GPL-3.0, ~1.5 MB) for 500/500 Top 500 readings &amp; glosses, or upload locally (never bundled in git).</p>
           </div>
           <span id="freqPackBadge" class="badge">Built-in</span>
         </summary>
         <div class="col" style="gap:8px; margin-top:10px;">
           <div id="freqPackMeta" class="note-box text-xs">HKCanCor + Rime Cantonese (CC BY 4.0)</div>
           <div class="row wrap" style="gap:8px;">
+            <button id="cifuFetchBtn" type="button" class="btn btn-primary">Fetch Cifu Spoken (~1.5 MB)</button>
             <label class="btn" style="display:inline-flex; align-items:center; justify-content:center;">
               Upload Cifu-v1.txt (local)
               <input id="cifuFileInput" type="file" accept=".txt,.tsv,.csv" class="hidden" />
@@ -261,6 +265,30 @@
           <p id="cifuImportStatus" class="text-xs muted" role="status">Using compact CC BY 4.0 HKCanCor + Rime pack (Top 6,000 spoken words).</p>
         </div>
       </details>
+
+      <div class="card col">
+        <div class="row between" style="align-items:flex-start;">
+          <div>
+            <h2>Top 500 Study Deck</h2>
+            <p class="text-xs muted" style="margin-top:2px;">Left-joins your active frequency list with your loaded dictionary into Core 500 cards for Phrases &amp; Cards.</p>
+          </div>
+          <span id="top500ProgressBadge" class="badge tabular">0 / 500 in deck</span>
+        </div>
+        <div id="top500JoinSummary" class="note-box text-xs">Checking Top 500 join…</div>
+        <div class="grid-2">
+          <select id="top500BatchSelect" aria-label="Batch size">
+            <option value="25">Next 25 words</option>
+            <option value="50" selected>Next 50 words</option>
+            <option value="100">Next 100 words</option>
+            <option value="500">All remaining Top 500</option>
+          </select>
+          <button id="top500SeedBtn" type="button" class="btn btn-primary">Add to Core 500</button>
+        </div>
+        <div class="row between wrap" style="gap:6px;">
+          <p id="top500SeedStatus" class="text-xs muted" role="status"></p>
+          <button id="top500StudyNowBtn" type="button" class="btn-sm hidden">Study Cards →</button>
+        </div>
+      </div>
 
       <div class="card col">
         <div>
@@ -296,7 +324,7 @@
       <div class="card col" style="gap:8px;">
         <div class="row between" style="align-items:center;">
           <h2>App &amp; Updates</h2>
-          <span id="moreVersionBadge" class="badge mono">v2.15.0</span>
+          <span id="moreVersionBadge" class="badge mono">v2.16.0</span>
         </div>
         <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
         <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
@@ -389,7 +417,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.15.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.16.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>

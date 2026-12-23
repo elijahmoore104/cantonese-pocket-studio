@@ -25,7 +25,7 @@ Cantonese Pocket Studio was designed and built with **AI assistance** as a perso
 | AnkiDroid | Export Target | Supported `.tsv` flashcard export format with strict `{{tts zh_HK:Front}}` audio locking (no AnkiDroid code bundled) | GPL-3.0 | [docs.ankidroid.org](https://docs.ankidroid.org/) |
 | HKCanCor / PyCantonese | Spoken Corpus | Primary spoken HK Cantonese corpus (Luke & Wong 2015, CC BY 4.0) powering the compact spoken frequency pack | CC BY 4.0 / MIT | [hkcancor](https://github.com/fcbond/hkcancor) |
 | Rime Cantonese | Spoken Lexicon | CanCLID HK Cantonese lexicon weights (`essay-cantonese.txt`, CC BY 4.0; excluding ODbL map data) complementing HKCanCor | CC BY 4.0 (excl. maps) | [rime-cantonese](https://github.com/rime/rime-cantonese) |
-| Cifu Spoken *(Optional local upload)* | Spoken Corpus | Optional client-side IndexedDB frequency-list upload (Lai & Winterstein 2020; never bundled in git) | GPL-3.0 | [Cifu](https://github.com/gwinterstein/Cifu) |
+| Cifu Spoken *(Optional local fetch)* | Spoken Corpus | Optional client-side IndexedDB frequency list, Jyutping, and fallback glosses loaded via 1-tap jsDelivr fetch or local upload (Lai & Winterstein 2020; never bundled in git) | GPL-3.0 | [Cifu](https://github.com/gwinterstein/Cifu) |
 
 ## Fair-Use & Bundling Boundaries
 

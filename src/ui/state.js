@@ -296,7 +296,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       emit();
     },
 
-    addCards(inputs = []) {
+    addCards(inputs = [], options = {}) {
       const list = Array.isArray(inputs) ? inputs.filter(Boolean) : [];
       if (!list.length) return [];
       const now = new Date().toISOString();
@@ -309,19 +309,24 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
 
       persistCards([...created, ...state.cards]);
       state.pasteOpen = false;
-      state.activeCategory = 'All';
+      state.activeCategory = options.activeCategory || 'All';
 
       const privateCount = created.filter((c) => c.visibility === 'private').length;
       const firstPublic = created.find((c) => isPublicCard(c));
+      const expandFirst = options.expandFirst !== false;
       if (!state.showPrivate && privateCount === created.length) {
         state.expandedId = null;
-        state.browseNotice = `Imported ${created.length} private phrase(s) (hidden — tap Private: Hidden to view).`;
+        state.browseNotice =
+          options.notice ||
+          `Imported ${created.length} private phrase(s) (hidden — tap Private: Hidden to view).`;
       } else if (!state.showPrivate && privateCount > 0) {
-        state.expandedId = firstPublic?.id || null;
-        state.browseNotice = `Imported ${created.length} phrase(s) (${privateCount} private hidden).`;
+        state.expandedId = expandFirst ? (firstPublic?.id || null) : null;
+        state.browseNotice =
+          options.notice ||
+          `Imported ${created.length} phrase(s) (${privateCount} private hidden).`;
       } else {
-        state.expandedId = created[0].id;
-        state.browseNotice = `Imported ${created.length} phrase(s).`;
+        state.expandedId = expandFirst ? created[0].id : null;
+        state.browseNotice = options.notice || `Imported ${created.length} phrase(s).`;
       }
 
       emit();

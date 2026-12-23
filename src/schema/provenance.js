@@ -11,6 +11,11 @@ export const UPSTREAM_SOURCES = Object.freeze({
     licence: 'Non-Commercial Open Data 1.0',
     url: 'https://words.hk/base/hoifong/',
   }),
+  cifu: Object.freeze({
+    label: 'Cifu Spoken',
+    licence: 'GPL-3.0',
+    url: 'https://github.com/gwinterstein/Cifu',
+  }),
 });
 
 export const TRACKED_PROVENANCE_FIELDS = Object.freeze([

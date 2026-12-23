@@ -16,6 +16,7 @@ import {
   openDb,
   putBatch,
   putRecord,
+  queryBatchByIndex,
   queryByIndex,
 } from '../storage/idb.js';
 import { IDB_STORES } from '../storage/keys.js';
@@ -147,6 +148,62 @@ export function enrichRawEntryToCardDraft(
   );
   const provenance = buildDictionaryProvenance(entry, baseCard);
   return provenance ? { ...baseCard, provenance } : baseCard;
+}
+
+export function pickBestDictMatch(candidates = [], preferredJyutping = '') {
+  const valid = (Array.isArray(candidates) ? candidates : []).filter(
+    (c) => c && c.hanzi && c.jyutping,
+  );
+  if (!valid.length) return null;
+  const withMeaning = valid.filter((c) => c.meaning);
+  const pool = withMeaning.length ? withMeaning : valid;
+  const targetJp = normaliseJyutpingKey(preferredJyutping);
+  if (targetJp) {
+    const exact = pool.find((c) => normaliseJyutpingKey(c.jyutpingNorm || c.jyutping) === targetJp);
+    if (exact) return exact;
+  }
+  return pool[0];
+}
+
+export function buildSeedCardsFromJoin(
+  joinResult,
+  {
+    existingCards = [],
+    limit = 50,
+    category = 'Core 500',
+    visibility = 'public',
+    now,
+  } = {},
+) {
+  const rows = Array.isArray(joinResult?.rows) ? joinResult.rows : [];
+  const existingHanzi = new Set(
+    (Array.isArray(existingCards) ? existingCards : [])
+      .map((c) => String(c?.hanzi ?? '').trim())
+      .filter(Boolean),
+  );
+  const max = Number(limit);
+  const cards = [];
+  let skippedExistingCount = 0;
+  let matchedTotal = 0;
+  let remainingCount = 0;
+
+  for (const row of rows) {
+    const entry = row?.entry;
+    if (!entry || !entry.hanzi || !entry.jyutping || !entry.meaning) continue;
+    matchedTotal += 1;
+    const key = String(entry.hanzi).trim();
+    if (existingHanzi.has(key)) {
+      skippedExistingCount += 1;
+      continue;
+    }
+    remainingCount += 1;
+    if (Number.isFinite(max) && max > 0 && cards.length >= max) continue;
+    const card = enrichRawEntryToCardDraft(entry, { category, visibility, now });
+    existingHanzi.add(key);
+    cards.push(card);
+  }
+
+  return { cards, skippedExistingCount, matchedTotal, remainingCount };
 }
 
 export function createDictionaryManager({ openDatabase = openDb, adapters = [] } = {}) {
@@ -296,6 +353,73 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
       };
     },
 
+    async joinRankedWords(
+      rankedEntries = [],
+      { includeFallback = true, limit = 500 } = {},
+    ) {
+      const list = Array.isArray(rankedEntries) ? rankedEntries : [];
+      const max = Number(limit);
+      const slice = Number.isFinite(max) && max > 0 ? list.slice(0, max) : list;
+      if (!slice.length) {
+        return { rows: [], total: 0, dictMatchedCount: 0, fallbackMatchedCount: 0, unmatchedCount: 0 };
+      }
+
+      let byHanzi = new Map();
+      if (openDatabase !== openDb || isIndexedDbAvailable()) {
+        try {
+          byHanzi = await withDb((db) =>
+            queryBatchByIndex(
+              db,
+              IDB_STORES.DICT_ENTRIES,
+              'by_hanzi',
+              slice.map((item) => item?.word),
+              8,
+            ),
+          );
+        } catch {
+          byHanzi = new Map();
+        }
+      }
+
+      const rows = [];
+      let dictMatchedCount = 0;
+      let fallbackMatchedCount = 0;
+      let unmatchedCount = 0;
+
+      for (const item of slice) {
+        const word = String(item?.word ?? '').trim();
+        if (!word) continue;
+        const rank = Number(item.rank);
+        const jyutping = String(item.jyutping ?? '').trim();
+        const meaning = String(item.meaning ?? '').trim();
+        const match = pickBestDictMatch(byHanzi.get(word) || [], jyutping);
+
+        if (match && match.jyutping && match.meaning) {
+          dictMatchedCount += 1;
+          rows.push({ rank, word, matchedFrom: 'dictionary', entry: match });
+        } else if (includeFallback && jyutping && meaning) {
+          fallbackMatchedCount += 1;
+          rows.push({
+            rank,
+            word,
+            matchedFrom: 'cifu',
+            entry: normaliseRawDictEntry({ hanzi: word, jyutping, meaning, unit: 'word' }, 'cifu'),
+          });
+        } else {
+          unmatchedCount += 1;
+          rows.push({ rank, word, matchedFrom: 'unmatched', entry: null });
+        }
+      }
+
+      return {
+        rows,
+        total: rows.length,
+        dictMatchedCount,
+        fallbackMatchedCount,
+        unmatchedCount,
+      };
+    },
+
     async lookup(
       query,
       {
@@ -305,6 +429,8 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
         freqTier = '',
         sortByFreq = false,
         getFreqInfo = null,
+        rankedEntries = null,
+        includeFreqFallback = true,
       } = {},
     ) {
       const q = String(query ?? '').trim();
@@ -332,6 +458,23 @@ export function createDictionaryManager({ openDatabase = openDb, adapters = [] }
         }
         return true;
       };
+
+      if (!q && freqTierFilter && Array.isArray(rankedEntries) && rankedEntries.length > 0) {
+        const join = await this.joinRankedWords(rankedEntries, {
+          includeFallback: includeFreqFallback,
+          limit: rankedEntries.length,
+        });
+        const out = [];
+        for (const row of join.rows) {
+          const entry = row.entry;
+          if (!entry) continue;
+          if (unitFilter && entry.unit !== unitFilter) continue;
+          if (posFilter && (!Array.isArray(entry.pos) || !entry.pos.includes(posFilter))) continue;
+          out.push(entry);
+          if (out.length >= max) break;
+        }
+        return out;
+      }
 
       return withDb(async (db) => {
         let rows = [];
