@@ -650,3 +650,27 @@ details.card summary::-webkit-details-marker { display: none; }
   border-color: color-mix(in srgb, var(--primary) 30%, transparent);
   font-weight: 500;
 }
+.full-gloss {
+  margin-top: 2px;
+  text-align: left;
+  font-size: 12px;
+}
+.full-gloss-summary {
+  cursor: pointer;
+  color: var(--muted);
+  user-select: none;
+  padding: 2px 0;
+}
+.full-gloss-summary:hover {
+  color: var(--fg);
+}
+.full-gloss-body {
+  margin-top: 4px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--muted);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

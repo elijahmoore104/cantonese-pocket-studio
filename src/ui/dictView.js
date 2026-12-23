@@ -3,6 +3,7 @@
 import { detectDictionaryAdapterId } from '../plugins/dictAdapters.js';
 import { buildSeedCardsFromJoin, enrichRawEntryToCardDraft } from '../plugins/dictStore.js';
 import { FREQ_TIERS, FREQ_TIER_LABELS } from '../schema/frequency.js';
+import { cleanDictionaryGloss } from '../schema/gloss.js';
 import {
   CARD_POS_TAGS,
   CARD_UNITS,
@@ -308,7 +309,22 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
         if (pills) box.append(pills);
       }
 
-      if (entry.meaning) box.append(el('div', 'text-sm', entry.meaning));
+      if (entry.meaning) {
+        const rawMeaning = String(entry.meaning).trim();
+        const primary = cleanDictionaryGloss(rawMeaning, {
+          hanzi: entry.hanzi,
+          jyutping: entry.jyutping,
+        });
+        box.append(el('div', 'text-sm', primary));
+        if (primary !== rawMeaning) {
+          const details = el('details', 'full-gloss');
+          details.append(
+            el('summary', 'full-gloss-summary text-xs muted', 'Full dictionary gloss'),
+            el('div', 'full-gloss-body text-xs muted', rawMeaning),
+          );
+          box.append(details);
+        }
+      }
       if (entry.literal) box.append(el('div', 'text-xs muted', `Literal: ${entry.literal}`));
       if (entry.notes) box.append(el('div', 'text-xs muted', entry.notes));
 

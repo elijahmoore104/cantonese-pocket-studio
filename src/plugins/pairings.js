@@ -1,6 +1,7 @@
 // Offline Word → Common Pairings & mini-lesson pattern finder and XSS-safe shelf renderer.
 
 import { compareFreqRank } from '../schema/frequency.js';
+import { cleanDictionaryGloss } from '../schema/gloss.js';
 import { getLessonPatterns, hasLessonPatterns } from './lessonPatterns.js';
 
 const HANZI_CHAR_RE = /\p{Script=Han}/gu;
@@ -343,7 +344,13 @@ export function renderPairingsShelf(
 
     const gloss = doc.createElement('div');
     gloss.className = 'pairing-gloss text-xs muted';
-    gloss.textContent = truncateGloss(item.meaning);
+    gloss.textContent = !item.isLesson && !item.lessonRole
+      ? cleanDictionaryGloss(item.meaning, {
+          hanzi: item.hanzi,
+          jyutping: item.jyutping,
+          maxLen: 60,
+        })
+      : truncateGloss(item.meaning);
     main.append(top, gloss);
 
     const actions = doc.createElement('div');

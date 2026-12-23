@@ -2,6 +2,7 @@
 
 import { extractBreakdownTerms } from '../plugins/segmenter.js';
 import { FREQ_TIER_LABELS } from '../schema/frequency.js';
+import { formatCardGloss } from '../schema/gloss.js';
 import { formatProvenanceParts } from '../schema/provenance.js';
 import { POS_LABELS, UNIT_LABELS } from '../schema/taxonomy.js';
 import { TONE_MAP, extractContours } from '../schema/tones.js';
@@ -46,8 +47,10 @@ export const DOM_FIELD_RENDERERS = Object.freeze({
   monoMuted: (value, _card, _spec, _ctx, doc) =>
     value ? el(doc, 'div', 'text-xs mono muted', String(value)) : null,
 
-  bodyText: (value, _card, _spec, _ctx, doc) =>
-    value ? el(doc, 'div', 'text-sm', String(value)) : null,
+  bodyText: (value, card, spec, _ctx, doc) => {
+    const text = spec?.field === 'meaning' && card ? formatCardGloss(card).primary : value;
+    return text ? el(doc, 'div', 'text-sm', String(text)) : null;
+  },
 
   contourPills: (value, _card, spec, _ctx, doc) =>
     buildContourPills(value, spec.limit, doc),
@@ -181,14 +184,28 @@ export const DOM_FIELD_RENDERERS = Object.freeze({
     return wrap;
   },
 
-  fcMain: (value, _card, _spec, _ctx, doc) =>
-    el(doc, 'div', 'fc-main', String(value ?? '')),
+  fullGloss: (_value, card, _spec, _ctx, doc) => {
+    const gloss = formatCardGloss(card);
+    if (!gloss.isSimplified || !gloss.full) return null;
+    const details = el(doc, 'details', 'full-gloss');
+    const summary = el(doc, 'summary', 'full-gloss-summary text-xs muted', 'Full dictionary gloss');
+    const body = el(doc, 'div', 'full-gloss-body text-xs muted', gloss.full);
+    details.append(summary, body);
+    return details;
+  },
+
+  fcMain: (value, card, spec, _ctx, doc) => {
+    const text = spec?.field === 'meaning' && card ? formatCardGloss(card).primary : value;
+    return el(doc, 'div', 'fc-main', String(text ?? ''));
+  },
 
   fcJyutping: (value, _card, _spec, _ctx, doc) =>
     el(doc, 'div', 'text-base mono font-medium', String(value ?? '')),
 
-  fcMeaning: (value, _card, _spec, _ctx, doc) =>
-    el(doc, 'div', 'text-base font-semibold', String(value ?? '')),
+  fcMeaning: (value, card, spec, _ctx, doc) => {
+    const text = spec?.field === 'meaning' && card ? formatCardGloss(card).primary : value;
+    return el(doc, 'div', 'text-base font-semibold', String(text ?? ''));
+  },
 
   italicLine: (value, _card, _spec, _ctx, doc) => {
     if (!value) return null;
@@ -284,8 +301,10 @@ export const TEXT_FIELD_RENDERERS = Object.freeze({
     return contours ? `<div style="color:#64748b;font-size:0.9em">${escapeHtml(contours)}</div>` : '';
   },
 
-  ankiBold: (value) =>
-    value ? `<div style="margin-top:6px"><b>${escapeHtml(value)}</b></div>` : '',
+  ankiBold: (value, card, spec) => {
+    const text = spec?.field === 'meaning' && card ? formatCardGloss(card).primary : value;
+    return text ? `<div style="margin-top:6px"><b>${escapeHtml(text)}</b></div>` : '';
+  },
 
   ankiItalic: (value) =>
     value ? `<div><i>${escapeHtml(value)}</i></div>` : '',
