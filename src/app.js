@@ -10,12 +10,14 @@ import { mountDictView } from './ui/dictView.js';
 import { mountFlashcardView } from './ui/flashcardView.js';
 import { mountGeminiPastePanel } from './ui/geminiPastePanel.js';
 import { mountLessonsView } from './ui/lessonsView.js';
+import { createMascotSvg } from './ui/mascot.js';
 import { mountMoreView } from './ui/moreView.js';
 import { resolveActiveNavTab } from './ui/nav.js';
 import { mountReferencesView } from './ui/referencesView.js';
 import { createAppState } from './ui/state.js';
 import { mountStrokeModal } from './ui/strokeModal.js';
 import { mountSyncView } from './ui/syncView.js';
+import { applyThemeToDocument, watchSystemTheme } from './ui/theme.js';
 import { mountToneGuideView } from './ui/toneGuideView.js';
 import { mountTutorialModal } from './ui/tutorialModal.js';
 import { mountVocabView } from './ui/vocabView.js';
@@ -55,6 +57,33 @@ async function main() {
   const voiceBadge = document.getElementById('voiceBadge');
   const voiceWarning = document.getElementById('voiceWarning');
   const tutorialBanner = document.getElementById('tutorialBanner');
+  const tutorialBannerMascot = document.getElementById('tutorialBannerMascot');
+  const headerThemeBtn = document.getElementById('headerThemeBtn');
+  let renderedBannerMascotId = null;
+
+  function syncThemeUi(mode) {
+    const { effective } = applyThemeToDocument(mode);
+    if (headerThemeBtn) {
+      headerThemeBtn.textContent = effective === 'dark' ? '☀' : '🌙';
+      headerThemeBtn.setAttribute(
+        'aria-label',
+        effective === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+      );
+      headerThemeBtn.title = effective === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    }
+    return effective;
+  }
+
+  syncThemeUi(app.getState().prefs?.themeMode);
+  headerThemeBtn?.addEventListener('click', () => {
+    const current = syncThemeUi(app.getState().prefs?.themeMode);
+    app.setThemeMode(current === 'dark' ? 'light' : 'dark');
+  });
+  watchSystemTheme(() => {
+    if ((app.getState().prefs?.themeMode || 'system') === 'system') {
+      syncThemeUi('system');
+    }
+  });
 
   const showBlockedAudio = () => {
     voiceWarning.classList.remove('hidden');
@@ -124,6 +153,7 @@ async function main() {
   const tutorialModal = mountTutorialModal({
     onNavigate: navigateToTarget,
     onComplete: () => app.dismissTutorial(),
+    getMascotId: () => app.getState().prefs?.mascotId || 'lorikeet',
   });
   document.getElementById('headerGuideBtn')?.addEventListener('click', () => tutorialModal.open('tour'));
   document.getElementById('openTutorialBannerBtn')?.addEventListener('click', () => tutorialModal.open('tour'));
@@ -169,6 +199,14 @@ async function main() {
   }
 
   function render(state) {
+    syncThemeUi(state.prefs?.themeMode);
+    const activeMascotId = state.prefs?.mascotId || 'lorikeet';
+    if (tutorialBannerMascot && activeMascotId !== renderedBannerMascotId) {
+      tutorialBannerMascot.replaceChildren(
+        createMascotSvg({ mascotId: activeMascotId, mood: 'wave', size: 56, label: '', doc: document }),
+      );
+      renderedBannerMascotId = activeMascotId;
+    }
     tutorialBanner?.classList.toggle('hidden', Boolean(state.prefs?.tutorialDismissed));
     for (const section of tabSections) {
       section.classList.toggle('hidden', section.id !== `tab-${state.activeTab}`);
@@ -197,6 +235,7 @@ async function main() {
       if (state.studySubtab === 'vocab') vocabView.render(state);
     }
     if (state.activeTab === 'resources') referencesView.render();
+    moreView.render(state);
     syncView.render(state);
   }
 

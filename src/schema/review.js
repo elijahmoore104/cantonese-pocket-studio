@@ -29,6 +29,8 @@ export const REVIEW_RATINGS = Object.freeze({
 
 const FRONT_MODES = Object.freeze(['hanzi', 'meaning']);
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const THEME_MODES = Object.freeze(['system', 'light', 'dark']);
+export const MASCOT_IDS = Object.freeze(['lorikeet']);
 
 function nonNegNumber(value, fallback = 0) {
   const num = Number(value);
@@ -157,6 +159,8 @@ export function createDefaultPrefs(overrides = {}) {
   const highFreqFirst = typeof src.highFreqFirst === 'boolean' ? src.highFreqFirst : true;
   const pairingsNext = typeof src.pairingsNext === 'boolean' ? src.pairingsNext : true;
   const tutorialDismissed = Boolean(src.tutorialDismissed);
+  const themeMode = THEME_MODES.includes(src.themeMode) ? src.themeMode : 'system';
+  const mascotId = MASCOT_IDS.includes(src.mascotId) ? src.mascotId : 'lorikeet';
 
   // Intentionally omit `showPrivate` and any unknown fields (Decision 2A).
   return {
@@ -167,5 +171,7 @@ export function createDefaultPrefs(overrides = {}) {
     highFreqFirst,
     pairingsNext,
     tutorialDismissed,
+    themeMode,
+    mascotId,
   };
 }

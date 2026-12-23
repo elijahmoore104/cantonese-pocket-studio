@@ -11,6 +11,7 @@ import { REVIEW_RATINGS } from '../schema/review.js';
 import { listDeckTagGroups } from '../schema/studyGroups.js';
 import { CARD_TEMPLATES } from '../templates/registry.js';
 import { renderFlashcardFace } from '../templates/renderer.js';
+import { createMascotSvg } from './mascot.js';
 import { renderVisibilityButton } from './visibilityToggle.js';
 
 const LEARN_AHEAD_MINUTES = 20;
@@ -24,6 +25,7 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
   const privacyBtn = document.getElementById('quizPrivacyToggle');
   const progressEl = document.getElementById('quizProgress');
   const summaryEl = document.getElementById('quizSrsSummary');
+  const mascotStripEl = document.getElementById('fcMascotStrip');
   const cardEl = document.getElementById('flashcard');
   const catBadge = document.getElementById('fcCategory');
   const freqBadge = document.getElementById('fcFreqBadge');
@@ -50,6 +52,29 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
   let pairingSeq = 0;
   let cachedPairingsCardId = null;
   let cachedPairings = [];
+  let lastReaction = null;
+
+  function renderMascotStrip(state) {
+    if (!mascotStripEl) return;
+    if (!lastReaction) {
+      mascotStripEl.classList.add('hidden');
+      mascotStripEl.replaceChildren();
+      return;
+    }
+    mascotStripEl.replaceChildren(
+      createMascotSvg({
+        mascotId: state.prefs?.mascotId,
+        mood: lastReaction.mood,
+        size: 42,
+        doc: document,
+      }),
+    );
+    const msg = document.createElement('span');
+    msg.className = 'text-xs font-medium';
+    msg.textContent = lastReaction.text;
+    mascotStripEl.append(msg);
+    mascotStripEl.classList.remove('hidden');
+  }
 
   function sortByFreq(cards) {
     return cards
@@ -164,8 +189,14 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
     if (toQueue.length) app.queuePairings(toQueue);
   }
 
-  categorySelect.addEventListener('change', () => app.setQuizCategory(categorySelect.value));
-  tagSelect?.addEventListener('change', () => app.setQuizTag(tagSelect.value));
+  categorySelect.addEventListener('change', () => {
+    lastReaction = null;
+    app.setQuizCategory(categorySelect.value);
+  });
+  tagSelect?.addEventListener('change', () => {
+    lastReaction = null;
+    app.setQuizTag(tagSelect.value);
+  });
   toggleFrontBtn.addEventListener('click', () => app.toggleFrontMode());
   toggleHighFreqBtn?.addEventListener('click', () => app.toggleHighFreqFirst());
   togglePairingsBtn?.addEventListener('click', () => app.togglePairingsNext());
@@ -199,10 +230,16 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
 
   speakBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    const { card } = currentCard(app.getState());
+    const state = app.getState();
+    const { card } = currentCard(state);
     if (!card) return;
     const played = audio.speak(card.hanzi, card.audioRef?.rate);
-    if (!played && typeof onBlockedAudio === 'function') onBlockedAudio();
+    if (played) {
+      lastReaction = { mood: 'listen', text: '留心聽呀!' };
+      renderMascotStrip(state);
+    } else if (typeof onBlockedAudio === 'function') {
+      onBlockedAudio();
+    }
   });
 
   revealBtn.addEventListener('click', () => {
@@ -223,6 +260,9 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
       const snapState = app.getState();
       const { deck, card } = currentCard(snapState);
       if (!card) return;
+      lastReaction = rating === REVIEW_RATINGS.GOOD
+        ? { mood: 'cheer', text: '好叻! 加油!' }
+        : { mood: 'encourage', text: '唔緊要，下次一定記得!' };
       const rootPromise = queueNextPairingsFor(card, rating, snapState);
       app.rateQuiz(card.id, rating, deck.length);
       void rootPromise;
@@ -274,11 +314,20 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
         preFlipWrap.classList.add('hidden');
         ratingWrap.classList.add('hidden');
         scoreBarEl?.classList.add('hidden');
+        mascotStripEl?.classList.add('hidden');
 
+        const doneWrap = document.createElement('div');
+        doneWrap.className = 'col';
+        doneWrap.style.alignItems = 'center';
+        doneWrap.style.gap = '8px';
+        doneWrap.append(
+          createMascotSvg({ mascotId: state.prefs?.mascotId, mood: 'cheer', size: 68, doc: document }),
+        );
         const main = document.createElement('div');
         main.className = 'fc-main';
         main.textContent = 'All caught up 🎉';
-        frontEl.append(main);
+        doneWrap.append(main);
+        frontEl.append(doneWrap);
 
         if (state.quizCategory === 'Due' && stats.nextDueInDays !== null) {
           frontHint.textContent = `Next review in ${formatInterval(stats.nextDueInDays)}.`;
@@ -291,6 +340,8 @@ export function mountFlashcardView({ app, audio, onBlockedAudio, onOpenStrokes }
         flipLabel.textContent = '';
         return;
       }
+
+      renderMascotStrip(state);
 
       studyAllBtn.classList.add('hidden');
       progressEl.textContent = `${idx + 1} / ${deck.length}`;

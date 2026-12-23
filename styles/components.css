@@ -1,6 +1,7 @@
 /* Component styles for cards, badges, flashcards, forms, and banners. */
 header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
@@ -264,7 +265,7 @@ pre {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(15, 23, 42, 0.58);
+  background: rgba(26, 19, 15, 0.62);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -932,3 +933,106 @@ details.card summary::-webkit-details-marker { display: none; }
   border: 1px solid var(--border);
   background: var(--bg);
 }
+
+.mascot-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.mascot-svg {
+  display: block;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.mascot-banner-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mascot-tour-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mascot-reaction-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mascot-reaction-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.mascot-bubble {
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.35;
+}
+.mascot-preview-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  text-align: left;
+}
+.mascot-pill-active {
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  font-weight: 500;
+}
+@keyframes mascotWave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg) translateY(-1px); }
+  75% { transform: rotate(4deg) translateY(-1px); }
+}
+@keyframes mascotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04) translateY(-1.5px); }
+}
+@keyframes mascotHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-6px) scale(1.04); }
+  60% { transform: translateY(-1px) scale(0.99); }
+}
+@keyframes mascotNudge {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-3.5deg); }
+  70% { transform: rotate(2deg); }
+}
+@keyframes mascotArc {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+.mascot-mood-wave { animation: mascotWave 2.8s ease-in-out infinite; transform-origin: 50% 88%; }
+.mascot-mood-listen { animation: mascotPulse 1.2s ease-in-out infinite; transform-origin: 50% 85%; }
+.mascot-mood-cheer { animation: mascotHop 0.95s ease-in-out infinite; transform-origin: 50% 90%; }
+.mascot-mood-encourage { animation: mascotNudge 2.2s ease-in-out infinite; transform-origin: 50% 90%; }
+.mascot-arc-1 { animation: mascotArc 1s ease-in-out infinite; }
+.mascot-arc-2 { animation: mascotArc 1s ease-in-out 0.25s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mascot-mood-wave,
+  .mascot-mood-listen,
+  .mascot-mood-cheer,
+  .mascot-mood-encourage,
+  .mascot-arc-1,
+  .mascot-arc-2 {
+    animation: none;
+  }
+}
+

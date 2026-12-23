@@ -10,6 +10,7 @@ import {
 import { formatCardGloss } from '../schema/gloss.js';
 import { toLocalDateKey } from '../schema/lessonProgress.js';
 import { DOM_FIELDS } from '../templates/fields.js';
+import { createMascotCallout, createMascotSvg } from './mascot.js';
 
 const NORMAL_RATE = 0.88;
 const SLOW_RATE = 0.68;
@@ -448,6 +449,18 @@ export function mountLessonsView({ app, plugins, audio, onBlockedAudio }) {
     if (retry) promptRow.append(el('span', 'badge warn', 'Retry'));
     drillCard.append(promptRow);
 
+    if (!lastFeedback) {
+      drillCard.append(
+        createMascotCallout({
+          mascotId: state.prefs?.mascotId,
+          mood: 'listen',
+          text: retry ? '再聽一次! Try again' : '留心聽呀! Listen closely',
+          size: 52,
+          doc: document,
+        }),
+      );
+    }
+
     // Sound cue buttons
     const audioRow = el('div', 'audio-cue-row');
     const listenBtn = el('button', 'btn btn-primary', state.hkAudioReady ? '🔊 Listen (HK)' : '🔇 No HK Voice');
@@ -588,13 +601,26 @@ export function mountLessonsView({ app, plugins, audio, onBlockedAudio }) {
       const fb = el('div', `card col ${lastFeedback.correct ? 'lesson-feedback-ok' : 'lesson-feedback-miss'}`);
       fb.style.gap = '6px';
       const head = el('div', 'row between wrap');
-      head.append(
+      head.style.alignItems = 'center';
+      const fbLeft = el('div', 'col');
+      fbLeft.style.gap = '4px';
+      fbLeft.style.minWidth = '0';
+      fbLeft.append(
+        createMascotCallout({
+          mascotId: state.prefs?.mascotId,
+          mood: lastFeedback.correct ? 'cheer' : 'encourage',
+          text: lastFeedback.correct
+            ? (combo >= 3 ? '好犀利!' : '好叻!')
+            : '唔緊要，再試多次!',
+          size: 52,
+          doc: document,
+        }),
         el('span', 'font-semibold', lastFeedback.correct ? `Correct! +${lastFeedback.gainXp} XP` : 'Not quite — listen again'),
       );
       const replayBtn = el('button', 'btn-sm', '🔊 Replay');
       replayBtn.type = 'button';
       replayBtn.addEventListener('click', () => speakText(lastFeedback.expectedHanzi, NORMAL_RATE));
-      head.append(replayBtn);
+      head.append(fbLeft, replayBtn);
       fb.append(head);
 
       fb.append(
@@ -635,6 +661,12 @@ export function mountLessonsView({ app, plugins, audio, onBlockedAudio }) {
     const starsEl = el('div', 'stars-row', formatStars(summaryData.stars));
     starsEl.style.fontSize = '24px';
     head.append(
+      createMascotSvg({
+        mascotId: state.prefs?.mascotId,
+        mood: summaryData.accuracy >= 60 ? 'cheer' : 'encourage',
+        size: 72,
+        doc: document,
+      }),
       starsEl,
       el('h2', '', 'Lesson Complete!'),
       el('p', 'text-xs muted', summaryData.title),
