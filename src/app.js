@@ -17,6 +17,7 @@ import { createAppState } from './ui/state.js';
 import { mountStrokeModal } from './ui/strokeModal.js';
 import { mountSyncView } from './ui/syncView.js';
 import { mountToneGuideView } from './ui/toneGuideView.js';
+import { mountTutorialModal } from './ui/tutorialModal.js';
 import { mountVocabView } from './ui/vocabView.js';
 import { APP_CACHE_NAME, APP_VERSION } from './version.js';
 
@@ -53,6 +54,7 @@ async function main() {
 
   const voiceBadge = document.getElementById('voiceBadge');
   const voiceWarning = document.getElementById('voiceWarning');
+  const tutorialBanner = document.getElementById('tutorialBanner');
 
   const showBlockedAudio = () => {
     voiceWarning.classList.remove('hidden');
@@ -113,6 +115,21 @@ async function main() {
       if (subtab === 'tones') toneGuideView.render();
     },
   });
+  function navigateToTarget(target = {}) {
+    if (target.studySubtab) app.setStudySubtab(target.studySubtab);
+    if (target.resSubtab) referencesView.setSubtab(target.resSubtab);
+    app.setTab(target.tab || 'browse');
+    window.scrollTo?.({ top: 0, behavior: 'smooth' });
+  }
+  const tutorialModal = mountTutorialModal({
+    onNavigate: navigateToTarget,
+    onComplete: () => app.dismissTutorial(),
+  });
+  document.getElementById('headerGuideBtn')?.addEventListener('click', () => tutorialModal.open('tour'));
+  document.getElementById('openTutorialBannerBtn')?.addEventListener('click', () => tutorialModal.open('tour'));
+  document.getElementById('openMaterialsBannerBtn')?.addEventListener('click', () => tutorialModal.open('materials'));
+  document.getElementById('dismissTutorialBannerBtn')?.addEventListener('click', () => app.dismissTutorial());
+
   let swController = {
     checkForUpdates: async () => 'unavailable',
     applyUpdate: () => {},
@@ -122,6 +139,7 @@ async function main() {
     appVersion: APP_VERSION,
     onCheckUpdate: () => swController.checkForUpdates(),
     onApplyUpdate: () => swController.applyUpdate(),
+    onOpenTutorial: (mode) => tutorialModal.open(mode),
   });
   const syncView = mountSyncView({
     app,
@@ -151,6 +169,7 @@ async function main() {
   }
 
   function render(state) {
+    tutorialBanner?.classList.toggle('hidden', Boolean(state.prefs?.tutorialDismissed));
     for (const section of tabSections) {
       section.classList.toggle('hidden', section.id !== `tab-${state.activeTab}`);
     }

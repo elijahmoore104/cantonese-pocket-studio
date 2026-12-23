@@ -878,3 +878,57 @@ details.card summary::-webkit-details-marker { display: none; }
   border-color: color-mix(in srgb, var(--warning) 55%, transparent);
   background: color-mix(in srgb, var(--warning) 8%, var(--card));
 }
+.header-actions {
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.tutorial-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+}
+.seg-tabs-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tutorial-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tutorial-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.tutorial-dot.active {
+  width: 22px;
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.tutorial-bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1.45;
+  color: var(--fg);
+}
+.material-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}

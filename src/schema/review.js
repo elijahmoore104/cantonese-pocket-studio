@@ -156,6 +156,7 @@ export function createDefaultPrefs(overrides = {}) {
 
   const highFreqFirst = typeof src.highFreqFirst === 'boolean' ? src.highFreqFirst : true;
   const pairingsNext = typeof src.pairingsNext === 'boolean' ? src.pairingsNext : true;
+  const tutorialDismissed = Boolean(src.tutorialDismissed);
 
   // Intentionally omit `showPrivate` and any unknown fields (Decision 2A).
   return {
@@ -165,5 +166,6 @@ export function createDefaultPrefs(overrides = {}) {
     activeTemplatePreset: preset,
     highFreqFirst,
     pairingsNext,
+    tutorialDismissed,
   };
 }

@@ -1,6 +1,6 @@
 // More menu hub view with navigation rows and prominent Fetch updates control.
 
-export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate }) {
+export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate, onOpenTutorial }) {
   const section = document.getElementById('tab-more');
   const versionBadge = document.getElementById('moreVersionBadge');
   const swNote = document.getElementById('moreSwNote');
@@ -8,8 +8,13 @@ export function mountMoreView({ app, appVersion, onCheckUpdate, onApplyUpdate })
   const fetchBtn = document.getElementById('fetchUpdatesBtn');
   const reloadBtn = document.getElementById('moreReloadBtn');
   const navDot = document.getElementById('moreUpdateDot');
+  const guideBtn = document.getElementById('openTutorialFromMoreBtn');
 
   if (versionBadge && appVersion) versionBadge.textContent = `v${appVersion}`;
+
+  guideBtn?.addEventListener('click', () => {
+    onOpenTutorial?.('tour');
+  });
 
   section?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-open-tab]');

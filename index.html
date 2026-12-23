@@ -22,7 +22,10 @@
         <h1>Cantonese Pocket Studio</h1>
         <p class="text-xs muted" style="margin-top:2px;">HK colloquial · Jyutping · Pitch contours (55–21)</p>
       </div>
-      <span id="voiceBadge" class="badge">Checking audio…</span>
+      <div class="row header-actions">
+        <button id="headerGuideBtn" type="button" class="btn-sm" aria-label="Open app guide">? Guide</button>
+        <span id="voiceBadge" class="badge">Checking audio…</span>
+      </div>
     </header>
 
     <div id="updateBanner" class="update-banner hidden" role="status">
@@ -33,6 +36,17 @@
     <div id="voiceWarning" class="warning-box hidden">
       <p class="font-medium">No Cantonese (zh-HK) voice found in this browser.</p>
       <p class="muted" style="margin-top:4px;">Audio buttons are locked off so you never accidentally hear Mandarin. On Android (Samsung): <strong>Settings → General management → Text-to-speech output → Speech Services by Google → Install voice data → Chinese (Hong Kong)</strong>, or tap <strong>Words.hk</strong> on any card.</p>
+    </div>
+
+    <div id="tutorialBanner" class="tutorial-banner hidden" role="region" aria-label="Getting started guide">
+      <div class="row between" style="align-items:flex-start; gap:8px;">
+        <p class="text-xs"><strong>New here?</strong> Quick guide to navigating tabs &amp; finding dictionaries, audio lessons, and tones.</p>
+        <button id="dismissTutorialBannerBtn" type="button" class="btn-sm" aria-label="Dismiss guide banner">✕</button>
+      </div>
+      <div class="row wrap" style="gap:6px;">
+        <button id="openTutorialBannerBtn" type="button" class="btn-sm btn-primary">Take tour</button>
+        <button id="openMaterialsBannerBtn" type="button" class="btn-sm">Find materials</button>
+      </div>
     </div>
 
     <section id="tab-browse" class="col" style="gap:10px;">
@@ -341,13 +355,20 @@
             </span>
             <span class="menu-chevron" aria-hidden="true">›</span>
           </button>
+          <button id="openTutorialFromMoreBtn" type="button" class="menu-row">
+            <span class="menu-row-text">
+              <span class="text-sm font-medium">App Guide &amp; Finding Materials</span>
+              <span class="text-xs muted">Step-by-step tour &amp; directory of dictionaries, lessons, and tools</span>
+            </span>
+            <span class="menu-chevron" aria-hidden="true">›</span>
+          </button>
         </div>
       </div>
 
       <div class="card col" style="gap:8px;">
         <div class="row between" style="align-items:center;">
           <h2>App &amp; Updates</h2>
-          <span id="moreVersionBadge" class="badge mono">v2.23.0</span>
+          <span id="moreVersionBadge" class="badge mono">v2.24.0</span>
         </div>
         <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
         <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
@@ -440,7 +461,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.23.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.24.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>
@@ -478,6 +499,16 @@
           <button id="strokeSpeakBtn" type="button" class="btn">🔊 HK</button>
           <button id="strokeCachePhraseBtn" type="button" class="btn">Cache phrase</button>
         </div>
+      </div>
+    </div>
+
+    <div id="tutorialModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tutorialModalTitle">
+      <div class="card modal-sheet col" style="gap:10px;">
+        <div class="row between" style="align-items:center;">
+          <h2 id="tutorialModalTitle">App Guide</h2>
+          <button id="tutorialCloseBtn" type="button" class="btn-sm" aria-label="Close app guide">✕</button>
+        </div>
+        <div id="tutorialModalBody" class="col" style="gap:10px;"></div>
       </div>
     </div>
   </div>

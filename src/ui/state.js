@@ -183,6 +183,12 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       emit();
     },
 
+    dismissTutorial() {
+      if (state.prefs.tutorialDismissed) return;
+      state.prefs = store.savePrefs({ ...state.prefs, tutorialDismissed: true });
+      emit();
+    },
+
     markCardLearned(cardId, nowIso = new Date().toISOString()) {
       if (!cardId) return null;
       const current = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
