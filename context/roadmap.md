@@ -50,4 +50,10 @@
   - Additive optional `provenance` object on `CardV2` (staying `schemaVersion: 2`) recording upstream source/licence (`CC-Canto` `CC BY-SA 3.0`, `Words.hk` `Non-Commercial Open Data 1.0`, or local custom import), `importedFields`, `editedFields`, and `addedFields` via `src/schema/provenance.js`.
   - Captures initial provenance in `enrichRawEntryToCardDraft`, reconciles edits/additions on every save (`state.saveCard`), shows a form hint, renders clickable attribution on expanded cards (`provenanceNote`), preserves provenance in JSON backups, and emits `src:<upstream>` tags in AnkiDroid TSV exports.
 
+## Phase 4 — Dictionary & Daily-Study Polish
+
+- [x] **CC-Canto Parser Fix & 1-Tap Client-Side Fetch (PR 4.1):**
+  - Fixed `createCcCantoAdapter` to handle trailing `# adapted from cc-cedict` comments (`8,882` previously skipped lines including `冇` and `嘅`), extract inline POS markers, and merge duplicate `(hanzi, jyutping)` glosses (`34,335` lines → `33,316` unique entries).
+  - Added `REMOTE_DICTIONARY_PACKS` + `importFromRemote()` (`src/plugins/dictStore.js`) and a **Fetch CC-Canto (~1 MB)** button in `Dict` fetching the pinned `2017-02-02` `CC BY-SA 3.0` release via CORS-enabled jsDelivr (with `raw.githubusercontent.com` fallback) directly into device-local IndexedDB — zero dictionary data committed to git.
+
 *Last updated: 23 Dec 2026*

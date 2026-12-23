@@ -6,7 +6,12 @@ import {
   detectDictionaryAdapterId,
   parseCsvRows,
 } from '../src/plugins/dictAdapters.js';
-import { createDictionaryManager, enrichRawEntryToCardDraft } from '../src/plugins/dictStore.js';
+import {
+  REMOTE_DICTIONARY_PACKS,
+  createDictionaryManager,
+  enrichRawEntryToCardDraft,
+  mergeRawDictEntries,
+} from '../src/plugins/dictStore.js';
 import { createLocalStore } from '../src/storage/localStore.js';
 import { createAppState } from '../src/ui/state.js';
 
@@ -330,3 +335,129 @@ test('createAppState.startAddFromDraft preserves dictionary source and clears dr
   assert.equal(app.getVisibleCards().length, 1);
   assert.match(app.getState().browseNotice, /Saved privately/);
 });
+
+test('CC-Canto parser handles trailing comments, inline POS tags, and duplicate gloss merging', async () => {
+  const adapter = createCcCantoAdapter();
+  const sample = [
+    '冇 冇 [mao3] {mou5} /(adverb) 1. no; 2. nothing/',
+    '冇 冇 [mao3] {mou5} /to not have (Cantonese)/ # adapted from cc-cedict',
+    '嘅 嘅 [kai3] {ge3} /(final particle) assertion with emphasis/ # adapted from cc-cedict',
+    '一份 一份 [yi1 fen4] {jat1 fan6} /[measure word] a portion/',
+    '唔該 唔该 [wu2 gai1] {m4 goi1} /(verb) please; excuse me/',
+    '食飯 食饭 [shi2 fan4] {sik6 faan6} /to have a meal/',
+    '食飯 食饭 [shi2 fan4] {sik6 faan6} /to have a meal/to dine/',
+  ].join('\n');
+
+  const parsed = adapter.parseText(sample);
+  assert.equal(parsed.length, 7);
+  assert.deepEqual(parsed[0].pos, ['adverb']);
+  assert.equal(parsed[1].meaning, 'to not have (Cantonese)');
+  assert.deepEqual(parsed[2].pos, ['particle']);
+  assert.deepEqual(parsed[3].pos, ['classifier']);
+  assert.deepEqual(parsed[4].pos, ['verb']);
+  assert.equal('pos' in parsed[5], false);
+
+  const merged = mergeRawDictEntries([
+    {
+      id: 'cc-canto:冇:mou5',
+      hanzi: '冇',
+      jyutping: 'mou5',
+      meaning: '(adverb) 1. no; 2. nothing',
+      meaningTokens: ['adverb', 'no', 'nothing'],
+      literal: '',
+      notes: '',
+      register: '',
+      pos: ['adverb'],
+    },
+    {
+      id: 'cc-canto:冇:mou5',
+      hanzi: '冇',
+      jyutping: 'mou5',
+      meaning: 'to not have (Cantonese)',
+      meaningTokens: ['to', 'not', 'have', 'cantonese'],
+      literal: '',
+      notes: 'Adapted gloss',
+      register: 'colloquial',
+      pos: ['verb'],
+    },
+  ]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].meaning, '(adverb) 1. no; 2. nothing / to not have (Cantonese)');
+  assert.deepEqual(merged[0].pos, ['adverb', 'verb']);
+  assert.equal(merged[0].notes, 'Adapted gloss');
+  assert.equal(merged[0].register, 'colloquial');
+  assert.ok(merged[0].meaningTokens.includes('cantonese'));
+
+  const db = makeMockDb();
+  const manager = createDictionaryManager({
+    adapters: [createCcCantoAdapter()],
+    openDatabase: async () => db,
+  });
+  const imported = await manager.importFromText('cc-canto', sample, { filename: 'cccanto-webdist.txt', now: NOW });
+  assert.equal(imported.entryCount, 5);
+  assert.equal((await manager.getMeta()).entryCount, 5);
+  const mou5 = (await manager.lookup('冇'))[0];
+  assert.equal(mou5.meaning, '(adverb) 1. no; 2. nothing / to not have (Cantonese)');
+  const sik6 = (await manager.lookup('食飯'))[0];
+  assert.equal(sik6.meaning, 'to have a meal / to dine');
+});
+
+test('importFromRemote fetches primary pack, falls back across mirrors, and preserves existing cache on failure', async () => {
+  const db = makeMockDb();
+  const manager = createDictionaryManager({
+    adapters: [createCcCantoAdapter()],
+    openDatabase: async () => db,
+  });
+  const pack = REMOTE_DICTIONARY_PACKS['cc-canto'];
+  assert.equal(manager.listRemotePacks().length, 1);
+  assert.equal(pack.urls.length, 2);
+
+  const sample = [
+    '冇 冇 [mao3] {mou5} /(adverb) 1. no; 2. nothing/',
+    '冇 冇 [mao3] {mou5} /to not have (Cantonese)/ # adapted from cc-cedict',
+    '凍檸茶 冻柠茶 [dong4 ning2 cha2] {dung3 ling4 caa4} /iced lemon tea/',
+  ].join('\n');
+
+  const seenPrimary = [];
+  const resPrimary = await manager.importFromRemote('cc-canto', {
+    now: NOW,
+    fetchImpl: async (url) => {
+      seenPrimary.push(url);
+      return { ok: true, text: async () => sample };
+    },
+  });
+  assert.deepEqual(seenPrimary, [pack.urls[0]]);
+  assert.equal(resPrimary.entryCount, 2);
+  assert.equal(resPrimary.adapterId, 'cc-canto');
+  assert.equal(resPrimary.licence, 'CC BY-SA 3.0');
+  assert.equal(resPrimary.sourceUrl, pack.urls[0]);
+
+  const draft = enrichRawEntryToCardDraft((await manager.lookup('凍檸茶'))[0], { now: NOW });
+  assert.equal(draft.provenance.upstream, 'cc-canto');
+  assert.equal(draft.provenance.licence, 'CC BY-SA 3.0');
+
+  const seenFallback = [];
+  const statuses = [];
+  const resFallback = await manager.importFromRemote('cc-canto', {
+    now: NOW,
+    onStatus: (msg) => statuses.push(msg),
+    fetchImpl: async (url) => {
+      seenFallback.push(url);
+      if (url === pack.urls[0]) return { ok: false, status: 503, text: async () => '' };
+      return { ok: true, text: async () => '茶餐廳 茶餐厅 {caa4 caan1 teng1} /Hong Kong cafe/' };
+    },
+  });
+  assert.deepEqual(seenFallback, pack.urls);
+  assert.equal(statuses.length, 2);
+  assert.equal(resFallback.sourceUrl, pack.urls[1]);
+  assert.equal(resFallback.entryCount, 1);
+
+  await assert.rejects(
+    () => manager.importFromRemote('cc-canto', {
+      fetchImpl: async () => { throw new Error('offline'); },
+    }),
+    /Could not download CC-Canto/,
+  );
+  assert.equal((await manager.getMeta()).entryCount, 1);
+});
+
