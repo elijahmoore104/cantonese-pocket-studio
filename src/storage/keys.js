@@ -8,6 +8,7 @@ export const LEGACY_V1_BACKUP_KEY = 'canto_pocket_studio_v1_backup';
 export const CARDS_STORAGE_KEY = 'canto_pocket_studio_cards_v2';
 export const SRS_STORAGE_KEY = 'canto_pocket_studio_srs_v2';
 export const PREFS_STORAGE_KEY = 'canto_pocket_studio_prefs_v2';
+export const LESSONS_STORAGE_KEY = 'canto_pocket_studio_lessons_v1';
 
 export const IDB_NAME = 'canto_studio_db';
 export const IDB_VERSION = 4;

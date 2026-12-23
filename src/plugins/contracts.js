@@ -5,8 +5,8 @@ import { createDictionaryManager } from './dictStore.js';
 import { createFrequencyManager } from './frequencyStore.js';
 import { createGeminiLineImporter } from './geminiImporter.js';
 import { createCantoneseSegmenter } from './segmenter.js';
-import { createFsrsLiteScheduler } from './srsFsrs.js';
 import { createHanziStrokeProvider } from './strokeProvider.js';
+import { createWordMasteryScheduler } from './wordMastery.js';
 
 export function createNoopStrokeProvider() {
   return {
@@ -21,7 +21,7 @@ export function createNoopStrokeProvider() {
 export function createPluginRegistry(overrides = {}) {
   return {
     strokes: overrides.strokes || createHanziStrokeProvider(),
-    srs: overrides.srs || createFsrsLiteScheduler(),
+    srs: overrides.srs || createWordMasteryScheduler(),
     geminiImporter: overrides.geminiImporter || createGeminiLineImporter(),
     segmenter: overrides.segmenter || createCantoneseSegmenter(),
     frequency: overrides.frequency || createFrequencyManager(),

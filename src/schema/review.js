@@ -18,7 +18,7 @@ export const REVIEW_STATES = Object.freeze([
   'mastered',
 ]);
 
-export const REVIEW_ENGINES = Object.freeze(['legacy-mastery', 'fsrs-lite', 'sm2']);
+export const REVIEW_ENGINES = Object.freeze(['legacy-mastery', 'fsrs-lite', 'mastery-v1', 'sm2']);
 
 export const REVIEW_RATINGS = Object.freeze({
   AGAIN: 1,
@@ -28,6 +28,7 @@ export const REVIEW_RATINGS = Object.freeze({
 });
 
 const FRONT_MODES = Object.freeze(['hanzi', 'meaning']);
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function nonNegNumber(value, fallback = 0) {
   const num = Number(value);
@@ -45,6 +46,33 @@ function nullableIsoString(value) {
   return trimmed || null;
 }
 
+function clampScore(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 0;
+  return Math.min(100, Math.max(0, Math.round(num)));
+}
+
+function normaliseDistinctDays(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const key = typeof item === 'string' ? item.trim() : '';
+    if (!DATE_KEY_RE.test(key) || seen.has(key)) continue;
+    seen.add(key);
+    out.push(key);
+  }
+  out.sort();
+  return out.slice(-10);
+}
+
+function inferSeedScore(state, legacyMastered, reps) {
+  if (state === 'mastered' || legacyMastered) return 60;
+  if (state === 'review' && reps > 0) return Math.min(75, Math.round(20 + reps * 12));
+  if ((state === 'learning' || state === 'relearning') && reps > 0) return 15;
+  return 0;
+}
+
 function clampSpeechRate(value, fallback = 0.88) {
   const num = Number(value);
   if (!Number.isFinite(num)) return fallback;
@@ -54,19 +82,40 @@ function clampSpeechRate(value, fallback = 0.88) {
 export function createReviewRecord(cardId, overrides = {}) {
   const src = overrides && typeof overrides === 'object' ? overrides : {};
   const state = REVIEW_STATES.includes(src.state) ? src.state : 'new';
+  const legacyMastered = Boolean(src.legacyMastered);
+  const reps = Math.floor(nonNegNumber(src.reps, 0));
+  const lastReviewedAt = nullableIsoString(src.lastReviewedAt);
+  const score = src.score !== undefined
+    ? clampScore(src.score)
+    : inferSeedScore(state, legacyMastered, reps);
+  const dayGainDate = typeof src.dayGainDate === 'string' && DATE_KEY_RE.test(src.dayGainDate.trim())
+    ? src.dayGainDate.trim()
+    : null;
+  const learnedAt = src.learnedAt !== undefined
+    ? nullableIsoString(src.learnedAt)
+    : score > 0
+      ? lastReviewedAt
+      : null;
 
   return {
     cardId: String(cardId),
     state,
-    legacyMastered: Boolean(src.legacyMastered),
+    legacyMastered,
     dueAt: nullableIsoString(src.dueAt),
     intervalDays: nonNegNumber(src.intervalDays, 0),
     stability: nonNegNumber(src.stability, 0),
     difficulty: nonNegNumber(src.difficulty, 0),
     ease: positiveNumber(src.ease, 2.5),
-    reps: Math.floor(nonNegNumber(src.reps, 0)),
+    reps,
     lapses: Math.floor(nonNegNumber(src.lapses, 0)),
-    lastReviewedAt: nullableIsoString(src.lastReviewedAt),
+    lastReviewedAt,
+    score,
+    streak: Math.floor(nonNegNumber(src.streak, 0)),
+    activeCorrect: Math.floor(nonNegNumber(src.activeCorrect, 0)),
+    distinctDays: normaliseDistinctDays(src.distinctDays),
+    dayGainDate,
+    dayGain: Math.floor(nonNegNumber(src.dayGain, 0)),
+    learnedAt,
   };
 }
 

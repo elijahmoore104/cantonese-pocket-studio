@@ -9,6 +9,7 @@ import {
   createCard,
   createCardsSnapshot,
 } from '../schema/card.js';
+import { createDefaultLessonProgress } from '../schema/lessonProgress.js';
 import {
   createDefaultPrefs,
   createSrsSnapshot,
@@ -16,6 +17,7 @@ import {
 import { isPublicCard } from '../schema/validate.js';
 import {
   CARDS_STORAGE_KEY,
+  LESSONS_STORAGE_KEY,
   PREFS_STORAGE_KEY,
   SRS_STORAGE_KEY,
 } from './keys.js';
@@ -99,6 +101,20 @@ export function createLocalStore(storage = globalThis.localStorage) {
     return clean;
   }
 
+  function loadLessonProgress() {
+    if (!hasStorage) return createDefaultLessonProgress();
+    const parsed = safeParseJson(storage.getItem(LESSONS_STORAGE_KEY));
+    return createDefaultLessonProgress(parsed || {});
+  }
+
+  function saveLessonProgress(progress = {}) {
+    const clean = createDefaultLessonProgress(progress);
+    if (hasStorage) {
+      storage.setItem(LESSONS_STORAGE_KEY, JSON.stringify(clean));
+    }
+    return clean;
+  }
+
   function bootstrapStore(starterCards = [], options = {}) {
     const now = options.now || new Date().toISOString();
     const starterIds = new Set(starterCards.map((c) => c && c.id).filter(Boolean));
@@ -114,7 +130,8 @@ export function createLocalStore(storage = globalThis.localStorage) {
 
     const srsSnapshot = loadSrs();
     const prefs = loadPrefs();
-    return { cardsSnapshot, srsSnapshot, prefs, migration };
+    const lessonProgress = loadLessonProgress();
+    return { cardsSnapshot, srsSnapshot, prefs, lessonProgress, migration };
   }
 
   function syncStarter(starterCards = [], options = {}) {
@@ -172,6 +189,7 @@ export function createLocalStore(storage = globalThis.localStorage) {
     const exportedCards = allowPrivate
       ? cardsSnapshot.cards
       : cardsSnapshot.cards.filter(isPublicCard);
+    const publicIds = new Set(exportedCards.map((c) => c.id));
 
     const bundle = {
       schemaVersion: SCHEMA_VERSION,
@@ -185,7 +203,6 @@ export function createLocalStore(storage = globalThis.localStorage) {
       if (allowPrivate) {
         bundle.srs = srsSnapshot;
       } else {
-        const publicIds = new Set(exportedCards.map((c) => c.id));
         const filteredRecords = {};
         for (const [id, record] of Object.entries(srsSnapshot.records)) {
           if (publicIds.has(id)) filteredRecords[id] = record;
@@ -197,6 +214,14 @@ export function createLocalStore(storage = globalThis.localStorage) {
         });
       }
     }
+
+    const lp = loadLessonProgress();
+    bundle.lessonProgress = allowPrivate
+      ? lp
+      : {
+          ...lp,
+          recentCardIds: lp.recentCardIds.filter((id) => publicIds.has(id)),
+        };
 
     return bundle;
   }
@@ -214,9 +239,13 @@ export function createLocalStore(storage = globalThis.localStorage) {
       now,
       updatedAt: migrated.srsSnapshot.updatedAt,
     });
+    const lessonProgress = parsed && typeof parsed === 'object' && parsed.lessonProgress
+      ? saveLessonProgress(parsed.lessonProgress)
+      : loadLessonProgress();
     return {
       cardsSnapshot,
       srsSnapshot,
+      lessonProgress,
       warnings: migrated.warnings,
       migratedFrom: migrated.migratedFrom,
     };
@@ -229,6 +258,8 @@ export function createLocalStore(storage = globalThis.localStorage) {
     saveSrs,
     loadPrefs,
     savePrefs,
+    loadLessonProgress,
+    saveLessonProgress,
     bootstrapStore,
     syncStarter,
     resetCards,

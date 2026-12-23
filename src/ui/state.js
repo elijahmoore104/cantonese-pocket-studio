@@ -2,12 +2,18 @@
 
 import { enrichRawEntryToCardDraft } from '../plugins/dictStore.js';
 import { createLegacyMasteryScheduler } from '../plugins/srsLegacy.js';
+import { getWordMasteryInfo, isCardLearned as defaultIsCardLearned } from '../plugins/wordMastery.js';
 import { createCard } from '../schema/card.js';
 import { FREQ_TIERS } from '../schema/frequency.js';
+import {
+  createDefaultLessonProgress,
+  recordLessonCompletion,
+} from '../schema/lessonProgress.js';
 import { reconcileProvenance } from '../schema/provenance.js';
 import { applyStudyGroupTagsToCard, computeStudyGroupTags } from '../schema/studyGroups.js';
 import { REVIEW_RATINGS, createReviewRecord } from '../schema/review.js';
 import { isPublicCard } from '../schema/validate.js';
+import { resolveStudySubtab } from './nav.js';
 
 export function createAppState({ store, starterCards = [], plugins = {} }) {
   const listeners = new Set();
@@ -18,8 +24,10 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     cards: boot.cardsSnapshot.cards,
     srs: boot.srsSnapshot,
     prefs: boot.prefs,
+    lessonProgress: boot.lessonProgress || createDefaultLessonProgress(),
     plugins,
     activeTab: 'browse',
+    studySubtab: 'lessons',
     activeCategory: 'All',
     activeUnit: 'all',
     activePos: 'all',
@@ -59,6 +67,14 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     state.srs = store.saveSrs(nextRecords, { engine });
   }
 
+  function persistLessonProgress(nextProgress) {
+    if (typeof store.saveLessonProgress === 'function') {
+      state.lessonProgress = store.saveLessonProgress(nextProgress);
+    } else {
+      state.lessonProgress = createDefaultLessonProgress(nextProgress);
+    }
+  }
+
   function getVisibleCards() {
     return state.showPrivate ? state.cards : state.cards.filter(isPublicCard);
   }
@@ -75,8 +91,28 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     return Boolean(rec && (rec.state === 'mastered' || rec.legacyMastered));
   }
 
+  function isLearned(cardId) {
+    const rec = state.srs.records[cardId];
+    if (typeof scheduler.isCardLearned === 'function') {
+      return scheduler.isCardLearned(rec);
+    }
+    return defaultIsCardLearned(rec);
+  }
+
+  function getWordMastery(cardId, nowIso = new Date().toISOString()) {
+    const rec = state.srs.records[cardId] || null;
+    if (typeof scheduler.getWordMasteryInfo === 'function') {
+      return scheduler.getWordMasteryInfo(rec, nowIso);
+    }
+    return getWordMasteryInfo(rec, nowIso);
+  }
+
   function getMasteredCount() {
     return getVisibleCards().filter((c) => isMastered(c.id)).length;
+  }
+
+  function getLearnedCount() {
+    return getVisibleCards().filter((c) => isLearned(c.id)).length;
   }
 
   function applyRating(cardId, rating) {
@@ -101,9 +137,20 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     getState: () => state,
     getScheduler: () => scheduler,
     getReviewRecord: (cardId) => state.srs.records[cardId] || null,
+    getWordMastery,
+    isLearned,
+    getLearnedCount,
     previewCardIntervals: (cardId) => {
       const record = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
       return scheduler.previewIntervals(record, new Date().toISOString());
+    },
+    previewScoreChange: (cardId, opts = {}) => {
+      const record = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
+      if (typeof scheduler.previewScoreChange === 'function') {
+        return scheduler.previewScoreChange(record, new Date().toISOString(), opts);
+      }
+      const p = scheduler.previewIntervals(record, new Date().toISOString());
+      return { missDelta: 0, passDelta: 0, missNext: p.again, passNext: p.good, missScore: 0, passScore: 0 };
     },
     getDueQueue: (cards, options = {}) =>
       scheduler.getDueQueue(cards, state.srs.records, new Date().toISOString(), options),
@@ -129,6 +176,126 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     setTab(tab) {
       state.activeTab = tab;
       emit();
+    },
+
+    setStudySubtab(subtab) {
+      state.studySubtab = resolveStudySubtab(subtab);
+      emit();
+    },
+
+    markCardLearned(cardId, nowIso = new Date().toISOString()) {
+      if (!cardId) return null;
+      const current = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
+      const nextRecord = typeof scheduler.markLearned === 'function'
+        ? scheduler.markLearned(current, nowIso)
+        : createReviewRecord(cardId, { ...current, learnedAt: current.learnedAt || nowIso, score: Math.max(current.score || 0, 10), state: current.score >= 40 ? current.state : 'learning', dueAt: current.dueAt || nowIso });
+      persistSrs({ ...state.srs.records, [cardId]: nextRecord });
+      emit();
+      return nextRecord;
+    },
+
+    resetCardMastery(cardId) {
+      if (!cardId) return null;
+      const nextRecord = scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
+      persistSrs({ ...state.srs.records, [cardId]: nextRecord });
+      emit();
+      return nextRecord;
+    },
+
+    recordLessonAttempt(cardId, outcome, nowIso = new Date().toISOString()) {
+      if (!cardId) return null;
+      const before = getWordMastery(cardId, nowIso);
+      const current = state.srs.records[cardId] || scheduler.createRecord?.(cardId) || createReviewRecord(cardId);
+      const nextRecord = scheduler.review(current, outcome, nowIso);
+      persistSrs({ ...state.srs.records, [cardId]: nextRecord });
+      const after = getWordMasteryInfo(nextRecord, nowIso);
+      emit();
+      return { before, after, delta: after.score - before.score, record: nextRecord };
+    },
+
+    ensureLessonWordsInDeck(words = [], { lessonTag = '', category = 'Core 500', nowIso = new Date().toISOString() } = {}) {
+      const list = Array.isArray(words) ? words : [];
+      if (!list.length) return { cards: [], addedCount: 0 };
+
+      const byHanzi = new Map();
+      for (const c of state.cards) {
+        const key = String(c?.hanzi ?? '').trim();
+        if (key && !byHanzi.has(key)) byHanzi.set(key, c);
+      }
+
+      const newCards = [];
+      const resolvedCards = [];
+      const nextSrs = { ...state.srs.records };
+      let srsChanged = false;
+      let cardsChanged = false;
+      let updatedCards = state.cards;
+
+      for (const w of list) {
+        const hanzi = String(w?.hanzi ?? '').trim();
+        if (!hanzi) continue;
+        let card = byHanzi.get(hanzi);
+        if (!card) {
+          const baseCard = createCard({
+            hanzi,
+            jyutping: w.jyutping || '',
+            meaning: w.meaning || '',
+            unit: w.unit || 'word',
+            pos: Array.isArray(w.pos) ? w.pos : [],
+            tags: lessonTag ? [lessonTag] : [],
+            category,
+            visibility: 'public',
+            source: 'user',
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          }, { now: nowIso });
+          const rank = plugins.frequency?.scoreCard?.(baseCard)?.rank ?? null;
+          const groupTags = computeStudyGroupTags(baseCard, rank);
+          const mergedTags = Array.from(new Set([...(baseCard.tags || []), ...groupTags]));
+          card = mergedTags.length ? { ...baseCard, tags: mergedTags } : baseCard;
+          byHanzi.set(hanzi, card);
+          newCards.push(card);
+        } else if (lessonTag && (!Array.isArray(card.tags) || !card.tags.includes(lessonTag))) {
+          const mergedTags = Array.from(new Set([...(card.tags || []), lessonTag]));
+          card = { ...card, tags: mergedTags };
+          byHanzi.set(hanzi, card);
+          updatedCards = updatedCards.map((c) => (c.id === card.id ? card : c));
+          cardsChanged = true;
+        }
+        resolvedCards.push(card);
+
+        const existingRec = nextSrs[card.id];
+        if (!existingRec || !defaultIsCardLearned(existingRec)) {
+          const baseRec = existingRec || scheduler.createRecord?.(card.id) || createReviewRecord(card.id);
+          nextSrs[card.id] = typeof scheduler.markLearned === 'function'
+            ? scheduler.markLearned(baseRec, nowIso)
+            : createReviewRecord(card.id, { ...baseRec, learnedAt: nowIso, score: Math.max(baseRec.score || 0, 10), state: 'learning', dueAt: baseRec.dueAt || nowIso });
+          srsChanged = true;
+        }
+      }
+
+      if (newCards.length || cardsChanged) {
+        persistCards([...newCards, ...updatedCards]);
+      }
+      if (srsChanged) persistSrs(nextSrs);
+      if (newCards.length || cardsChanged || srsChanged) emit();
+      return { cards: resolvedCards, addedCount: newCards.length };
+    },
+
+    completeLessonSession(payload, nowIso = new Date().toISOString()) {
+      const next = recordLessonCompletion(state.lessonProgress, payload, nowIso);
+      persistLessonProgress(next);
+      emit();
+      return state.lessonProgress;
+    },
+
+    toggleLessonJyutpingHints() {
+      const next = {
+        ...createDefaultLessonProgress(state.lessonProgress),
+        jyutpingHints: !Boolean(state.lessonProgress?.jyutpingHints),
+      };
+      persistLessonProgress(next);
+      emit();
+      return state.lessonProgress.jyutpingHints;
     },
 
     setCategory(category) {
@@ -498,6 +665,19 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     },
 
     toggleMastered(cardId) {
+      if (scheduler.engine === 'mastery-v1') {
+        if (!isLearned(cardId)) {
+          this.markCardLearned(cardId);
+          return;
+        }
+        if (isMastered(cardId)) {
+          applyRating(cardId, REVIEW_RATINGS.AGAIN);
+          emit();
+          return;
+        }
+        this.resetCardMastery(cardId);
+        return;
+      }
       setMastered(cardId, !isMastered(cardId));
       emit();
     },
