@@ -9,6 +9,7 @@ import { mountCardForm } from './ui/cardForm.js';
 import { mountDictView } from './ui/dictView.js';
 import { mountFlashcardView } from './ui/flashcardView.js';
 import { mountGeminiPastePanel } from './ui/geminiPastePanel.js';
+import { mountLessonsView } from './ui/lessonsView.js';
 import { mountMoreView } from './ui/moreView.js';
 import { resolveActiveNavTab } from './ui/nav.js';
 import { mountReferencesView } from './ui/referencesView.js';
@@ -90,13 +91,20 @@ async function main() {
     onBlockedAudio: showBlockedAudio,
     onOpenStrokes: openStrokes,
   });
+  const lessonsView = mountLessonsView({
+    app,
+    plugins,
+    audio,
+    onBlockedAudio: showBlockedAudio,
+  });
   const vocabView = mountVocabView({
     app,
     audio,
     onBlockedAudio: showBlockedAudio,
-    onStartPractice: () => {
+    onStartPractice: (focusCardId = null) => {
       app.setStudySubtab('lessons');
       app.setTab('quiz');
+      lessonsView.startPractice(focusCardId);
     },
   });
   const toneGuideView = mountToneGuideView({ audio, onBlockedAudio: showBlockedAudio });
@@ -165,6 +173,7 @@ async function main() {
     browseView.render(state);
     if (state.activeTab === 'dict') dictView.render(state);
     if (state.activeTab === 'quiz') {
+      if (state.studySubtab === 'lessons') lessonsView.render(state);
       if (state.studySubtab === 'flashcards') flashcardView.render(state);
       if (state.studySubtab === 'vocab') vocabView.render(state);
     }

@@ -739,3 +739,142 @@ details.card summary::-webkit-details-marker { display: none; }
   gap: 8px;
   padding: 12px;
 }
+.vocab-row-compact {
+  gap: 5px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.vocab-row-compact:last-of-type { border-bottom: none; }
+.lesson-path-card {
+  gap: 10px;
+}
+.stars-row {
+  color: var(--warning);
+  letter-spacing: 2px;
+  font-size: 14px;
+}
+.lesson-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.lesson-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--success);
+  transition: width 200ms ease;
+}
+.audio-cue-row {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 8px;
+}
+.sentence-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  min-height: 62px;
+}
+.sentence-token-chip {
+  align-items: center;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.blank-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 2px dashed var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.blank-ok {
+  border-style: solid;
+  border-color: var(--success);
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 10%, var(--card));
+}
+.blank-miss {
+  border-style: solid;
+  border-color: var(--warning);
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 10%, var(--card));
+}
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.word-tile {
+  min-height: 56px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.word-tile:disabled { cursor: default; opacity: 0.92; }
+.word-tile.tile-ok {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 14%, var(--card));
+  color: var(--success);
+}
+.word-tile.tile-miss {
+  border-color: var(--error);
+  background: color-mix(in srgb, var(--error) 12%, var(--card));
+  color: var(--error);
+}
+.answer-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 64px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 2px dashed var(--border);
+  background: var(--bg);
+}
+.word-tile-chip {
+  min-height: 44px;
+  min-width: 48px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.word-tile-chip.tile-used {
+  opacity: 0.3;
+  cursor: default;
+}
+.lesson-feedback-ok {
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+  background: color-mix(in srgb, var(--success) 8%, var(--card));
+}
+.lesson-feedback-miss {
+  border-color: color-mix(in srgb, var(--warning) 55%, transparent);
+  background: color-mix(in srgb, var(--warning) 8%, var(--card));
+}
