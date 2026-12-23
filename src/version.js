@@ -1,2 +1,2 @@
-export const APP_VERSION = '2.26.0';
+export const APP_VERSION = '2.27.0';
 export const APP_CACHE_NAME = `canto-studio-shell-v${APP_VERSION}`;

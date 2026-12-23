@@ -1,8 +1,14 @@
 // Browser entrypoint bootstrapping starter vocab, localStore migration, audio lock, UI views, and SW.
 
 import { createHkAudioController } from './audio/ttsHk.js';
+import { buildJsonBackup, downloadTextFile } from './exporters/jsonBackup.js';
 import { createPluginRegistry } from './plugins/contracts.js';
 import { createLocalStore } from './storage/localStore.js';
+import {
+  computeLocalStorageBytes,
+  getStorageEstimate,
+  requestPersistentStorage,
+} from './storage/persistence.js';
 import { createSwController } from './storage/swUpdates.js';
 import { mountBrowseView } from './ui/browseView.js';
 import { mountCardForm } from './ui/cardForm.js';
@@ -56,6 +62,7 @@ async function main() {
 
   const voiceBadge = document.getElementById('voiceBadge');
   const voiceWarning = document.getElementById('voiceWarning');
+  const storageErrorBanner = document.getElementById('storageErrorBanner');
   const tutorialBanner = document.getElementById('tutorialBanner');
   const tutorialBannerMascot = document.getElementById('tutorialBannerMascot');
   const headerThemeBtn = document.getElementById('headerThemeBtn');
@@ -170,6 +177,12 @@ async function main() {
     onCheckUpdate: () => swController.checkForUpdates(),
     onApplyUpdate: () => swController.applyUpdate(),
     onOpenTutorial: (mode) => tutorialModal.open(mode),
+    onQuickBackup: () => {
+      const res = buildJsonBackup(store, { includePrivate: false, includeSrs: true });
+      downloadTextFile(res.json, 'cantonese-vocab-backup.json', 'application/json');
+      app.recordBackupExport();
+      return res;
+    },
   });
   const syncView = mountSyncView({
     app,
@@ -200,6 +213,11 @@ async function main() {
 
   function render(state) {
     syncThemeUi(state.prefs?.themeMode);
+    if (storageErrorBanner) {
+      const writeErr = app.getStorageWriteError?.() || '';
+      storageErrorBanner.textContent = writeErr;
+      storageErrorBanner.classList.toggle('hidden', !writeErr);
+    }
     const activeMascotId = state.prefs?.mascotId || 'lorikeet';
     if (tutorialBannerMascot && activeMascotId !== renderedBannerMascotId) {
       tutorialBannerMascot.replaceChildren(
@@ -243,6 +261,17 @@ async function main() {
   audio.init();
   render(app.getState());
   dictView.initMeta?.();
+  Promise.all([requestPersistentStorage(), getStorageEstimate()])
+    .then(([persistInfo, estimate]) => {
+      moreView.setStorageInfo({
+        ...persistInfo,
+        ...estimate,
+        localBytes: computeLocalStorageBytes(),
+      });
+    })
+    .catch(() => {
+      moreView.setStorageInfo({ localBytes: computeLocalStorageBytes() });
+    });
   const updateBanner = document.getElementById('updateBanner');
   const reloadAppBtn = document.getElementById('reloadAppBtn');
   swController = createSwController({

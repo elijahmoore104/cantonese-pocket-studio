@@ -111,6 +111,7 @@ export function mountSyncView({ app, store, onOpenPaste, appVersion, onCheckUpda
     const includePrivate = Boolean(includePrivateChk.checked);
     const res = buildJsonBackup(store, { includePrivate, includeSrs: true });
     downloadTextFile(res.json, 'cantonese-vocab-backup.json', 'application/json');
+    app.recordBackupExport?.();
     const note = includePrivate
       ? 'includes private cards — keep local'
       : `${res.excludedPrivateCount} private excluded`;

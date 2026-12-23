@@ -41,6 +41,19 @@ export function createLocalStore(storage = globalThis.localStorage) {
     Boolean(storage) &&
     typeof storage.getItem === 'function' &&
     typeof storage.setItem === 'function';
+  let lastWriteError = null;
+
+  function safeSetItem(key, jsonText) {
+    if (!hasStorage) return false;
+    try {
+      storage.setItem(key, jsonText);
+      lastWriteError = null;
+      return true;
+    } catch {
+      lastWriteError = 'Device storage is full or blocked — export a JSON backup now.';
+      return false;
+    }
+  }
 
   function loadCards() {
     if (!hasStorage) return null;
@@ -56,9 +69,7 @@ export function createLocalStore(storage = globalThis.localStorage) {
     const now = options.now || new Date().toISOString();
     const normalised = (Array.isArray(cards) ? cards : []).map((c) => createCard(c, { now }));
     const snapshot = createCardsSnapshot(normalised, { now, updatedAt: options.updatedAt || now });
-    if (hasStorage) {
-      storage.setItem(CARDS_STORAGE_KEY, JSON.stringify(snapshot));
-    }
+    safeSetItem(CARDS_STORAGE_KEY, JSON.stringify(snapshot));
     return snapshot;
   }
 
@@ -81,9 +92,7 @@ export function createLocalStore(storage = globalThis.localStorage) {
       updatedAt: options.updatedAt || now,
       now,
     });
-    if (hasStorage) {
-      storage.setItem(SRS_STORAGE_KEY, JSON.stringify(snapshot));
-    }
+    safeSetItem(SRS_STORAGE_KEY, JSON.stringify(snapshot));
     return snapshot;
   }
 
@@ -95,9 +104,7 @@ export function createLocalStore(storage = globalThis.localStorage) {
 
   function savePrefs(prefs = {}) {
     const clean = createDefaultPrefs(prefs);
-    if (hasStorage) {
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(clean));
-    }
+    safeSetItem(PREFS_STORAGE_KEY, JSON.stringify(clean));
     return clean;
   }
 
@@ -109,9 +116,7 @@ export function createLocalStore(storage = globalThis.localStorage) {
 
   function saveLessonProgress(progress = {}) {
     const clean = createDefaultLessonProgress(progress);
-    if (hasStorage) {
-      storage.setItem(LESSONS_STORAGE_KEY, JSON.stringify(clean));
-    }
+    safeSetItem(LESSONS_STORAGE_KEY, JSON.stringify(clean));
     return clean;
   }
 
@@ -265,5 +270,6 @@ export function createLocalStore(storage = globalThis.localStorage) {
     resetCards,
     exportBundle,
     importBundle,
+    getLastWriteError: () => lastWriteError,
   };
 }
