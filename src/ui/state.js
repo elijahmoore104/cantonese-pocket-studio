@@ -4,6 +4,7 @@ import { createLegacyMasteryScheduler } from '../plugins/srsLegacy.js';
 import { createCard } from '../schema/card.js';
 import { FREQ_TIERS } from '../schema/frequency.js';
 import { reconcileProvenance } from '../schema/provenance.js';
+import { applyStudyGroupTagsToCard } from '../schema/studyGroups.js';
 import { REVIEW_RATINGS, createReviewRecord } from '../schema/review.js';
 import { isPublicCard } from '../schema/validate.js';
 
@@ -22,6 +23,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     activeUnit: 'all',
     activePos: 'all',
     activeFreqTier: 'all',
+    activeTag: 'all',
     browseGroupByFreq: false,
     freqVersion: 0,
     searchQuery: '',
@@ -35,6 +37,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     dictReady: false,
     pendingDictQuery: null,
     quizCategory: 'Due',
+    quizTag: 'all',
     quizIndex: 0,
     quizFlipped: false,
     hkAudioReady: false,
@@ -144,6 +147,36 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     setFreqTierFilter(tier) {
       state.activeFreqTier = tier === 'all' || FREQ_TIERS.includes(tier) ? tier : 'all';
       emit();
+    },
+
+    setTagFilter(tag) {
+      state.activeTag = String(tag ?? '').trim().toLowerCase() || 'all';
+      emit();
+    },
+
+    setQuizTag(tag) {
+      state.quizTag = String(tag ?? '').trim().toLowerCase() || 'all';
+      state.quizIndex = 0;
+      state.quizFlipped = false;
+      emit();
+    },
+
+    organiseCardsByTagGroups() {
+      let updatedCount = 0;
+      const nextCards = state.cards.map((card) => {
+        const rank = plugins.frequency?.scoreCard?.(card)?.rank ?? null;
+        const { card: next, changed } = applyStudyGroupTagsToCard(card, rank);
+        if (changed) updatedCount += 1;
+        return next;
+      });
+      if (updatedCount > 0) {
+        persistCards(nextCards);
+      }
+      state.browseNotice = updatedCount
+        ? `Organised ${updatedCount} card(s) into rank bands & study-role tags.`
+        : 'All cards are already organised into tag groups.';
+      emit();
+      return { updatedCount, totalCount: state.cards.length };
     },
 
     toggleBrowseGroupByFreq() {

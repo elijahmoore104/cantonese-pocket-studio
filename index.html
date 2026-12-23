@@ -47,6 +47,7 @@
         <select id="unitFilterSelect" aria-label="Filter by unit"></select>
         <select id="posFilterSelect" aria-label="Filter by part of speech"></select>
         <select id="freqFilterSelect" aria-label="Filter by frequency tier"></select>
+        <select id="tagFilterSelect" aria-label="Filter by tag group"></select>
         <button id="groupFreqToggle" type="button" class="btn-sm" aria-pressed="false">Group by tier</button>
       </div>
 
@@ -158,6 +159,7 @@
             <option value="Food">Food &amp; Ordering</option>
             <option value="Custom">Custom / New</option>
           </select>
+          <select id="quizTagFilter" aria-label="Filter flashcards by tag group" style="width:auto; padding:7px 10px; font-size:12px;"></select>
           <button id="toggleFrontMode" type="button" class="btn">Front: 漢字</button>
           <button id="toggleHighFreqFirst" type="button" class="btn" aria-pressed="true">New: Common first</button>
           <button id="quizPrivacyToggle" type="button" class="visibility-toggle" aria-pressed="false">Private: Hidden</button>
@@ -286,7 +288,10 @@
         </div>
         <div class="row between wrap" style="gap:6px;">
           <p id="top500SeedStatus" class="text-xs muted" role="status"></p>
-          <button id="top500StudyNowBtn" type="button" class="btn-sm hidden">Study Cards →</button>
+          <div class="row" style="gap:6px;">
+            <button id="top500OrganiseBtn" type="button" class="btn-sm">Organise tags</button>
+            <button id="top500StudyNowBtn" type="button" class="btn-sm hidden">Study Cards →</button>
+          </div>
         </div>
       </div>
 
@@ -324,7 +329,7 @@
       <div class="card col" style="gap:8px;">
         <div class="row between" style="align-items:center;">
           <h2>App &amp; Updates</h2>
-          <span id="moreVersionBadge" class="badge mono">v2.17.0</span>
+          <span id="moreVersionBadge" class="badge mono">v2.18.0</span>
         </div>
         <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
         <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
@@ -417,7 +422,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.17.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.18.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>

@@ -6,6 +6,7 @@ import {
   FREQ_TIER_LABELS,
   compareFreqRank,
 } from '../schema/frequency.js';
+import { listDeckTagGroups } from '../schema/studyGroups.js';
 import {
   CARD_POS_TAGS,
   CARD_UNITS,
@@ -41,6 +42,7 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   const unitSelect = document.getElementById('unitFilterSelect');
   const posSelect = document.getElementById('posFilterSelect');
   const freqSelect = document.getElementById('freqFilterSelect');
+  const tagSelect = document.getElementById('tagFilterSelect');
   const groupFreqBtn = document.getElementById('groupFreqToggle');
   const phraseCountEl = document.getElementById('phraseCount');
   const masteredCountEl = document.getElementById('masteredCount');
@@ -56,6 +58,7 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
   unitSelect?.addEventListener('change', () => app.setUnitFilter(unitSelect.value));
   posSelect?.addEventListener('change', () => app.setPosFilter(posSelect.value));
   freqSelect?.addEventListener('change', () => app.setFreqTierFilter(freqSelect.value));
+  tagSelect?.addEventListener('change', () => app.setTagFilter(tagSelect.value));
   groupFreqBtn?.addEventListener('click', () => app.toggleBrowseGroupByFreq());
   togglePasteBtn?.addEventListener('click', () => app.togglePaste());
   toggleAddBtn.addEventListener('click', () => {
@@ -123,6 +126,9 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
       if (state.activeFreqTier && state.activeFreqTier !== 'all') {
         if (app.getCardFrequency(card).tier !== state.activeFreqTier) return false;
       }
+      if (state.activeTag && state.activeTag !== 'all') {
+        if (!Array.isArray(card.tags) || !card.tags.includes(state.activeTag)) return false;
+      }
       if (!q) return true;
       const fields = [
         card.hanzi,
@@ -137,6 +143,25 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
       ];
       return fields.some((v) => String(v || '').toLowerCase().includes(q));
     });
+  }
+
+  function syncTagOptions(select, cards, selectedTag) {
+    if (!select) return 'all';
+    const groups = listDeckTagGroups(cards);
+    const active = selectedTag && groups.some((g) => g.tag === selectedTag) ? selectedTag : 'all';
+    select.replaceChildren();
+    const allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = 'All groups';
+    select.append(allOpt);
+    for (const group of groups) {
+      const opt = document.createElement('option');
+      opt.value = group.tag;
+      opt.textContent = `${group.label} (${group.count})`;
+      select.append(opt);
+    }
+    select.value = active;
+    return active;
   }
 
   function renderCard(card, state) {
@@ -159,6 +184,7 @@ export function mountBrowseView({ app, audio, onBlockedAudio, onOpenStrokes }) {
       if (freqSelect && freqSelect.value !== state.activeFreqTier) {
         freqSelect.value = state.activeFreqTier;
       }
+      syncTagOptions(tagSelect, visible, state.activeTag);
       if (groupFreqBtn) {
         groupFreqBtn.classList.toggle('active', Boolean(state.browseGroupByFreq));
         groupFreqBtn.setAttribute('aria-pressed', String(Boolean(state.browseGroupByFreq)));

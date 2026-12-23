@@ -3,6 +3,7 @@
 import { createCard } from '../schema/card.js';
 import { compareFreqRank } from '../schema/frequency.js';
 import { buildDictionaryProvenance } from '../schema/provenance.js';
+import { computeStudyGroupTags } from '../schema/studyGroups.js';
 import {
   extractNonPosLabels,
   normalisePosList,
@@ -198,7 +199,10 @@ export function buildSeedCardsFromJoin(
     }
     remainingCount += 1;
     if (Number.isFinite(max) && max > 0 && cards.length >= max) continue;
-    const card = enrichRawEntryToCardDraft(entry, { category, visibility, now });
+    const baseCard = enrichRawEntryToCardDraft(entry, { category, visibility, now });
+    const groupTags = computeStudyGroupTags(baseCard, row.rank);
+    const mergedTags = Array.from(new Set([...(baseCard.tags || []), ...groupTags]));
+    const card = mergedTags.length ? { ...baseCard, tags: mergedTags } : baseCard;
     existingHanzi.add(key);
     cards.push(card);
   }

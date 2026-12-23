@@ -61,6 +61,7 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
   const top500JoinSummary = document.getElementById('top500JoinSummary');
   const top500BatchSelect = document.getElementById('top500BatchSelect');
   const top500SeedBtn = document.getElementById('top500SeedBtn');
+  const top500OrganiseBtn = document.getElementById('top500OrganiseBtn');
   const top500SeedStatus = document.getElementById('top500SeedStatus');
   const top500StudyNowBtn = document.getElementById('top500StudyNowBtn');
   const searchInput = document.getElementById('dictSearchInput');
@@ -672,6 +673,16 @@ export function mountDictView({ app, plugins, audio, onBlockedAudio }) {
       'ok',
     );
     top500StudyNowBtn?.classList.remove('hidden');
+  });
+
+  top500OrganiseBtn?.addEventListener('click', () => {
+    const { updatedCount } = app.organiseCardsByTagGroups();
+    setSeedStatus(
+      updatedCount
+        ? `Organised ${updatedCount} card${updatedCount === 1 ? '' : 's'} into rank bands (Top 1–50 … 451–500) & study-role tags. Filter by group in Phrases or Cards.`
+        : 'All cards are already organised into tag groups.',
+      'ok',
+    );
   });
 
   top500StudyNowBtn?.addEventListener('click', () => {
