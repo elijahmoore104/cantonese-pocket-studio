@@ -143,7 +143,7 @@ export function mountCardForm({ app }) {
     titleEl.textContent = isEdit
       ? 'Edit Phrase'
       : isDraft
-        ? 'Enrich Dictionary Entry'
+        ? (card?.fromJournal ? 'Add Word from Journal' : 'Enrich Dictionary Entry')
         : 'Add a New Phrase';
     saveBtn.textContent = isEdit ? 'Update' : 'Save';
     fHanzi.value = card?.hanzi || '';

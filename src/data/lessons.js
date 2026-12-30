@@ -40,6 +40,12 @@ export const LESSON_UNITS = Object.freeze([
     description: 'Count 1–10, order items with 個 (and 兩個!), and say 1st, 2nd, 3rd.',
     lessonIds: Object.freeze(['u3-l1', 'u3-l2', 'u3-l3', 'u3-l4']),
   }),
+  Object.freeze({
+    id: 'unit-4',
+    title: 'Unit 4 · Colours & Shapes',
+    description: 'Describe everyday colours, shades, and shapes in spoken HK Cantonese.',
+    lessonIds: Object.freeze(['u4-l1', 'u4-l2', 'u4-l3']),
+  }),
 ]);
 
 export const LESSONS = Object.freeze([
@@ -409,6 +415,126 @@ export const LESSONS = Object.freeze([
       ]),
       sentence('u3-l4-s6', '我第一次嚟香港', 'ngo5 dai6 jat1 ci3 lai4 hoeng1 gong2', 'It is my first time coming to Hong Kong.', 1, [
         tok('我', 'ngo5'), tok('第一', 'dai6 jat1'), tok('次', 'ci3'), tok('嚟香港', 'lai4 hoeng1 gong2'),
+      ]),
+    ]),
+  }),
+
+  Object.freeze({
+    id: 'u4-l1',
+    unitId: 'unit-4',
+    tag: 'lesson-4-1',
+    title: 'Core Colours',
+    subtitle: 'Name five everyday colours and describe things with 嘅.',
+    tips: Object.freeze([
+      'Colour words end in 色 sik1 (Tone 1, clipped -k): 紅色 hung4 sik1, 藍色 laam4 sik1, 黃色 wong4 sik1, 綠色 luk6 sik1, 白色 baak6 sik1.',
+      'To say "the red one" or "a blue cup", link with 嘅 ge3: 紅色嘅 (the red one), 藍色嘅杯 (blue cup).',
+      'Sound check: 藍色 laam4 sik1 keeps l-, while 綠色 luk6 sik1 shares the exact syllable luk6 with 六 (six)!',
+    ]),
+    vocab: Object.freeze([
+      vocab('紅色', 'hung4 sik1', 'red', 'word', ['noun', 'adjective'], 'Lucky colour in HK! Add 嘅 to describe things: 紅色嘅 (red one).'),
+      vocab('藍色', 'laam4 sik1', 'blue', 'word', ['noun', 'adjective'], 'Low falling laam4 (21) + clipped sik1 (55).'),
+      vocab('黃色', 'wong4 sik1', 'yellow', 'word', ['noun', 'adjective'], 'Low falling wong4 (21) + clipped sik1 (55).'),
+      vocab('綠色', 'luk6 sik1', 'green', 'word', ['noun', 'adjective'], 'Same syllable luk6 (22) as 六 (six) + sik1 (55).'),
+      vocab('白色', 'baak6 sik1', 'white', 'word', ['noun', 'adjective'], 'Low clipped baak6 (22) + sik1 (55). Short nouns can drop 色 (e.g. 白衫 white shirt).'),
+    ]),
+    sentences: Object.freeze([
+      sentence('u4-l1-s1', '呢個係紅色', 'ni1 go3 hai6 hung4 sik1', 'This one is red.', 2, [
+        tok('呢個', 'ni1 go3'), tok('係', 'hai6'), tok('紅色', 'hung4 sik1'),
+      ]),
+      sentence('u4-l1-s2', '我鍾意藍色', 'ngo5 zung1 ji3 laam4 sik1', 'I like blue.', 2, [
+        tok('我', 'ngo5'), tok('鍾意', 'zung1 ji3'), tok('藍色', 'laam4 sik1'),
+      ]),
+      sentence('u4-l1-s3', '我要黃色嘅', 'ngo5 jiu3 wong4 sik1 ge3', 'I want the yellow one.', 2, [
+        tok('我', 'ngo5'), tok('要', 'jiu3'), tok('黃色', 'wong4 sik1'), tok('嘅', 'ge3'),
+      ]),
+      sentence('u4-l1-s4', '嗰個係綠色', 'go2 go3 hai6 luk6 sik1', 'That one is green.', 2, [
+        tok('嗰個', 'go2 go3'), tok('係', 'hai6'), tok('綠色', 'luk6 sik1'),
+      ]),
+      sentence('u4-l1-s5', '佢買咗白色嘅', 'keoi5 maai5 zo2 baak6 sik1 ge3', 'They bought the white one.', 2, [
+        tok('佢', 'keoi5'), tok('買咗', 'maai5 zo2'), tok('白色', 'baak6 sik1'), tok('嘅', 'ge3'),
+      ]),
+      sentence('u4-l1-s6', '紅色嘅好靚', 'hung4 sik1 ge3 hou2 leng3', 'The red one is very pretty.', 0, [
+        tok('紅色', 'hung4 sik1'), tok('嘅', 'ge3'), tok('好', 'hou2'), tok('靚', 'leng3'),
+      ]),
+    ]),
+  }),
+
+  Object.freeze({
+    id: 'u4-l2',
+    unitId: 'unit-4',
+    tag: 'lesson-4-2',
+    title: 'More Colours & Shades',
+    subtitle: 'Expand your palette with black, orange, purple, pink, and grey.',
+    tips: Object.freeze([
+      'More everyday colours: 黑色 haak1 sik1, 橙色 caang2 sik1, 紫色 zi2 sik1, 粉紅色 fan2 hung4 sik1, 灰色 fui1 sik1.',
+      'Add 淺 cin2 (light) or 深 sam1 (dark) in front for shades: 淺藍色 (light blue), 深綠色 (dark green).',
+      'HK tone tip: 橙色 uses high rising Tone 2 caang2 (same as the fruit 橙), and 粉紅色 literally means "powder-red".',
+    ]),
+    vocab: Object.freeze([
+      vocab('黑色', 'haak1 sik1', 'black', 'word', ['noun', 'adjective'], 'High clipped haak1 (55) + sik1 (55). Also used in 黑咖啡 (black coffee).'),
+      vocab('橙色', 'caang2 sik1', 'orange', 'word', ['noun', 'adjective'], 'High rising caang2 (25, same as the fruit 橙) + sik1 (55).'),
+      vocab('紫色', 'zi2 sik1', 'purple', 'word', ['noun', 'adjective'], 'High rising zi2 (25) + sik1 (55).'),
+      vocab('粉紅色', 'fan2 hung4 sik1', 'pink', 'word', ['noun', 'adjective'], 'Literally "powder-red": fan2 (25) + hung4 (21) + sik1 (55).'),
+      vocab('灰色', 'fui1 sik1', 'grey', 'word', ['noun', 'adjective'], 'High flat fui1 (55) + sik1 (55).'),
+    ]),
+    sentences: Object.freeze([
+      sentence('u4-l2-s1', '我要黑色嘅', 'ngo5 jiu3 haak1 sik1 ge3', 'I want the black one.', 2, [
+        tok('我', 'ngo5'), tok('要', 'jiu3'), tok('黑色', 'haak1 sik1'), tok('嘅', 'ge3'),
+      ]),
+      sentence('u4-l2-s2', '呢個係橙色', 'ni1 go3 hai6 caang2 sik1', 'This one is orange.', 2, [
+        tok('呢個', 'ni1 go3'), tok('係', 'hai6'), tok('橙色', 'caang2 sik1'),
+      ]),
+      sentence('u4-l2-s3', '佢鍾意紫色', 'keoi5 zung1 ji3 zi2 sik1', 'They like purple.', 2, [
+        tok('佢', 'keoi5'), tok('鍾意', 'zung1 ji3'), tok('紫色', 'zi2 sik1'),
+      ]),
+      sentence('u4-l2-s4', '粉紅色好靚呀', 'fan2 hung4 sik1 hou2 leng3 aa3', 'Pink is so pretty!', 0, [
+        tok('粉紅色', 'fan2 hung4 sik1'), tok('好', 'hou2'), tok('靚', 'leng3'), tok('呀', 'aa3'),
+      ]),
+      sentence('u4-l2-s5', '嗰個係灰色', 'go2 go3 hai6 fui1 sik1', 'That one is grey.', 2, [
+        tok('嗰個', 'go2 go3'), tok('係', 'hai6'), tok('灰色', 'fui1 sik1'),
+      ]),
+      sentence('u4-l2-s6', '你有冇黑色嘅？', 'nei5 jau5 mou5 haak1 sik1 ge3?', 'Do you have a black one?', 2, [
+        tok('你', 'nei5'), tok('有冇', 'jau5 mou5'), tok('黑色', 'haak1 sik1'), tok('嘅', 'ge3'),
+      ]),
+    ]),
+  }),
+
+  Object.freeze({
+    id: 'u4-l3',
+    unitId: 'unit-4',
+    tag: 'lesson-4-3',
+    title: 'Everyday Shapes',
+    subtitle: 'Talk about circles, squares, rectangles, triangles, and star shapes.',
+    tips: Object.freeze([
+      'Shape nouns end in 形 jing4 (form / shape, low falling 21): 圓形 (circle), 正方形 (square), 長方形 (rectangle), 三角形 (triangle), 星形 (star).',
+      'Notice the clear literal logic: 正方形 ("even square"), 長方形 ("long square"), 三角形 ("three-corner shape").',
+      'More handy shapes: 心形 sam1 jing4 (heart), 橢圓形 to5 jyun4 jing4 (oval). Link with 嘅: 圓形嘅枱 (round table).',
+    ]),
+    vocab: Object.freeze([
+      vocab('圓形', 'jyun4 jing4', 'circle; round shape', 'word', ['noun'], '圓 jyun4 (round) + 形 jing4 (shape). Use 圓形嘅 for "round".'),
+      vocab('正方形', 'zing3 fong1 jing4', 'square', 'word', ['noun'], 'Literally "regular four-sided shape": zing3 (33) + fong1 (55) + jing4 (21).'),
+      vocab('長方形', 'coeng4 fong1 jing4', 'rectangle', 'word', ['noun'], 'Literally "long square": coeng4 (21) + fong1 (55) + jing4 (21).'),
+      vocab('三角形', 'saam1 gok3 jing4', 'triangle', 'word', ['noun'], 'Literally "three-corner shape": 三 saam1 + 角 gok3 + 形 jing4.'),
+      vocab('星形', 'sing1 jing4', 'star shape', 'word', ['noun'], '星 sing1 (star, 55) + 形 jing4 (21). Heart shape uses the same pattern: 心形 sam1 jing4.'),
+    ]),
+    sentences: Object.freeze([
+      sentence('u4-l3-s1', '呢個係圓形', 'ni1 go3 hai6 jyun4 jing4', 'This one is a circle.', 2, [
+        tok('呢個', 'ni1 go3'), tok('係', 'hai6'), tok('圓形', 'jyun4 jing4'),
+      ]),
+      sentence('u4-l3-s2', '嗰個係正方形', 'go2 go3 hai6 zing3 fong1 jing4', 'That one is a square.', 2, [
+        tok('嗰個', 'go2 go3'), tok('係', 'hai6'), tok('正方形', 'zing3 fong1 jing4'),
+      ]),
+      sentence('u4-l3-s3', '我要長方形嘅', 'ngo5 jiu3 coeng4 fong1 jing4 ge3', 'I want the rectangular one.', 2, [
+        tok('我', 'ngo5'), tok('要', 'jiu3'), tok('長方形', 'coeng4 fong1 jing4'), tok('嘅', 'ge3'),
+      ]),
+      sentence('u4-l3-s4', '呢個係三角形', 'ni1 go3 hai6 saam1 gok3 jing4', 'This one is a triangle.', 2, [
+        tok('呢個', 'ni1 go3'), tok('係', 'hai6'), tok('三角形', 'saam1 gok3 jing4'),
+      ]),
+      sentence('u4-l3-s5', '佢買咗星形嘅', 'keoi5 maai5 zo2 sing1 jing4 ge3', 'They bought the star-shaped one.', 2, [
+        tok('佢', 'keoi5'), tok('買咗', 'maai5 zo2'), tok('星形', 'sing1 jing4'), tok('嘅', 'ge3'),
+      ]),
+      sentence('u4-l3-s6', '我想要圓形嘅', 'ngo5 soeng2 jiu3 jyun4 jing4 ge3', 'I would like the round one.', 2, [
+        tok('我', 'ngo5'), tok('想要', 'soeng2 jiu3'), tok('圓形', 'jyun4 jing4'), tok('嘅', 'ge3'),
       ]),
     ]),
   }),

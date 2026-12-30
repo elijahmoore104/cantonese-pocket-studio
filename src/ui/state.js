@@ -6,6 +6,14 @@ import { getWordMasteryInfo, isCardLearned as defaultIsCardLearned } from '../pl
 import { createCard } from '../schema/card.js';
 import { FREQ_TIERS } from '../schema/frequency.js';
 import {
+  createDefaultJournalSnapshot,
+  getJournalStreak as computeJournalStreak,
+  incrementJournalWordsAdded,
+  removeJournalEntry,
+  setJournalAiFeedback,
+  upsertJournalEntry,
+} from '../schema/journal.js';
+import {
   createDefaultLessonProgress,
   recordLessonCompletion,
   recordStudyActivity,
@@ -26,6 +34,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
     srs: boot.srsSnapshot,
     prefs: boot.prefs,
     lessonProgress: boot.lessonProgress || createDefaultLessonProgress(),
+    journal: boot.journal || createDefaultJournalSnapshot(),
     plugins,
     activeTab: 'browse',
     studySubtab: 'lessons',
@@ -73,6 +82,14 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       state.lessonProgress = store.saveLessonProgress(nextProgress);
     } else {
       state.lessonProgress = createDefaultLessonProgress(nextProgress);
+    }
+  }
+
+  function persistJournal(nextSnapshot) {
+    if (typeof store.saveJournal === 'function') {
+      state.journal = store.saveJournal(nextSnapshot);
+    } else {
+      state.journal = createDefaultJournalSnapshot(nextSnapshot);
     }
   }
 
@@ -338,6 +355,83 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       persistLessonProgress(next);
       emit();
       return state.lessonProgress.jyutpingHints;
+    },
+
+    getJournalStreak(nowIso = new Date().toISOString()) {
+      return computeJournalStreak(state.journal, nowIso);
+    },
+
+    saveJournalEntry(payload, nowIso = new Date().toISOString()) {
+      const { snapshot, entry, isNew } = upsertJournalEntry(state.journal, payload, nowIso);
+      if (!entry) return { entry: null, isNew: false, streak: computeJournalStreak(state.journal, nowIso) };
+      persistJournal(snapshot);
+      if (isNew) {
+        persistLessonProgress(recordStudyActivity(state.lessonProgress, { drills: 1, xp: 15 }, nowIso));
+      }
+      const streak = computeJournalStreak(state.journal, nowIso);
+      emit();
+      return { entry, isNew, streak };
+    },
+
+    deleteJournalEntry(entryId, nowIso = new Date().toISOString()) {
+      const next = removeJournalEntry(state.journal, entryId, nowIso);
+      persistJournal(next);
+      emit();
+      return state.journal;
+    },
+
+    saveJournalAiFeedback(entryId, aiFeedback, nowIso = new Date().toISOString()) {
+      const next = setJournalAiFeedback(state.journal, entryId, aiFeedback, nowIso);
+      persistJournal(next);
+      emit();
+      return state.journal;
+    },
+
+    addJournalWordCard(wordSpec = {}, { category = 'Custom', nowIso = new Date().toISOString() } = {}) {
+      const hanzi = String(wordSpec?.hanzi ?? '').trim();
+      if (!hanzi) return { card: null, added: false };
+      const existing = state.cards.find((c) => c.hanzi === hanzi);
+      if (existing) {
+        if (!Array.isArray(existing.tags) || !existing.tags.includes('journal')) {
+          const updated = { ...existing, tags: Array.from(new Set([...(existing.tags || []), 'journal'])) };
+          persistCards(state.cards.map((c) => (c.id === existing.id ? updated : c)));
+          emit();
+          return { card: updated, added: false };
+        }
+        return { card: existing, added: false };
+      }
+
+      const rawTags = Array.isArray(wordSpec.tags) ? wordSpec.tags : [];
+      const baseCard = createCard({
+        hanzi,
+        jyutping: wordSpec.jyutping || '',
+        meaning: wordSpec.meaning || '',
+        literal: wordSpec.literal || '',
+        notes: wordSpec.notes || 'Added from daily journal',
+        unit: wordSpec.unit || 'word',
+        pos: Array.isArray(wordSpec.pos) ? wordSpec.pos : [],
+        tags: Array.from(new Set(['journal', ...rawTags])),
+        category: wordSpec.category || category,
+        visibility: 'public',
+        source: wordSpec.source === 'dictionary' ? 'dictionary' : wordSpec.source === 'gemini' ? 'gemini' : 'user',
+        provenance: wordSpec.provenance,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      }, { now: nowIso });
+      const rank = plugins.frequency?.scoreCard?.(baseCard)?.rank ?? null;
+      const groupTags = computeStudyGroupTags(baseCard, rank);
+      const mergedTags = Array.from(new Set([...(baseCard.tags || []), ...groupTags]));
+      const card = mergedTags.length ? { ...baseCard, tags: mergedTags } : baseCard;
+
+      persistCards([card, ...state.cards]);
+      const baseRec = state.srs.records[card.id] || scheduler.createRecord?.(card.id) || createReviewRecord(card.id);
+      const learnedRec = typeof scheduler.markLearned === 'function'
+        ? scheduler.markLearned(baseRec, nowIso)
+        : createReviewRecord(card.id, { ...baseRec, learnedAt: nowIso, score: Math.max(baseRec.score || 0, 10), state: 'learning', dueAt: baseRec.dueAt || nowIso });
+      persistSrs({ ...state.srs.records, [card.id]: learnedRec });
+      persistJournal(incrementJournalWordsAdded(state.journal, 1, nowIso));
+      emit();
+      return { card, added: true };
     },
 
     setCategory(category) {
@@ -675,6 +769,15 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
         : [card, ...state.cards];
 
       persistCards(nextCards);
+      const fromJournal = Boolean(!existing && state.draftCard?.fromJournal);
+      if (fromJournal) {
+        const baseRec = state.srs.records[card.id] || scheduler.createRecord?.(card.id) || createReviewRecord(card.id);
+        const learnedRec = typeof scheduler.markLearned === 'function'
+          ? scheduler.markLearned(baseRec, now)
+          : createReviewRecord(card.id, { ...baseRec, learnedAt: now, score: Math.max(baseRec.score || 0, 10), state: 'learning', dueAt: baseRec.dueAt || now });
+        persistSrs({ ...state.srs.records, [card.id]: learnedRec });
+        persistJournal(incrementJournalWordsAdded(state.journal, 1, now));
+      }
       state.formOpen = false;
       state.editingId = null;
       state.draftCard = null;
@@ -687,9 +790,11 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
         state.expandedId = card.id;
         state.browseNotice = existing
           ? 'Phrase updated.'
-          : card.source === 'dictionary'
-            ? 'Dictionary phrase saved.'
-            : 'Phrase saved.';
+          : fromJournal
+            ? 'Journal word saved to Learned Vocab.'
+            : card.source === 'dictionary'
+              ? 'Dictionary phrase saved.'
+              : 'Phrase saved.';
       }
       emit();
       return card;
@@ -835,6 +940,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
       state.cards = res.cardsSnapshot.cards;
       state.srs = res.srsSnapshot;
       state.lessonProgress = res.lessonProgress || store.loadLessonProgress();
+      state.journal = res.journal || (typeof store.loadJournal === 'function' ? store.loadJournal() : createDefaultJournalSnapshot());
       state.expandedId = null;
       state.quizIndex = 0;
       state.quizFlipped = false;

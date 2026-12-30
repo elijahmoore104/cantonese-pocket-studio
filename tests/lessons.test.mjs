@@ -39,10 +39,10 @@ function makeSeededRng(seed = 42) {
 }
 
 test('every lesson vocab item, sentence, and token passes strict LSHK Jyutping lint and aligns cleanly', () => {
-  assert.equal(LESSON_UNITS.length, 3);
-  assert.equal(LESSONS.length, 10);
+  assert.equal(LESSON_UNITS.length, 4);
+  assert.equal(LESSONS.length, 13);
   const allSents = listAllLessonSentences();
-  assert.equal(allSents.length, 60);
+  assert.equal(allSents.length, 78);
 
   for (const unit of LESSON_UNITS) {
     for (const lessonId of unit.lessonIds) {
@@ -200,9 +200,9 @@ test('end-to-end state syncs lesson words to deck + Vocab, scores attempts, and 
   assert.deepEqual(lp.recentCardIds, [ngoh.id, haai.id]);
 });
 
-test('Unit 3 counting lessons include tips/notes, sync notes only to new cards, and render warm-up rules safely', () => {
-  const unit3Ids = ['u3-l1', 'u3-l2', 'u3-l3', 'u3-l4'];
-  for (const id of unit3Ids) {
+test('Unit 3 and Unit 4 lessons include tips/notes, sync notes only to new cards, and render warm-up rules safely', () => {
+  const tipsLessonIds = ['u3-l1', 'u3-l2', 'u3-l3', 'u3-l4', 'u4-l1', 'u4-l2', 'u4-l3'];
+  for (const id of tipsLessonIds) {
     const lesson = getLessonById(id);
     assert.ok(lesson, `missing ${id}`);
     assert.ok(Array.isArray(lesson.tips) && lesson.tips.length >= 3, `${id} should have >= 3 tips`);

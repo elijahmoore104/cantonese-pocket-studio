@@ -1,5 +1,5 @@
 // Split app-shell cache and persistent stroke cache (survives shell version bumps).
-const APP_CACHE = 'canto-studio-shell-v2.28.0';
+const APP_CACHE = 'canto-studio-shell-v2.29.0';
 const STROKE_CACHE = 'canto-studio-strokes-v1';
 const STROKE_CDN_PREFIX = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@';
 const KEEP_CACHES = new Set([APP_CACHE, STROKE_CACHE]);
@@ -28,6 +28,7 @@ const ASSETS = [
   './src/schema/card.js',
   './src/schema/review.js',
   './src/schema/lessonProgress.js',
+  './src/schema/journal.js',
   './src/schema/progressStats.js',
   './src/schema/validate.js',
   './src/storage/keys.js',
@@ -51,6 +52,7 @@ const ASSETS = [
   './src/plugins/segmenter.js',
   './src/plugins/lessonPatterns.js',
   './src/plugins/lessonEngine.js',
+  './src/plugins/journalMarker.js',
   './src/plugins/pairings.js',
   './src/plugins/frequencyStore.js',
   './src/plugins/dictAdapters.js',
@@ -69,6 +71,7 @@ const ASSETS = [
   './src/ui/lessonsView.js',
   './src/ui/flashcardView.js',
   './src/ui/vocabView.js',
+  './src/ui/journalView.js',
   './src/ui/strokeModal.js',
   './src/ui/toneGuideView.js',
   './src/ui/tutorialModal.js',

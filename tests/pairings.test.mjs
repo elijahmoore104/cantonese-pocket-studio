@@ -94,6 +94,10 @@ test('every synthesized lesson pattern passes strict LSHK Jyutping lint and has 
   assert.ok(ordinalHanzi.includes('第一'));
   assert.ok(ordinalHanzi.includes('第二'));
   assert.ok(ordinalHanzi.includes('第三'));
+  assert.equal(hasLessonPatterns('色'), true);
+  assert.equal(hasLessonPatterns('形'), true);
+  assert.ok(getLessonPatterns('色').some((p) => p.hanzi === '紅色'));
+  assert.ok(getLessonPatterns('形').some((p) => p.hanzi === '圓形'));
 });
 
 test('findCommonPairings combines deck, frequency, and dictionary compounds, skipping * readings', async () => {

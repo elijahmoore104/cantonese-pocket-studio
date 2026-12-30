@@ -350,6 +350,22 @@ const VERB_AND_PARTICLE_PATTERNS = Object.freeze({
     pat('第三', 'dai6 saam1', 'third (3rd)', 'Ordinal'),
     pat('第幾', 'dai6 gei2', 'which (in order)?', 'Question'),
   ],
+  色: [
+    pat('紅色', 'hung4 sik1', 'red', 'Colour'),
+    pat('藍色', 'laam4 sik1', 'blue', 'Colour'),
+    pat('黃色', 'wong4 sik1', 'yellow', 'Colour'),
+    pat('綠色', 'luk6 sik1', 'green', 'Colour'),
+    pat('白色', 'baak6 sik1', 'white', 'Colour'),
+    pat('黑色', 'haak1 sik1', 'black', 'Colour'),
+  ],
+  形: [
+    pat('圓形', 'jyun4 jing4', 'circle; round shape', 'Shape'),
+    pat('正方形', 'zing3 fong1 jing4', 'square', 'Shape'),
+    pat('長方形', 'coeng4 fong1 jing4', 'rectangle', 'Shape'),
+    pat('三角形', 'saam1 gok3 jing4', 'triangle', 'Shape'),
+    pat('星形', 'sing1 jing4', 'star shape', 'Shape'),
+    pat('心形', 'sam1 jing4', 'heart shape', 'Shape'),
+  ],
 });
 
 const LESSON_PATTERN_MAP = Object.freeze({
