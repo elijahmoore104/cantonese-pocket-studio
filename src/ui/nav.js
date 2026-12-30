@@ -3,7 +3,7 @@
 export const PRIMARY_TABS = Object.freeze(['browse', 'quiz', 'dict', 'resources', 'more']);
 export const MORE_SUBTABS = Object.freeze(['prompt']);
 export const RESOURCE_SUBTABS = Object.freeze(['tones', 'learn', 'credits']);
-export const STUDY_SUBTABS = Object.freeze(['lessons', 'flashcards', 'vocab']);
+export const STUDY_SUBTABS = Object.freeze(['lessons', 'flashcards', 'vocab', 'journal']);
 
 export function resolveActiveNavTab(activeTab) {
   if (activeTab === 'more' || MORE_SUBTABS.includes(activeTab)) return 'more';

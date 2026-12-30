@@ -9,6 +9,7 @@ import {
   createCard,
   createCardsSnapshot,
 } from '../schema/card.js';
+import { createDefaultJournalSnapshot } from '../schema/journal.js';
 import { createDefaultLessonProgress } from '../schema/lessonProgress.js';
 import {
   createDefaultPrefs,
@@ -17,6 +18,7 @@ import {
 import { isPublicCard } from '../schema/validate.js';
 import {
   CARDS_STORAGE_KEY,
+  JOURNAL_STORAGE_KEY,
   LESSONS_STORAGE_KEY,
   PREFS_STORAGE_KEY,
   SRS_STORAGE_KEY,
@@ -120,6 +122,18 @@ export function createLocalStore(storage = globalThis.localStorage) {
     return clean;
   }
 
+  function loadJournal() {
+    if (!hasStorage) return createDefaultJournalSnapshot();
+    const parsed = safeParseJson(storage.getItem(JOURNAL_STORAGE_KEY));
+    return createDefaultJournalSnapshot(parsed || {});
+  }
+
+  function saveJournal(snapshot = {}) {
+    const clean = createDefaultJournalSnapshot(snapshot);
+    safeSetItem(JOURNAL_STORAGE_KEY, JSON.stringify(clean));
+    return clean;
+  }
+
   function bootstrapStore(starterCards = [], options = {}) {
     const now = options.now || new Date().toISOString();
     const starterIds = new Set(starterCards.map((c) => c && c.id).filter(Boolean));
@@ -136,7 +150,8 @@ export function createLocalStore(storage = globalThis.localStorage) {
     const srsSnapshot = loadSrs();
     const prefs = loadPrefs();
     const lessonProgress = loadLessonProgress();
-    return { cardsSnapshot, srsSnapshot, prefs, lessonProgress, migration };
+    const journal = loadJournal();
+    return { cardsSnapshot, srsSnapshot, prefs, lessonProgress, journal, migration };
   }
 
   function syncStarter(starterCards = [], options = {}) {
@@ -228,6 +243,11 @@ export function createLocalStore(storage = globalThis.localStorage) {
           recentCardIds: lp.recentCardIds.filter((id) => publicIds.has(id)),
         };
 
+    // Personal journal entries stay strictly local unless explicitly opting into private backup.
+    if (allowPrivate) {
+      bundle.journal = loadJournal();
+    }
+
     return bundle;
   }
 
@@ -247,10 +267,14 @@ export function createLocalStore(storage = globalThis.localStorage) {
     const lessonProgress = parsed && typeof parsed === 'object' && parsed.lessonProgress
       ? saveLessonProgress(parsed.lessonProgress)
       : loadLessonProgress();
+    const journal = parsed && typeof parsed === 'object' && parsed.journal
+      ? saveJournal(parsed.journal)
+      : loadJournal();
     return {
       cardsSnapshot,
       srsSnapshot,
       lessonProgress,
+      journal,
       warnings: migrated.warnings,
       migratedFrom: migrated.migratedFrom,
     };
@@ -265,6 +289,8 @@ export function createLocalStore(storage = globalThis.localStorage) {
     savePrefs,
     loadLessonProgress,
     saveLessonProgress,
+    loadJournal,
+    saveJournal,
     bootstrapStore,
     syncStarter,
     resetCards,

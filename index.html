@@ -168,10 +168,11 @@
     </section>
 
     <section id="tab-quiz" class="col hidden" style="gap:12px;">
-      <div class="seg-tabs" role="tablist" aria-label="Study sections">
+      <div class="seg-tabs seg-tabs-4" role="tablist" aria-label="Study sections">
         <button type="button" class="seg-tab-btn active" role="tab" aria-selected="true" data-study-tab="lessons">Lessons</button>
         <button type="button" class="seg-tab-btn" role="tab" aria-selected="false" data-study-tab="flashcards">Flashcards</button>
         <button type="button" class="seg-tab-btn" role="tab" aria-selected="false" data-study-tab="vocab">Vocab</button>
+        <button type="button" class="seg-tab-btn" role="tab" aria-selected="false" data-study-tab="journal">Journal</button>
       </div>
 
       <div id="studyPanel-lessons" class="col" style="gap:10px;">
@@ -256,6 +257,10 @@
         <input id="vocabSearchInput" class="input" type="search" placeholder="Search learned words…" />
         <div id="vocabFilterChips" class="scroll-x"></div>
         <div id="vocabList" class="col" style="gap:8px;"></div>
+      </div>
+
+      <div id="studyPanel-journal" class="col hidden" style="gap:10px;">
+        <div class="card text-xs muted">Loading daily journal…</div>
       </div>
     </section>
 
@@ -405,7 +410,7 @@
       <div class="card col" style="gap:8px;">
         <div class="row between" style="align-items:center;">
           <h2>App &amp; Updates</h2>
-          <span id="moreVersionBadge" class="badge mono">v2.27.0</span>
+          <span id="moreVersionBadge" class="badge mono">v2.29.0</span>
         </div>
         <p id="moreSwNote" class="text-xs muted">Checking offline shell…</p>
         <p id="moreUpdateStatus" class="text-xs muted" role="status">Tap Fetch updates to pull the latest release from GitHub Pages.</p>
@@ -498,7 +503,7 @@
         <p class="text-xs muted">AnkiDroid import tip: lock your card audio field to <code>{{tts zh_HK:Front}}</code> so Android never grabs Mandarin.</p>
         <div class="row between wrap card-footer-row" style="padding-top:6px; border-top:1px solid var(--border);">
           <div class="row" style="gap:6px; align-items:center;">
-            <span id="appVersionBadge" class="badge mono">v2.27.0</span>
+            <span id="appVersionBadge" class="badge mono">v2.29.0</span>
             <span id="swVersionNote" class="text-xs muted"></span>
           </div>
           <button id="checkUpdateBtn" type="button" class="btn-sm">Fetch updates</button>

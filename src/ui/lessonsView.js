@@ -368,6 +368,17 @@ export function mountLessonsView({ app, plugins, audio, onBlockedAudio }) {
       el('p', 'text-xs muted', 'Tap 🔊 to hear each word. Starting drills adds them to your Learned Vocab & Phrases automatically.'),
     );
 
+    if (Array.isArray(activeLesson.tips) && activeLesson.tips.length) {
+      const tipsBox = el('div', 'lesson-tips-box col');
+      tipsBox.append(el('div', 'text-xs font-semibold lesson-tips-title', 'Key rules'));
+      const tipsList = el('ul', 'lesson-tips-list text-xs');
+      for (const tip of activeLesson.tips) {
+        tipsList.append(el('li', '', tip));
+      }
+      tipsBox.append(tipsList);
+      card.append(tipsBox);
+    }
+
     const cardByHanzi = new Map(state.cards.map((c) => [c.hanzi, c]));
     for (const w of activeLesson.vocab) {
       const existing = cardByHanzi.get(w.hanzi);
@@ -393,6 +404,7 @@ export function mountLessonsView({ app, plugins, audio, onBlockedAudio }) {
       const pills = DOM_FIELDS.contourPills(w.jyutping, w, { limit: 8 }, {}, document);
       if (pills) row.append(pills);
       row.append(el('div', 'text-xs muted', formatCardGloss(w).primary));
+      if (w.notes) row.append(el('div', 'text-xs lesson-vocab-note', w.notes));
       card.append(row);
     }
 

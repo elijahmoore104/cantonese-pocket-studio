@@ -84,6 +84,20 @@ test('every synthesized lesson pattern passes strict LSHK Jyutping lint and has 
     assert.deepEqual(lint.warnings, [], `Jyutping lint failed for ${pat.hanzi} (${pat.jyutping}): ${lint.warnings.join('; ')}`);
   }
   assert.ok(getLessonPatterns('呢', { rootJyutping: 'ne1' })[0].jyutping.includes('ne1'));
+
+  for (const ch of ['一', '二', '兩', '第']) {
+    assert.equal(hasLessonPatterns(ch), true, `expected lesson patterns for ${ch}`);
+  }
+  assert.ok(getLessonPatterns('兩').some((p) => p.hanzi === '兩個'));
+  assert.ok(getLessonPatterns('二').some((p) => p.hanzi === '第二'));
+  const ordinalHanzi = getLessonPatterns('第').map((p) => p.hanzi);
+  assert.ok(ordinalHanzi.includes('第一'));
+  assert.ok(ordinalHanzi.includes('第二'));
+  assert.ok(ordinalHanzi.includes('第三'));
+  assert.equal(hasLessonPatterns('色'), true);
+  assert.equal(hasLessonPatterns('形'), true);
+  assert.ok(getLessonPatterns('色').some((p) => p.hanzi === '紅色'));
+  assert.ok(getLessonPatterns('形').some((p) => p.hanzi === '圓形'));
 });
 
 test('findCommonPairings combines deck, frequency, and dictionary compounds, skipping * readings', async () => {

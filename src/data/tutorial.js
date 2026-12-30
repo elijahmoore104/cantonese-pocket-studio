@@ -16,7 +16,7 @@ export const TUTORIAL_STEPS = Object.freeze([
     summary: 'Everything in Cantonese Pocket Studio lives under five bottom navigation tabs built for one-handed phone use.',
     bullets: Object.freeze([
       'Phrases — search, filter, expand pairings, edit cards, and trace strokes.',
-      'Study — audio Lessons, 2-button Flashcards, and your Learned Vocab list.',
+      'Study — audio Lessons, 2-button Flashcards, Learned Vocab, and Daily Journal.',
       'Dict — fetch CC-Canto & Cifu Spoken offline, seed Core 500, and enrich lookups.',
       'Resources — 6-tone Chao pitch chart, curated learning links, and open credits.',
       'More — Prompt & Sync tools, backups, this guide, and Fetch updates.',
@@ -121,7 +121,7 @@ export const MATERIAL_DIRECTORY = Object.freeze([
     group: 'Daily Study & Practice',
     title: 'Guided Audio Lessons & Listening Practice',
     location: 'Study → Lessons',
-    summary: 'Unit 1–2 spoken HK drills, slow 0.7× replay, Jyutping toggle, XP, and streaks.',
+    summary: 'Unit 1–4 spoken HK drills (essentials, everyday HK, counting, colours & shapes), slow 0.7× replay, Jyutping toggle, XP, and streaks.',
     actionLabel: 'Go →',
     target: Object.freeze({ tab: 'quiz', studySubtab: 'lessons' }),
   }),
@@ -142,6 +142,15 @@ export const MATERIAL_DIRECTORY = Object.freeze([
     summary: 'Track 0–100 mastery bars, multi-day gates, weak words, and jump into practice.',
     actionLabel: 'Go →',
     target: Object.freeze({ tab: 'quiz', studySubtab: 'vocab' }),
+  }),
+  Object.freeze({
+    id: 'mat-journal',
+    group: 'Daily Study & Practice',
+    title: 'Daily Cantonese Journal & Grammar Marker',
+    location: 'Study → Journal',
+    summary: 'Write daily entries for a streak, mark spoken HK grammar, capture manual words, and copy AI marker prompts.',
+    actionLabel: 'Go →',
+    target: Object.freeze({ tab: 'quiz', studySubtab: 'journal' }),
   }),
   Object.freeze({
     id: 'mat-phrases',

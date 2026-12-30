@@ -15,6 +15,7 @@ import { mountCardForm } from './ui/cardForm.js';
 import { mountDictView } from './ui/dictView.js';
 import { mountFlashcardView } from './ui/flashcardView.js';
 import { mountGeminiPastePanel } from './ui/geminiPastePanel.js';
+import { mountJournalView } from './ui/journalView.js';
 import { mountLessonsView } from './ui/lessonsView.js';
 import { createMascotSvg } from './ui/mascot.js';
 import { mountMoreView } from './ui/moreView.js';
@@ -135,6 +136,12 @@ async function main() {
     audio,
     onBlockedAudio: showBlockedAudio,
   });
+  const journalView = mountJournalView({
+    app,
+    plugins,
+    audio,
+    onBlockedAudio: showBlockedAudio,
+  });
   const vocabView = mountVocabView({
     app,
     audio,
@@ -200,6 +207,7 @@ async function main() {
     lessons: document.getElementById('studyPanel-lessons'),
     flashcards: document.getElementById('studyPanel-flashcards'),
     vocab: document.getElementById('studyPanel-vocab'),
+    journal: document.getElementById('studyPanel-journal'),
   };
   for (const btn of navButtons) {
     btn.addEventListener('click', () => app.setTab(btn.dataset.tab));
@@ -251,6 +259,7 @@ async function main() {
       if (state.studySubtab === 'lessons') lessonsView.render(state);
       if (state.studySubtab === 'flashcards') flashcardView.render(state);
       if (state.studySubtab === 'vocab') vocabView.render(state);
+      if (state.studySubtab === 'journal') journalView.render(state);
     }
     if (state.activeTab === 'resources') referencesView.render();
     moreView.render(state);

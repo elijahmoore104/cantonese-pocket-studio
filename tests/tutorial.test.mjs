@@ -90,7 +90,7 @@ test('tutorial steps and material directory have unique IDs and valid navigation
   assert.deepEqual(TUTORIAL_MODES, ['tour', 'materials']);
   assert.equal(TUTORIAL_STEPS.length, 6);
   assert.equal(MATERIAL_GROUPS.length, 4);
-  assert.equal(MATERIAL_DIRECTORY.length, 12);
+  assert.equal(MATERIAL_DIRECTORY.length, 13);
 
   const validTabs = new Set([...PRIMARY_TABS, ...MORE_SUBTABS]);
   const checkTarget = (target, label) => {
@@ -128,6 +128,7 @@ test('filterMaterials searches title, location, summary, and group case-insensit
   assert.ok(filterMaterials('TONES').some((m) => m.id === 'mat-tones'));
   assert.ok(filterMaterials('anki').some((m) => m.id === 'mat-prompt-sync'));
   assert.ok(filterMaterials('lessons').some((m) => m.id === 'mat-lessons'));
+  assert.ok(filterMaterials('journal').some((m) => m.id === 'mat-journal'));
   assert.ok(filterMaterials('Sync, Backup').length >= 1);
   assert.equal(filterMaterials('zzz-no-match-xyz').length, 0);
 });

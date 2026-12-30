@@ -57,7 +57,7 @@ export function computeProgressSummary({
   getCardFrequency = () => ({ rank: null }),
   lessonProgress = {},
   dailyGoal = 20,
-  totalLessons = 6,
+  totalLessons = 13,
   nowIso = new Date().toISOString(),
 } = {}) {
   const lp = createDefaultLessonProgress(lessonProgress);
