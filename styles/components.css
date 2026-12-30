@@ -749,6 +749,30 @@ details.card summary::-webkit-details-marker { display: none; }
 .lesson-path-card {
   gap: 10px;
 }
+.lesson-tips-box {
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  background: color-mix(in srgb, var(--primary) 7%, var(--bg));
+}
+.lesson-tips-title {
+  color: var(--primary);
+}
+.lesson-tips-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.45;
+  color: var(--fg);
+}
+.lesson-vocab-note {
+  color: var(--fg);
+  opacity: 0.85;
+  line-height: 1.4;
+}
 .stars-row {
   color: var(--warning);
   letter-spacing: 2px;

@@ -280,6 +280,7 @@ export function createAppState({ store, starterCards = [], plugins = {} }) {
             hanzi,
             jyutping: w.jyutping || '',
             meaning: w.meaning || '',
+            notes: w.notes || '',
             unit: w.unit || 'word',
             pos: Array.isArray(w.pos) ? w.pos : [],
             tags: lessonTag ? [lessonTag] : [],

@@ -69,6 +69,7 @@
 - [x] **Milk Tea & Neon theme + Editorial Paper-Cut Rainbow Lorikeet (PR 4.11):** Added accessible **Cha Chaan Teng Milk Tea & Neon** light/dark tokens (`styles/tokens.css`, `src/ui/theme.js`) with header toggle + `System / Light / Dark` picker in `More → Appearance & Pocket Pal` (persisted `prefs.themeMode`), plus modular **Editorial Paper-Cut Rainbow Lorikeet** SVG (`src/ui/mascot.js`, rich deep-indigo face for crisp contrast, 4 reactive moods) across Welcome Banner, App Guide, Audio Lessons, Flashcards, and `More`.
 - [x] **Café Cat & Border Collie Pocket Pals + 3-pal switcher (PR 4.12):** Added matching **Editorial Paper-Cut Café Cat** (ginger-and-cream tabby with study notebook) and **Border Collie** (slate-charcoal coat, teal collar, gold bell, perked ears when listening) SVGs in `src/ui/mascot.js`, enabled full `lorikeet | cat | collie` persistence via `prefs.mascotId`, and upgraded `More → Appearance & Pocket Pal` with a 3-column SVG picker.
 - [x] **Progress Dashboard & Persistent Storage Hardening (PR 4.13):** Added `navigator.storage.persist()` request, quota/byte visibility, safe `localStorage` quota error handling (`src/storage/persistence.js`, `src/storage/localStore.js`, `#storageErrorBanner`), 14-day backup reminder + quick public JSON backup in **More → Storage & Backup**, unified `dailyActivity` + `longestStreak` + `getEffectiveStreak` across Flashcards & Lessons (`src/schema/lessonProgress.js`, `src/schema/progressStats.js`), Daily Progress goal selector + 14-day heatmap + Core 500 dual progress bar in **Study → Vocab**, and fixed `importJson` to sync `lessonProgress` immediately.
+- [x] **Unit 3 · Numbers & Counting lessons + Key rules warm-up (v2.28.0):** Added 4 guided audio lessons (`u3-l1`–`u3-l4`, 20 words, 24 sentences covering general counting 1–10, `一個` vs `呢個`, `兩個` vs `二個`, and ordinals `第一`/`第二`/`第三`), warm-up **Key rules** callout box & per-word usage notes (`src/ui/lessonsView.js`, `styles/components.css`), synced vocab `notes` into newly added deck cards (`src/ui/state.js`), counting/ordinal mini-lesson patterns (`src/plugins/lessonPatterns.js`), and clean number gloss overrides (`src/schema/gloss.js`).
 
 ### Backlog — Next Up (Prioritised)
 
@@ -82,4 +83,4 @@
 - [ ] **HK-EDB stroke-order plug-in:** Support Hong Kong-standard stroke animations alongside `hanzi-writer-data` for HK-specific characters (`冇`, `嘅`, `啲`).
 - [ ] **Dictionary personal overlays (`dict_overlays` in IndexedDB):** Attach personal `phonetic`, `literal`, or `notes` directly to raw dictionary entries (keyed by `upstreamId`) without promoting every entry to Flashcards.
 
-*Last updated: 23 Dec 2026*
+*Last updated: 30 Dec 2026*

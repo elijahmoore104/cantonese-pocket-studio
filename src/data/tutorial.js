@@ -121,7 +121,7 @@ export const MATERIAL_DIRECTORY = Object.freeze([
     group: 'Daily Study & Practice',
     title: 'Guided Audio Lessons & Listening Practice',
     location: 'Study → Lessons',
-    summary: 'Unit 1–2 spoken HK drills, slow 0.7× replay, Jyutping toggle, XP, and streaks.',
+    summary: 'Unit 1–3 spoken HK drills (essentials, everyday HK & counting), slow 0.7× replay, Jyutping toggle, XP, and streaks.',
     actionLabel: 'Go →',
     target: Object.freeze({ tab: 'quiz', studySubtab: 'lessons' }),
   }),

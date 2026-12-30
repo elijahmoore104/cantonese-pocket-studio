@@ -282,6 +282,74 @@ const VERB_AND_PARTICLE_PATTERNS = Object.freeze({
     pat('嗰度', 'go2 dou6', 'there', 'Everyday'),
     pat('嗰陣', 'go2 zan6', 'at that time', 'Everyday'),
   ],
+  一: [
+    pat('一個', 'jat1 go3', 'one (item)', 'Counting'),
+    pat('第一', 'dai6 jat1', 'first (1st)', 'Ordinal'),
+    pat('一次', 'jat1 ci3', 'once / one time', 'Counting'),
+    pat('一點', 'jat1 dim2', 'one o’clock', 'Everyday'),
+  ],
+  二: [
+    pat('第二', 'dai6 ji6', 'second (2nd)', 'Ordinal'),
+    pat('十二', 'sap6 ji6', 'twelve (12)', 'Counting'),
+    pat('二十', 'ji6 sap6', 'twenty (20)', 'Counting'),
+    pat('二號', 'ji6 hou6', 'number two', 'Everyday'),
+  ],
+  兩: [
+    pat('兩個', 'loeng5 go3', 'two (items)', 'Counting'),
+    pat('兩杯', 'loeng5 bui1', 'two cups', 'Counting'),
+    pat('兩碗', 'loeng5 wun2', 'two bowls', 'Counting'),
+    pat('兩點', 'loeng5 dim2', 'two o’clock', 'Everyday'),
+  ],
+  三: [
+    pat('三個', 'saam1 go3', 'three (items)', 'Counting'),
+    pat('第三', 'dai6 saam1', 'third (3rd)', 'Ordinal'),
+    pat('三點', 'saam1 dim2', 'three o’clock', 'Everyday'),
+    pat('十三', 'sap6 saam1', 'thirteen (13)', 'Counting'),
+  ],
+  四: [
+    pat('四個', 'sei3 go3', 'four (items)', 'Counting'),
+    pat('第四', 'dai6 sei3', 'fourth (4th)', 'Ordinal'),
+    pat('四點', 'sei3 dim2', 'four o’clock', 'Everyday'),
+    pat('十四', 'sap6 sei3', 'fourteen (14)', 'Counting'),
+  ],
+  五: [
+    pat('五個', 'ng5 go3', 'five (items)', 'Counting'),
+    pat('第五', 'dai6 ng5', 'fifth (5th)', 'Ordinal'),
+    pat('五點', 'ng5 dim2', 'five o’clock', 'Everyday'),
+    pat('五蚊', 'ng5 man1', 'five dollars', 'Everyday'),
+  ],
+  六: [
+    pat('六個', 'luk6 go3', 'six (items)', 'Counting'),
+    pat('第六', 'dai6 luk6', 'sixth (6th)', 'Ordinal'),
+    pat('六點', 'luk6 dim2', 'six o’clock', 'Everyday'),
+  ],
+  七: [
+    pat('七個', 'cat1 go3', 'seven (items)', 'Counting'),
+    pat('第七', 'dai6 cat1', 'seventh (7th)', 'Ordinal'),
+    pat('七點', 'cat1 dim2', 'seven o’clock', 'Everyday'),
+  ],
+  八: [
+    pat('八個', 'baat3 go3', 'eight (items)', 'Counting'),
+    pat('第八', 'dai6 baat3', 'eighth (8th)', 'Ordinal'),
+    pat('八號', 'baat3 hou6', 'number eight', 'Everyday'),
+  ],
+  九: [
+    pat('九個', 'gau2 go3', 'nine (items)', 'Counting'),
+    pat('第九', 'dai6 gau2', 'ninth (9th)', 'Ordinal'),
+    pat('九點', 'gau2 dim2', 'nine o’clock', 'Everyday'),
+  ],
+  十: [
+    pat('十個', 'sap6 go3', 'ten (items)', 'Counting'),
+    pat('十二', 'sap6 ji6', 'twelve (12)', 'Counting'),
+    pat('十點', 'sap6 dim2', 'ten o’clock', 'Everyday'),
+    pat('十蚊', 'sap6 man1', 'ten dollars', 'Everyday'),
+  ],
+  第: [
+    pat('第一', 'dai6 jat1', 'first (1st)', 'Ordinal'),
+    pat('第二', 'dai6 ji6', 'second (2nd)', 'Ordinal'),
+    pat('第三', 'dai6 saam1', 'third (3rd)', 'Ordinal'),
+    pat('第幾', 'dai6 gei2', 'which (in order)?', 'Question'),
+  ],
 });
 
 const LESSON_PATTERN_MAP = Object.freeze({
